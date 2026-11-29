@@ -1041,7 +1041,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (665.9/810 km), Thời gian DAT (thiếu 2.6h), Số ngày đường (4/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "29/11/2026 03:10:26",
+    "updated_at": "29/11/2026 14:53:18",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -1069,10 +1069,10 @@
         "phien": 2
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576434952755482734/avatar.jpg?ex=6b0ce8f5&is=6b0b9775&hm=d08210334616083d7a1b6bf556f5a48ba466d487bdd4f4f0d9d5bd35450e053c&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576611949246943312/avatar.jpg?ex=6b0d8dcc&is=6b0c3c4c&hm=d58dd62e6b5b15073f63143c08c1d210091ddd23234c5dfe469b64bd248c10a2&",
     "is_dat_embed": true,
-    "msg_id": "1576434931616325796",
-    "msg_time": "2026-11-29T03:09:36.442000+00:00",
+    "msg_id": "1576611926027411479",
+    "msg_time": "2026-11-29T14:52:55.198000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "pdf_filename": "PHAM_THI_HY_CD_238B_phienhoc.pdf",
