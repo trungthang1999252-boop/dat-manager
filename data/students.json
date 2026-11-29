@@ -1797,7 +1797,7 @@
     "overall_pct": 100.0,
     "pct_gio": 100.0,
     "pct_km": 100.0,
-    "pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576128022560514158/PHAM_VAN_THANH_CD_238B_phienhoc.pdf?ex=6b0bcb1b&is=6b0a799b&hm=010d023a8bdcb53bbe2b333a930c0f271a1a3dc992ffa9a366b0e09058e0b529&",
+    "pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576610762535862373/PHAM_VAN_THANH_CD_238B_phienhoc.pdf?ex=6b0d8cb1&is=6b0c3b31&hm=3f88f25946ba38d79674c75632b06859b870bbbcc353601745cedc3b034c7957&",
     "phien_loi_detail": [],
     "phien_permanent_reasons": [],
     "phien_recoverable_cars": [],
@@ -1806,7 +1806,7 @@
     "quangduong_dat": true,
     "quangduong_thieu": 0.0,
     "sdt": "",
-    "so_phien_hople": 0,
+    "so_phien_hople": 10,
     "so_phien_loi": 0,
     "songay_dat": true,
     "songay_str": "5/5 ngày",
@@ -1961,7 +1961,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "29/11/2026 14:47:54",
+    "updated_at": "29/11/2026 14:48:51",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -1995,10 +1995,10 @@
         "phien": 1
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576610522156245194/avatar.jpg?ex=6b0d8c78&is=6b0c3af8&hm=e8a97ca17a7c9e956e19f74a16913d95e5aba14a3f5242ab27abd91f36249733&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576610762300854392/avatar.jpg?ex=6b0d8cb1&is=6b0c3b31&hm=700061a536c33239d235447700e9e765cb16eea87f46b1f5e73aa765d5079155&",
     "is_dat_embed": true,
-    "msg_id": "1576610501171879960",
-    "msg_time": "2026-11-29T14:47:15.486000+00:00",
+    "msg_id": "1576610701693288489",
+    "msg_time": "2026-11-29T14:48:03.294000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "pdf_filename": "PHAM_VAN_THANH_CD_238B_phienhoc.pdf",
