@@ -1,6 +1,6 @@
 {
   "52001-20261016-000040": {
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576369860567367792/avatar.jpg?ex=6b0cac56&is=6b0b5ad6&hm=8d5485bb433fbd87c0567712682038c5a1066ed18398024a6a66b4a97490202b&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576434788967911546/avatar.jpg?ex=6b0ce8ce&is=6b0b974e&hm=7ecba354228975fb90bc48b09f448c7bc55767c74b21a62a5b8cf4831c3b1b9e&",
     "cccd": "066300006778",
     "created_at": "16/11/2026 20:14:03",
     "dieukien_totnghiep": "Đạt",
@@ -57,8 +57,8 @@
     "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
     "lythuyet_status": "Đạt",
     "mahv": "52001-20261016-000040",
-    "msg_id": "1576369833233359118",
-    "msg_time": "2026-11-28T22:50:55.778000+00:00",
+    "msg_id": "1576434770353590502",
+    "msg_time": "2026-11-29T03:08:57.994000+00:00",
     "ngaysinh": "08/11/2000",
     "note": "",
     "overall_pct": 100.0,
@@ -211,7 +211,7 @@
     "totnghiep_failing": [],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Đủ điều kiện thi tốt nghiệp: Đủ Km, Giờ, Ngày đường thực hành DAT và các môn Lý thuyết (Miễn trừ hình cabin)",
-    "updated_at": "28/11/2026 22:51:24",
+    "updated_at": "29/11/2026 03:09:27",
     "xe_phan": "81A78293",
     "is_dat_embed": true,
     "_force_unmark_deleted": true
@@ -409,7 +409,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/825 km), Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày), Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "xe_phan": "81A78293",
     "is_dat_embed": true,
     "_force_unmark_deleted": true
@@ -605,7 +605,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (203.0/710 km), Thời gian DAT (thiếu 6.9h, thiếu đêm (2.2/2.5h)), Số ngày đường (1/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -811,7 +811,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -1043,7 +1043,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (665.9/810 km), Thời gian DAT (thiếu 2.6h), Số ngày đường (4/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "29/11/2026 00:23:20",
+    "updated_at": "29/11/2026 02:48:54",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -1269,7 +1269,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Thời gian DAT (thiếu 1.0h), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -1498,7 +1498,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -1740,7 +1740,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số ngày đường (4/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -1963,7 +1963,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "29/11/2026 00:01:23",
+    "updated_at": "29/11/2026 02:48:54",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -2197,7 +2197,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (597.8/810 km), Thời gian DAT (thiếu 5.0h, thiếu đêm (2.7/3.0h)), Số ngày đường (4/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "28/11/2026 22:53:05",
+    "updated_at": "29/11/2026 02:48:54",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -2422,7 +2422,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (786.4/825 km), Thời gian DAT (thiếu 1.1h), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -2655,7 +2655,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000114": {
     "cabin_image_url": "",
@@ -2848,7 +2848,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000031": {
     "cabin_image_url": "",
@@ -3041,7 +3041,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000096": {
     "cabin_image_url": "",
@@ -3234,7 +3234,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000026": {
     "cabin_image_url": "",
@@ -3427,7 +3427,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000028": {
     "cabin_image_url": "",
@@ -3620,7 +3620,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000018": {
     "cabin_image_url": "",
@@ -3813,7 +3813,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000049": {
     "cabin_image_url": "",
@@ -4006,7 +4006,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000113": {
     "cabin_image_url": "",
@@ -4199,7 +4199,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000029": {
     "cabin_image_url": "",
@@ -4392,7 +4392,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000075": {
     "cabin_image_url": "",
@@ -4585,7 +4585,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000109": {
     "cabin_image_url": "",
@@ -4778,7 +4778,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000115": {
     "cabin_image_url": "",
@@ -4971,7 +4971,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000108": {
     "cabin_image_url": "",
@@ -5164,7 +5164,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000071": {
     "cabin_image_url": "",
@@ -5357,7 +5357,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000111": {
     "cabin_image_url": "",
@@ -5550,7 +5550,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000110": {
     "cabin_image_url": "",
@@ -5743,7 +5743,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000107": {
     "cabin_image_url": "",
@@ -5936,7 +5936,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000043": {
     "cabin_image_url": "",
@@ -6129,7 +6129,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261105-000027": {
     "cabin_image_url": "",
@@ -6322,7 +6322,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261007-000024": {
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1574185110650101931/avatar.jpg?ex=6b04b9a1&is=6b036821&hm=51f9a4fb4c98486d0ffe4af718efbd4235a89acd784316dc2618d980c487b3fe&",
@@ -6523,7 +6523,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (194.8/825 km), Thời gian DAT (thiếu 18.8h, thiếu đêm (0.0/2.0h), thiếu TĐ (1.7/2.0h)), Số ngày đường (1/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261007-000023": {
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1574185102542512128/avatar.jpg?ex=6b04b99f&is=6b03681f&hm=566fbfe88a76fd3c7b0070850cd0d91c98cac72a8cd9295757fdd62a174b89c1&",
@@ -6736,7 +6736,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (601.0/825 km), Thời gian DAT (thiếu 8.0h, thiếu đêm (0.0/2.0h)), Số ngày đường (3/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261016-000041": {
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576090502871388271/avatar.jpg?ex=6b0ba82a&is=6b0a56aa&hm=a2cddc0aa32983d239f421a388523219b2f6398ac3d6202be615d7c1eb9ab6d3&",
@@ -6965,7 +6965,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "xe_phan": "81A78293",
     "is_dat_embed": true,
     "_force_unmark_deleted": true
@@ -7197,7 +7197,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "xe_phan": "81A78293",
     "is_dat_embed": true,
     "_force_unmark_deleted": true
@@ -7402,7 +7402,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (273.6/825 km), Thời gian DAT (thiếu 17.7h, thiếu đêm (0.0/2.0h)), Số ngày đường (1/5 ngày), Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "xe_phan": "81A78293",
     "is_dat_embed": true,
     "_force_unmark_deleted": true
@@ -7634,7 +7634,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "xe_phan": "81A78293",
     "is_dat_embed": true,
     "_force_unmark_deleted": true
@@ -7822,7 +7822,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "suckhoe": "Chưa có dữ liệu",
     "so_phien_hople": 0,
     "so_phien_loi": 0,
@@ -8055,7 +8055,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "_force_unmark_deleted": true
   },
   "52001-20261004-000074": {
@@ -8277,7 +8277,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (511.7/710 km), Số ngày đường (4/5 ngày), Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261007-000022": {
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1574557490866290778/avatar.jpg?ex=6b06146f&is=6b04c2ef&hm=32b7993f9ec6dfecb13dddd725710a8d546ec63edc0b0c67866f03fce2024f1b&",
@@ -8504,7 +8504,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (521.6/825 km), Thời gian DAT (thiếu 12.0h), Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "_force_unmark_deleted": true
   },
   "52001-20261004-000028": {
@@ -8715,7 +8715,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (209.5/710 km), Thời gian DAT (thiếu 6.7h, thiếu đêm (1.1/2.5h)), Số ngày đường (2/5 ngày), Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261004-000018": {
     "cabin_image_url": "",
@@ -8908,7 +8908,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261004-000073": {
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1574183675652997130/avatar.jpg?ex=6b04b84b&is=6b0366cb&hm=7fef022a96d0181bb41f91d29e251f5794787352c5631004acfff3c62991ddf6&",
@@ -9133,7 +9133,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (516.8/710 km), Số ngày đường (4/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "28/11/2026 11:04:53"
+    "updated_at": "29/11/2026 02:48:54"
   },
   "52001-20261004-000017": {
     "cabin_image_url": "",
@@ -9326,7 +9326,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (207.0/710 km), Thời gian DAT (thiếu 6.5h, thiếu đêm (1.5/2.5h)), Số ngày đường (2/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "29/11/2026 00:22:28",
+    "updated_at": "29/11/2026 02:48:54",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -9548,7 +9548,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (135.9/710 km), Thời gian DAT (thiếu 8.5h, thiếu đêm (0.0/2.5h)), Số ngày đường (1/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "xe": "76A33872",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
@@ -9789,7 +9789,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (757.0/825 km), Thời gian DAT (thiếu 3.0h), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "_force_unmark_deleted": true
   },
   "52001-20261016-000102": {
@@ -9985,7 +9985,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/825 km), Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.5h), thiếu TĐ (0.0/1.0h)), Số ngày đường (0/5 ngày), Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "xe_phan": "77A36508"
   },
   "52001-20261012-000051": {
@@ -10189,7 +10189,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (108.4/710 km), Thời gian DAT (thiếu 8.8h, thiếu đêm (0.0/2.5h)), Số ngày đường (1/5 ngày), Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "xe_phan": "76A33872",
     "_force_unmark_deleted": true
   },
@@ -10391,7 +10391,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/825 km), Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.5h), thiếu TĐ (0.0/1.0h)), Số ngày đường (0/5 ngày), Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "xe_phan": "77A36508"
   },
   "52001-20260920-000099": {
@@ -10427,7 +10427,7 @@
     "ketqua": "Chưa Đạt",
     "is_my_query": true,
     "created_at": "27/11/2026 08:49:17",
-    "updated_at": "28/11/2026 22:53:05",
+    "updated_at": "29/11/2026 02:48:54",
     "note": "GV: Nguyễn Văn Hiến",
     "target_km": 810.0,
     "target_gio": 20.0,
@@ -11116,7 +11116,7 @@
     "ketqua": "Chưa Đạt",
     "is_my_query": true,
     "created_at": "27/11/2026 08:49:17",
-    "updated_at": "28/11/2026 22:53:05",
+    "updated_at": "29/11/2026 02:48:54",
     "note": "GV: Nguyễn Văn Hiến",
     "target_km": 810.0,
     "target_gio": 20.0,
@@ -11498,7 +11498,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (664.4/710 km), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "28/11/2026 11:04:53",
+    "updated_at": "29/11/2026 02:48:54",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
