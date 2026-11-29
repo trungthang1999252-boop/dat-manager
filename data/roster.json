@@ -472,8 +472,8 @@
   },
   "052202012315": {
     "hoten": "NGUYỄN HOÀNG NAM",
-    "cccd": "052202012315",
-    "mahv": "52001-20261105-000019",
+    "cccd": "052204016293",
+    "mahv": "52001-20261004-000040",
     "ngaysinh": "19/01/2002",
     "hang": "B",
     "khoa": "CD_240B",
@@ -650,52 +650,36 @@
     "created_at": "27/11/2026 08:49:17",
     "updated_at": "27/11/2026 08:49:17"
   },
-  "051089002175": {
-    "hoten": "PHẠM VĂN CHĂN",
-    "cccd": "051089002175",
-    "mahv": "52001-20261022-000007",
-    "ngaysinh": "01/04/1989",
-    "hang": "B",
-    "khoa": "CD_239B",
-    "sdt": "",
-    "ghichu": "GV: Nguyễn Văn Hiến",
-    "created_at": "29/11/2026 03:07:55",
-    "updated_at": "29/11/2026 03:07:55"
-  },
-  "051090006473": {
-    "hoten": "BÙI TƯỜNG TẤN",
-    "cccd": "051090006473",
-    "mahv": "52001-20261022-000144",
-    "ngaysinh": "06/03/1990",
-    "hang": "B",
-    "khoa": "CD_239B",
-    "sdt": "",
-    "ghichu": "GV: Cao Như Hùng",
-    "created_at": "29/11/2026 03:08:17",
-    "updated_at": "29/11/2026 03:08:17"
-  },
-  "051096001419": {
-    "hoten": "NGUYỄN THANH TIÊN",
-    "cccd": "051096001419",
-    "mahv": "52001-20261022-000149",
-    "ngaysinh": "15/12/1996",
-    "hang": "B",
-    "khoa": "CD_239B",
-    "sdt": "",
-    "ghichu": "GV: Cao Như Hùng",
-    "created_at": "29/11/2026 03:08:17",
-    "updated_at": "29/11/2026 03:08:17"
-  },
-  "051099007930": {
+  "LỮ THÀNH CÔNG": {
     "hoten": "LỮ THÀNH CÔNG",
-    "cccd": "051099007930",
+    "cccd": "",
     "mahv": "52001-20261022-000008",
-    "ngaysinh": "20/08/1999",
-    "hang": "B",
-    "khoa": "CD_239B",
-    "sdt": "",
-    "ghichu": "GV: Phạm Xuân Sự",
-    "created_at": "29/11/2026 03:08:40",
-    "updated_at": "29/11/2026 03:08:40"
+    "khoa": "",
+    "hang": "",
+    "ngaysinh": ""
+  },
+  "BÙI TƯỜNG TẤN": {
+    "hoten": "BÙI TƯỜNG TẤN",
+    "cccd": "",
+    "mahv": "52001-20261022-000144",
+    "khoa": "",
+    "hang": "",
+    "ngaysinh": ""
+  },
+  "NGUYỄN THANH TIÊN": {
+    "hoten": "NGUYỄN THANH TIÊN",
+    "cccd": "",
+    "mahv": "52001-20261022-000149",
+    "khoa": "",
+    "hang": "",
+    "ngaysinh": ""
+  },
+  "PHẠM VĂN CHĂN": {
+    "hoten": "PHẠM VĂN CHĂN",
+    "cccd": "",
+    "mahv": "52001-20261022-000007",
+    "khoa": "",
+    "hang": "",
+    "ngaysinh": ""
   }
 }
