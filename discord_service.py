@@ -108,7 +108,7 @@ else:
         return None
 
 def is_valid_discord_token(tok):
-    """Kiểm tra token Discord có còn hợp lệ hay không bằng cách gọi /users/@me."""
+    """Kiểm tra token Discord có hợp lệ không. Chỉ từ chối khi Discord trả 401/403 rõ ràng."""
     if not tok or len(str(tok).strip()) < 20:
         return False
     try:
@@ -116,10 +116,16 @@ def is_valid_discord_token(tok):
             'https://discord.com/api/v9/users/@me',
             headers=get_discord_desktop_headers(tok, content_type=None)
         )
-        with urllib.request.urlopen(req, timeout=3.5) as resp:
+        with urllib.request.urlopen(req, timeout=6.0) as resp:
             return resp.status == 200
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            return False
+        # 429 hoặc 5xx tạm thời: vẫn giữ token để sử dụng
+        return True
     except Exception:
-        return False
+        # Timeout hoặc lỗi mạng tạm thời trên Cloud: không vứt bỏ token hợp lệ
+        return True
 
 def auto_detect_discord_token():
     """Tự động trích xuất token Discord hợp lệ (hỗ trợ ENV, cache JSON và Windows DPAPI)."""
