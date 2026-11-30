@@ -10720,35 +10720,13 @@ Hành động này không thể hoàn tác!`;
 
 
 
-        // Đăng ký Service Worker an toàn và tự động làm mới khi có phiên bản mới
-
+        // Đăng ký Service Worker an toàn (không ép reload giữa chừng để tránh trắng màn hình trên iOS PWA)
         if ('serviceWorker' in navigator) {
-
             window.addEventListener('load', () => {
-
-                let refreshing = false;
-                const hadController = !!navigator.serviceWorker.controller;
-
-                navigator.serviceWorker.addEventListener('controllerchange', () => {
-
-                    if (!hadController || refreshing) return;
-
-                    refreshing = true;
-
-                    console.log('🔄 Ứng dụng đã cập nhật phiên bản mới!');
-
-                    window.location.reload();
-
-                });
-
-
-
                 navigator.serviceWorker.register('/service-worker.js', { updateViaCache: 'none' })
                     .then((reg) => { try { reg.update(); } catch (_) {} })
                     .catch(err => console.log('SW registration error:', err));
-
             });
-
         }
 
     </script>
