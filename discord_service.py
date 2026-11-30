@@ -937,6 +937,8 @@ class DiscordDATService:
                     return {'success': False, 'error': 'Hệ thống lệnh Bot Discord trường vừa cập nhật phiên bản mới. Đang tự động kết nối lại, vui lòng thử lại sau giây lát!'}
                 if resp.status_code == 401 or '401' in resp.text or 'Unauthorized' in resp.text:
                     return {'success': False, 'is_auth_error': True, 'error': 'Mã Token Discord đã hết hạn! Vui lòng mở cài đặt Bot Discord để dán mã Token mới.'}
+                if resp.status_code == 429:
+                    return {'success': False, 'error': 'Máy chủ Cloud (Render) đang bị Discord giới hạn tạm thời (429) do dùng chung IP. Vui lòng thử lại sau 1–2 phút hoặc dùng bản Local trên máy tính!'}
                 return {'success': False, 'error': f'Lỗi Discord: {resp.status_code} ({resp.text[:100]})'}
         except Exception as e:
             return {'success': False, 'error': f'Không thể gửi lệnh: {str(e)}'}
