@@ -637,7 +637,7 @@ def _start_watcher_bg():
     try:
         ds.start_live_watcher(
             on_student_parsed_cb=handle_live_discord_student,
-            interval_sec=3.5,
+            interval_sec=6.0,
             is_active_cb=is_app_active
         )
     except Exception as _e_watcher:
@@ -808,7 +808,7 @@ def query_student():
         except Exception:
             pass
 
-    if not ds.is_connected():
+    if not ds.token:
         token = discord_service.auto_detect_discord_token()
         if token:
             ds.set_token(token)
@@ -1245,7 +1245,7 @@ def daykhoa_api():
     if course_name and course_name not in courses_list:
         courses_list.insert(0, course_name)
 
-    if not ds.is_connected():
+    if not ds.token:
         token = discord_service.auto_detect_discord_token()
         if token:
             ds.set_token(token)

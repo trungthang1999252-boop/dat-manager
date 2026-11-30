@@ -414,6 +414,13 @@ class DiscordDATService:
             self._last_interaction_time = time.time()
             resp = self.session.post(interaction_url, json=payload, timeout=timeout)
 
+        if resp.status_code == 401:
+            self._cached_conn_status = False
+            self._last_conn_check = time.time()
+        elif resp.status_code in (200, 204):
+            self._cached_conn_status = True
+            self._last_conn_check = time.time()
+
         if resp.status_code == 429:
             try:
                 r_429 = resp.json()
@@ -441,23 +448,31 @@ class DiscordDATService:
         if not self.token:
             return False
         now = time.time()
-        # Cache kết quả kiểm tra kết nối trong 60 giây để tránh rate-limit Discord và phản hồi siêu tốc
-        if self._cached_conn_status is not None and (now - self._last_conn_check < 60):
-            return self._cached_conn_status
+        # Cache kết quả kiểm tra kết nối trong 600 giây (10 phút) để tránh rate-limit Discord và phản hồi tức thì
+        if self._cached_conn_status is True and (now - self._last_conn_check < 600):
+            return True
+        if self._cached_conn_status is False and (now - self._last_conn_check < 15):
+            return False
         try:
-            resp = self.session.get('https://discord.com/api/v9/users/@me', timeout=5)
-            is_ok = (resp.status_code == 200)
-            self._cached_conn_status = is_ok
-            self._last_conn_check = now
-            if is_ok:
+            resp = self.session.get('https://discord.com/api/v9/users/@me', timeout=6)
+            if resp.status_code == 200:
+                self._cached_conn_status = True
+                self._last_conn_check = now
                 try:
                     self._cached_user_info = resp.json()
                 except Exception:
                     pass
-            return is_ok
+                return True
+            elif resp.status_code in (401, 403):
+                self._cached_conn_status = False
+                self._last_conn_check = now
+                return False
+            else:
+                # 429 hoặc 5xx tạm thời từ Discord/Cloudflare: giữ trạng thái cũ nếu có token
+                return True if self._cached_conn_status is not False else False
         except Exception:
-            # Nếu gặp timeout mạng đột xuất nhưng trước đó đã kết nối thành công thì vẫn giữ trạng thái
-            if self._cached_conn_status is True and (now - self._last_conn_check < 180):
+            # Nếu gặp timeout mạng đột xuất nhưng có token hợp lệ trước đó thì vẫn giữ trạng thái kết nối
+            if self._cached_conn_status is True or (self.token and len(self.token) > 30):
                 return True
             return False
 
