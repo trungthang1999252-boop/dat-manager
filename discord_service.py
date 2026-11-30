@@ -167,6 +167,8 @@ def auto_detect_discord_token():
                 ls = json.load(f)
             raw_key = base64.b64decode(ls['os_crypt']['encrypted_key'])[5:]
             master_key = dpapi_decrypt(raw_key)
+            if not master_key:
+                continue
             aesgcm = AESGCM(master_key)
 
             for fname in os.listdir(leveldb_dir):
@@ -205,8 +207,18 @@ def auto_detect_discord_token():
                         with urllib.request.urlopen(req, timeout=3) as resp:
                             if resp.status == 200:
                                 os.makedirs(os.path.join(base_dir, 'data'), exist_ok=True)
-                                with open(config_file, 'w', encoding='utf-8') as cf:
-                                    json.dump({'discord_token': candidate}, cf)
+                                cfg_data = {}
+                                if os.path.exists(config_file):
+                                    try:
+                                        with open(config_file, 'r', encoding='utf-8') as rf:
+                                            cfg_data = json.load(rf) or {}
+                                    except Exception:
+                                        cfg_data = {}
+                                cfg_data['discord_token'] = candidate
+                                tmp_cf = f"{config_file}.{os.getpid()}.tmp"
+                                with open(tmp_cf, 'w', encoding='utf-8') as cf:
+                                    json.dump(cfg_data, cf, ensure_ascii=False, indent=2)
+                                os.replace(tmp_cf, config_file)
                                 return candidate
                     except Exception:
                         pass
@@ -263,12 +275,22 @@ class DiscordDATService:
         self._cached_conn_status = None
         self._cached_user_info = None
         self._last_conn_check = 0
-        # Cập nhật cache
+        # Cập nhật cache an toàn
         base_dir = os.path.dirname(os.path.abspath(__file__))
         config_file = os.path.join(base_dir, 'data', 'config.json')
         os.makedirs(os.path.join(base_dir, 'data'), exist_ok=True)
-        with open(config_file, 'w', encoding='utf-8') as cf:
-            json.dump({'discord_token': token}, cf)
+        cfg_data = {}
+        if os.path.exists(config_file):
+            try:
+                with open(config_file, 'r', encoding='utf-8') as rf:
+                    cfg_data = json.load(rf) or {}
+            except Exception:
+                cfg_data = {}
+        cfg_data['discord_token'] = token
+        tmp_cf = f"{config_file}.{os.getpid()}.tmp"
+        with open(tmp_cf, 'w', encoding='utf-8') as cf:
+            json.dump(cfg_data, cf, ensure_ascii=False, indent=2)
+        os.replace(tmp_cf, config_file)
 
     def get_recent_messages_cached(self, limit=10, max_age=3.0):
         """Cache các tin nhắn gần nhất trong 1.5s để nhiều luồng tra cứu cùng lúc không làm ngập Discord."""
@@ -299,6 +321,8 @@ class DiscordDATService:
                 r = self.session.get(url, timeout=5)
                 if r.status_code == 200:
                     d = r.json()
+                    if not isinstance(d, dict):
+                        return False
                     cmds = d.get('application_commands', [])
                     for c in cmds:
                         name = c.get('name')
@@ -393,7 +417,7 @@ class DiscordDATService:
         if resp.status_code == 429:
             try:
                 r_429 = resp.json()
-                retry_wait = min(float(r_429.get('retry_after', 2.0)) + 0.5, 5.0)
+                retry_wait = min(float(r_429.get('retry_after', 2.0)) + 0.5, 30.0)
                 time.sleep(retry_wait)
                 with self._interaction_lock:
                     self._last_interaction_time = time.time()
@@ -401,6 +425,17 @@ class DiscordDATService:
             except Exception:
                 pass
         return resp
+
+    @staticmethod
+    def _is_newer_msg(mid, latest_id):
+        if not mid:
+            return False
+        if latest_id is None:
+            return True
+        try:
+            return int(mid) > int(latest_id)
+        except (TypeError, ValueError):
+            return str(mid) > str(latest_id)
 
     def is_connected(self):
         if not self.token:
@@ -494,54 +529,55 @@ class DiscordDATService:
         for f in embed.get('fields', []):
             name = f.get('name', '').strip()
             val = f.get('value', '').strip()
+            val_clean = re.sub(r'[\*`]', '', val).strip()
+            name_low = name.lower()
             
             if 'Mã học viên' in name:
-                clean_val = re.sub(r'[\*`]', '', val)
-                data['mahv'] = clean_val.strip()
+                data['mahv'] = val_clean
             elif 'Họ tên' in name:
-                data['hoten'] = val.strip()
+                data['hoten'] = val_clean
             elif 'Ngày sinh' in name:
-                data['ngaysinh'] = val.strip()
+                data['ngaysinh'] = val_clean
             elif 'CMND/CCCD' in name:
-                data['cccd'] = val.strip()
+                data['cccd'] = val_clean
             elif 'Hạng đào tạo' in name:
-                data['hang'] = val.strip()
-            elif 'Khóa học' in name:
-                data['khoa'] = val.strip()
+                data['hang'] = val_clean
+            elif 'khóa học' in name_low or 'khoá học' in name_low:
+                data['khoa'] = val_clean
             elif 'Tổng quãng đường' in name:
-                km_m = re.search(r'([\d\.]+)\s*Km', val)
+                km_m = re.search(r'([\d\.]+)\s*Km', val_clean, re.IGNORECASE)
                 if km_m:
                     data['quangduong'] = float(km_m.group(1))
                 data['quangduong_dat'] = '✅' in val or 'Đủ' in val
-                thieu_m = re.search(r'Còn thiếu:\s*([\d\.]+)', val)
+                thieu_m = re.search(r'Còn thiếu:\s*([\d\.]+)', val_clean)
                 if thieu_m:
                     data['quangduong_thieu'] = float(thieu_m.group(1))
             elif 'Tổng thời gian' in name:
-                h_m = re.search(r'([\d\.]+)\s*Giờ', val)
+                h_m = re.search(r'([\d\.]+)\s*Giờ', val_clean, re.IGNORECASE)
                 if h_m:
                     data['thoigian'] = float(h_m.group(1))
                 data['thoigian_dat'] = '✅' in val or 'Đủ' in val
-                thieu_m = re.search(r'Còn thiếu:\s*([\d\.]+)', val)
+                thieu_m = re.search(r'Còn thiếu:\s*([\d\.]+)', val_clean)
                 if thieu_m:
                     data['thoigian_thieu'] = float(thieu_m.group(1))
             elif 'Thời gian ban đêm' in name:
-                h_m = re.search(r'([\d\.]+)\s*Giờ', val)
+                h_m = re.search(r'([\d\.]+)\s*Giờ', val_clean, re.IGNORECASE)
                 if h_m:
                     data['thoigian_dem'] = float(h_m.group(1))
                 data['thoigian_dem_dat'] = '✅' in val or 'Đủ' in val
-                min_m = re.search(r'Tối thiểu:\s*([\d\.]+)', val)
+                min_m = re.search(r'Tối thiểu:\s*([\d\.]+)', val_clean)
                 if min_m:
                     data['thoigian_dem_toithieu'] = float(min_m.group(1))
             elif 'Thời gian xe tự động' in name:
-                h_m = re.search(r'([\d\.]+)\s*Giờ', val)
+                h_m = re.search(r'([\d\.]+)\s*Giờ', val_clean, re.IGNORECASE)
                 if h_m:
                     data['thoigian_tudong'] = float(h_m.group(1))
                 data['thoigian_tudong_dat'] = '✅' in val or 'Đủ' in val
-                min_td = re.search(r'Tối thiểu:\s*([\d\.]+)', val)
+                min_td = re.search(r'Tối thiểu:\s*([\d\.]+)', val_clean)
                 if min_td:
                     data['thoigian_tudong_toithieu'] = float(min_td.group(1))
             elif 'Sức khỏe' in name:
-                data['suckhoe'] = val.strip()
+                data['suckhoe'] = val_clean
             elif 'Số ngày thực hành' in name or 'số ngày' in name.lower():
                 # Tình trạng hoàn thành: ✅ hoặc Đủ (loại trừ 'chưa' / 'không')
                 name_clean = name.lower()
@@ -590,7 +626,13 @@ class DiscordDATService:
                 try: data['so_phien_loi'] = int(val.strip())
                 except: pass
             elif 'Kết quả' in name:
-                data['ketqua'] = 'Đạt' if 'Đạt' in val and 'Không' not in val else 'Không Đạt'
+                v_low = val_clean.lower()
+                if 'đạt' in v_low and 'không' not in v_low and 'chưa' not in v_low:
+                    data['ketqua'] = 'Đạt'
+                elif 'chưa' in v_low:
+                    data['ketqua'] = 'Chưa Đạt'
+                else:
+                    data['ketqua'] = 'Không Đạt'
 
         if data['ketqua'] == 'Chưa rõ':
             if data['quangduong_dat'] and data['thoigian_dat'] and data['thoigian_dem_dat'] and data['songay_dat']:
@@ -651,9 +693,10 @@ class DiscordDATService:
             for e in embeds:
                 parsed = self.parse_embed_data(e, attachments)
                 e_title = e.get('title', '')
-                if 'Phiên học' in e_title or 'phien' in (parsed.get('pdf_filename') or '').lower():
+                is_phien = ('Phiên học' in e_title or 'phien' in (parsed.get('pdf_filename') or '').lower())
+                if is_phien:
                     parsed['is_phien_embed'] = True
-                if 'Thông tin' in e_title or 'Kiểm tra' in e_title or 'DAT' in e_title or parsed.get('songay_str'):
+                elif 'Thông tin' in e_title or 'Kiểm tra' in e_title or 'DAT' in e_title or parsed.get('songay_str'):
                     parsed['is_dat_embed'] = True
 
                 if phien_pdf:
@@ -680,9 +723,9 @@ class DiscordDATService:
         elif lythuyet_pdf or 'lý thuyết' in content.lower():
             hoten = ''
             mahv = ''
-            m_name = re.search(r'lý thuyết học viên\s+([^\*\n\r]+)', content, re.IGNORECASE)
+            m_name = re.search(r'lý thuyết học viên\s+\*{0,2}([^\*\n\r]+)', content, re.IGNORECASE)
             if m_name:
-                hoten = m_name.group(1).strip()
+                hoten = re.sub(r'[\*`]', '', m_name.group(1)).strip()
 
             fname_lt = lythuyet_pdf['filename'] if lythuyet_pdf else ''
             url_lt = lythuyet_pdf['url'] if lythuyet_pdf else ''
@@ -1034,7 +1077,7 @@ class DiscordDATService:
 
             time.sleep(0.65)
 
-        return {'success': True, 'message': f'Đã gửi yêu cầu cập nhật khóa {c_name} tới Bot.'}
+        return {'success': False, 'error': f'Bot chưa phản hồi lệnh /capnhatkhoa cho khóa {c_name} trong {timeout_sec}s.'}
 
     def send_daykhoa(self, course_name, biensoxe, timeout_sec=16):
         """
@@ -1096,14 +1139,16 @@ class DiscordDATService:
 
                         if iname == 'daykhoa' or 'đẩy' in full_txt.lower() or 'khóa' in full_txt.lower() or c_plate.lower() in full_txt.lower():
                             self.latest_msg_id = mid
-                            if '❌' in full_txt or 'lỗi' in full_txt.lower() or 'không tìm thấy' in full_txt.lower() or '⚠️' in full_txt:
+                            f_low = full_txt.lower()
+                            has_err_word = ('lỗi' in f_low) and not re.search(r'(?:0|không)\s*(?:phiên\s*)?lỗi', f_low)
+                            if '❌' in full_txt or has_err_word or 'không tìm thấy' in f_low or '⚠️' in full_txt:
                                 clean_err = re.sub(r'[\*`]', '', full_txt).strip()
                                 return {'success': False, 'error': clean_err}
                             return {'success': True, 'message': full_txt or f'Đã đẩy khóa {c_name} xuống xe {c_plate} thành công!'}
 
             time.sleep(0.25)
 
-        return {'success': True, 'message': f'Đã gửi lệnh đẩy khóa {c_name} xuống xe {c_plate} tới Discord!'}
+        return {'success': False, 'error': f'Bot chưa phản hồi lệnh /daykhoa khóa {c_name} xuống xe {c_plate} trong {timeout_sec}s.'}
 
     def refresh_attachment_url(self, url):
         """Làm mới link đính kèm Discord khi link cũ bị hết hạn chữ ký CDN."""
@@ -1184,11 +1229,11 @@ class DiscordDATService:
                         fields_text = " ".join([f"{f.get('name','')} {f.get('value','')}" for f in first_e.get('fields', [])])
                         combined = f"{content} {title} {desc} {fields_text}".upper()
 
-                        if 'KHÔNG KẾT NỐI' in combined or '🔴' in combined or 'KHÔNG TÌM THẤY' in combined:
+                        if 'KHÔNG KẾT NỐI' in combined or '🔴' in combined or 'KHÔNG TÌM THẤY' in combined or '❌' in combined:
                             self.latest_msg_id = mid
                             return {'online': False, 'details': f'Xe {c_plate} đang tắt máy / mất kết nối GPS'}
 
-                        if 'XE ĐANG KẾT NỐI' in combined or '🟢' in combined or c_plate in combined:
+                        if 'XE ĐANG KẾT NỐI' in combined or '🟢' in combined or 'ĐANG ONLINE' in combined:
                             self.latest_msg_id = mid
                             return {'online': True, 'details': f'Xe {c_plate} đang online máy chủ'}
 
@@ -1270,48 +1315,44 @@ class DiscordDATService:
 
         # Bước 2: Fallback sang /dongbotc nếu bị chặn Admin
         if admin_blocked:
-            payload_fallback = {
-                'type': 2,
-                'application_id': APP_ID,
-                'guild_id': GUILD_ID,
-                'channel_id': CHANNEL_ID,
-                'session_id': uuid.uuid4().hex,
-                'data': {
-                    'version': CMD_DONGBOTC_VER,
-                    'id': CMD_DONGBOTC_ID,
-                    'name': 'dongbotc',
-                    'type': 1,
-                    'options': [
-                        {'type': 3, 'name': 'mhv', 'value': c_mhv},
-                        {'type': 3, 'name': 'biensoxe', 'value': c_plate}
-                    ]
-                }
-            }
+            payload_fallback = self.build_interaction_payload('dongbotc', [
+                {'type': 3, 'name': 'mhv', 'value': c_mhv},
+                {'type': 3, 'name': 'biensoxe', 'value': c_plate}
+            ])
             try:
-                self.send_interaction(payload_fallback, timeout=6)
+                resp_fb = self.send_interaction(payload_fallback, timeout=6)
+                if resp_fb.status_code not in (200, 204):
+                    return {'success': False, 'error': f'Lỗi gửi lệnh dự phòng /dongbotc: {resp_fb.status_code}'}
                 time.sleep(1.8)
                 r_poll2 = self.session.get(poll_url, timeout=3.5)
                 if r_poll2.status_code == 200:
                     for m in r_poll2.json():
-                        if m.get('author', {}).get('id') == APP_ID:
+                        mid2 = m.get('id')
+                        if self._is_newer_msg(mid2, latest_id) and m.get('author', {}).get('id') == APP_ID:
                             content = m.get('content', '')
                             embeds = m.get('embeds', [])
                             e_desc = embeds[0].get('description', '') if embeds else ''
                             e_title = embeds[0].get('title', '') if embeds else ''
                             bot_message = f"{content} {e_title} {e_desc}".strip()
                             if bot_message:
+                                self.latest_msg_id = mid2
                                 break
+                if not bot_message:
+                    return {'success': False, 'error': f'Bot chưa phản hồi lệnh /dongbotc cho {c_mhv} trên xe {c_plate}.'}
                 return {
                     'success': True,
-                    'message': bot_message or 'Đã gửi yêu cầu đồng bộ xe tới máy DAT thành công!',
+                    'message': bot_message,
                     'command_used': 'dongbo (auto fallback dongbotc)'
                 }
             except Exception as ef:
                 return {'success': False, 'error': f'Lỗi khi gửi lệnh dự phòng: {ef}'}
 
+        if not bot_message:
+            return {'success': False, 'error': f'Bot chưa phản hồi lệnh /dongbo cho {c_mhv} trên xe {c_plate} trong {timeout_sec}s.'}
+
         return {
             'success': True,
-            'message': bot_message or f'Đã gửi lệnh /dongbo cho học viên {c_mhv} trên xe {c_plate}.',
+            'message': bot_message,
             'command_used': 'dongbo'
         }
 
@@ -1398,13 +1439,13 @@ class DiscordDATService:
                         if 'điểm danh' in full_txt.lower() or 'khuôn mặt' in full_txt.lower() or '✅' in full_txt:
                             self.latest_msg_id = mid
                             return {'success': True, 'message': full_txt or 'Đã lưu dữ liệu điểm danh khuôn mặt thành công'}
-                        elif '❌' in full_txt or 'lỗi' in full_txt.lower():
+                        elif '❌' in full_txt or ('lỗi' in full_txt.lower() and not re.search(r'(?:0|không)\s*lỗi', full_txt.lower())):
                             self.latest_msg_id = mid
                             return {'success': False, 'error': full_txt}
 
             time.sleep(0.5)
 
-        return {'success': True, 'message': f'Đã gửi ảnh cabin cho học viên {c_mhv} tới máy chủ thành công'}
+        return {'success': False, 'error': f'Bot chưa phản hồi lệnh /cabin cho {c_mhv} trong {timeout_sec}s.'}
 
     def execute_bot_command(self, cmd_name, options_list, timeout_sec=16):
         """
@@ -1596,11 +1637,15 @@ class DiscordDATService:
                                 seen_message_states = {k: v for k, v in seen_message_states.items() if k in keys_to_keep_set}
 
                     elif r.status_code in (401, 403):
-                        print("[Discord Live Watcher] Token hết hạn, đang tự động làm mới...")
-                        new_t = auto_detect_discord_token()
-                        if new_t:
-                            self.set_token(new_t)
-                        time.sleep(4)
+                        print("[Discord Live Watcher] Token hết hạn (401/403). Chờ người dùng cập nhật token mới...")
+                        self._cached_conn_status = False
+                        if sys.platform == 'win32':
+                            new_t = auto_detect_discord_token()
+                            if new_t and new_t != self.token:
+                                self.set_token(new_t)
+                                continue
+                        time.sleep(60)
+                        continue
                     else:
                         consecutive_errors += 1
                         time.sleep(min(1.5 * consecutive_errors, 6.0))

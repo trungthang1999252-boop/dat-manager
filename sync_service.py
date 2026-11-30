@@ -78,31 +78,47 @@ class AutoSyncManager:
         if os.path.exists(QUEUE_FILE):
             try:
                 with open(QUEUE_FILE, 'r', encoding='utf-8') as f:
-                    return json.load(f)
-            except Exception:
-                pass
+                    data = json.load(f)
+                    if isinstance(data, dict):
+                        # Khôi phục các tác vụ bị kẹt ở 'syncing' do crash/restart trước đó
+                        for tid, t in data.items():
+                            if isinstance(t, dict) and t.get('status') == 'syncing':
+                                t['status'] = 'pending'
+                        return data
+            except Exception as e:
+                print(f"⚠️ Lỗi đọc sync_queue.json ({e}), sao lưu file lỗi...")
+                try:
+                    import shutil
+                    shutil.copyfile(QUEUE_FILE, f"{QUEUE_FILE}.corrupt.{int(time.time())}")
+                except Exception:
+                    pass
         return {}
 
     def _save_queue(self):
         try:
             os.makedirs(DATA_DIR, exist_ok=True)
-            with open(QUEUE_FILE, 'w', encoding='utf-8') as f:
+            tmp = f"{QUEUE_FILE}.{os.getpid()}.{threading.get_ident()}.tmp"
+            with open(tmp, 'w', encoding='utf-8') as f:
                 json.dump(self.queue, f, ensure_ascii=False, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, QUEUE_FILE)
         except Exception as e:
             print(f"⚠️ Lỗi lưu sync_queue: {e}")
 
     def add_to_queue(self, mahv, biensoxe, hoten="", khoa="", error_sessions=None):
         """Thêm học viên và xe bị lỗi phiên vào hàng đợi tự động đồng bộ."""
-        if not mahv or not biensoxe:
+        mahv_clean = str(mahv or '').strip()
+        if not mahv_clean or not biensoxe:
             return False
 
         # QUY TẮC: CHỈ THỰC HIỆN CHO HỌC VIÊN TÔI ĐÃ TRA CỨU
-        if self.is_my_student and not self.is_my_student(mahv):
-            print(f"🛑 [AutoSync] Từ chối thêm vào hàng đợi: {mahv} không thuộc danh sách học viên tôi đã tra cứu!")
+        if self.is_my_student and not self.is_my_student(mahv_clean):
+            print(f"🛑 [AutoSync] Từ chối thêm vào hàng đợi: {mahv_clean} không thuộc danh sách học viên tôi đã tra cứu!")
             return False
             
         c_plate = clean_plate(biensoxe)
-        task_id = f"{mahv}_{c_plate}"
+        task_id = f"{mahv_clean}_{c_plate}"
 
         with self.lock:
             existing = self.queue.get(task_id)
@@ -117,7 +133,7 @@ class AutoSyncManager:
             else:
                 self.queue[task_id] = {
                     'task_id': task_id,
-                    'mahv': str(mahv).strip(),
+                    'mahv': mahv_clean,
                     'biensoxe': c_plate,
                     'hoten': hoten,
                     'khoa': khoa,
@@ -169,15 +185,17 @@ class AutoSyncManager:
         now = time.time()
 
         # Kiểm tra cache 60s
-        cached = self.cached_online_cars.get(c_plate)
-        if cached and (now - cached['checked_at'] < 60):
-            return cached['online'], cached['details']
+        with self.lock:
+            cached = self.cached_online_cars.get(c_plate)
+            if cached and (now - cached['checked_at'] < 60):
+                return cached['online'], cached['details']
 
         try:
             res = ds.check_car_online(c_plate)
             is_on = res.get('online', False)
             details = res.get('details', '')
-            self.cached_online_cars[c_plate] = {'online': is_on, 'details': details, 'checked_at': now}
+            with self.lock:
+                self.cached_online_cars[c_plate] = {'online': is_on, 'details': details, 'checked_at': now}
             return is_on, details
         except Exception as e:
             return False, f"Lỗi kiểm tra xe online: {str(e)}"
@@ -203,21 +221,22 @@ class AutoSyncManager:
 
     def start_worker(self):
         """Khởi động luồng nền xử lý tự động."""
-        if self.is_running:
-            return
-        self.is_running = True
-        self.thread = threading.Thread(target=self._worker_loop, daemon=True, name="AutoDongBoWorker")
-        self.thread.start()
-        print("✅ [AutoSync] Đã khởi động luồng ngầm Tự động Đồng bộ Tổng cục (/dongbo)!")
+        with self.lock:
+            if self.is_running:
+                return
+            self.is_running = True
+            self.thread = threading.Thread(target=self._worker_loop, daemon=True, name="AutoDongBoWorker")
+            self.thread.start()
+            print("✅ [AutoSync] Đã khởi động luồng ngầm Tự động Đồng bộ Tổng cục (/dongbo)!")
 
     def stop_worker(self):
-        self.is_running = False
+        with self.lock:
+            self.is_running = False
 
     def _worker_loop(self):
         """Vòng lặp ngầm kiểm tra hàng đợi định kỳ."""
         while self.is_running:
             try:
-                now = time.time()
                 tasks_to_process = []
                 
                 with self.lock:
@@ -231,6 +250,7 @@ class AutoSyncManager:
                 for t in tasks_to_process:
                     if not self.is_running:
                         break
+                    now = time.time()
                     tid = t['task_id']
                     mahv = t['mahv']
                     biensoxe = t['biensoxe']
@@ -243,6 +263,13 @@ class AutoSyncManager:
                             if tid in self.queue:
                                 del self.queue[tid]
                                 self._save_queue()
+                        continue
+
+                    if not ds or (hasattr(ds, 'is_connected') and not ds.is_connected()):
+                        with self.lock:
+                            if tid in self.queue:
+                                self.queue[tid]['status'] = 'pending'
+                                self.queue[tid]['log'] = "Đang chờ kết nối Discord Token..."
                         continue
 
                     # 1. KIỂM TRA ĐIỀU KIỆN 10 PHÚT
@@ -272,32 +299,47 @@ class AutoSyncManager:
                     res = self.execute_dongbo(mahv, biensoxe, ds=ds)
                     now_exec = time.time()
                     log_entry = f"[{datetime.now().strftime('%H:%M:%S')}] {res.get('message') or res.get('error')}"
+                    cmd_ok = bool(res.get('success'))
 
                     with self.lock:
                         if tid in self.queue:
                             self.queue[tid]['last_attempt'] = now_exec
-                            self.queue[tid]['next_allowed_time'] = now_exec + MIN_COOLDOWN_SECONDS
+                            self.queue[tid]['next_allowed_time'] = now_exec + (MIN_COOLDOWN_SECONDS if cmd_ok else 120)
                             self.queue[tid]['retry_count'] = self.queue[tid].get('retry_count', 0) + 1
                             self.queue[tid]['status'] = 'cooldown_10m'
                             self.queue[tid]['log'] = log_entry
-                            self.queue[tid].setdefault('history_logs', []).append(log_entry)
+                            logs = self.queue[tid].setdefault('history_logs', [])
+                            logs.append(log_entry)
+                            if len(logs) > 30:
+                                self.queue[tid]['history_logs'] = logs[-30:]
                             self._save_queue()
 
-                    # 4. CHỜ 50 GIÂY RỒI KIỂM TRA LẠI /phien XEM ĐÃ HẾT LỖI CHƯA
-                    time.sleep(50)
+                    if not cmd_ok:
+                        continue
+
+                    # 4. CHỜ 50 GIÂY RỒI KIỂM TRA LẠI /phien (force=True để không đọc tin cũ)
+                    for _ in range(50):
+                        if not self.is_running:
+                            break
+                        time.sleep(1)
+                    if not self.is_running:
+                        break
                     try:
                         if ds:
                             print(f"🔍 [AutoSync] Đang kiểm tra lại /phien cho học viên {mahv}...")
-                            q_res = ds.query_student(mahv, command='phien', timeout_sec=25)
+                            q_res = ds.query_student(mahv, command='phien', timeout_sec=25, force=True)
                             if q_res.get('success'):
                                 raw_d = q_res.get('data')
                                 st_obj = raw_d[0] if isinstance(raw_d, list) and raw_d else (raw_d or {})
                                 p_url = st_obj.get('pdf_url')
                                 if p_url:
                                     p_analysis = analyze_phien_pdf(p_url)
+                                    if not p_analysis.get('success') and hasattr(ds, 'refresh_attachment_url'):
+                                        new_u = ds.refresh_attachment_url(p_url)
+                                        if new_u:
+                                            p_analysis = analyze_phien_pdf(new_u)
                                     if p_analysis.get('success'):
                                         recov_cars = p_analysis.get('recoverable_cars', [])
-                                        # Nếu xe này không còn trong danh sách xe lỗi
                                         if clean_plate(biensoxe) not in [clean_plate(c) for c in recov_cars]:
                                             print(f"🎉 [AutoSync] Xe {biensoxe} của học viên {mahv} đã HẾT PHIÊN LỖI!")
                                             with self.lock:
@@ -311,16 +353,21 @@ class AutoSyncManager:
             except Exception as e:
                 print(f"⚠️ [AutoSync] Lỗi trong worker loop: {e}")
 
-            time.sleep(15)  # Chu kỳ kiểm tra 15 giây
+            for _ in range(15):
+                if not self.is_running:
+                    break
+                time.sleep(1)
 
 # Global instance
 _sync_manager_instance = None
+_sync_manager_init_lock = threading.Lock()
 
 def get_sync_manager(ds_getter=None, my_student_checker=None):
     global _sync_manager_instance
-    if _sync_manager_instance is None:
-        _sync_manager_instance = AutoSyncManager(discord_service_getter=ds_getter, my_student_checker=my_student_checker)
-        _sync_manager_instance.start_worker()
-    elif my_student_checker and not _sync_manager_instance.is_my_student:
-        _sync_manager_instance.is_my_student = my_student_checker
-    return _sync_manager_instance
+    with _sync_manager_init_lock:
+        if _sync_manager_instance is None:
+            _sync_manager_instance = AutoSyncManager(discord_service_getter=ds_getter, my_student_checker=my_student_checker)
+            _sync_manager_instance.start_worker()
+        elif my_student_checker and not _sync_manager_instance.is_my_student:
+            _sync_manager_instance.is_my_student = my_student_checker
+        return _sync_manager_instance

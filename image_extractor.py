@@ -1,9 +1,8 @@
 import os
 import re
+import gc
 import cv2
 import numpy as np
-import asyncio
-from PIL import Image
 try:
     import winocr
 except ImportError:
@@ -14,26 +13,22 @@ try:
 except ImportError:
     HAS_ZXING = False
 
-# Danh sách từ khóa tiêu đề quốc hiệu / thẻ CCCD cần loại trừ tuyệt đối khi trích xuất tên
+# Cụm từ khóa tiêu đề quốc hiệu / thẻ CCCD cần loại trừ (so khớp theo cụm từ nguyên vẹn, tránh loại nhầm tên người như SƠN, THẮNG, KHOA)
 NAME_BLACKLIST = [
-    'CONG HOA', 'CỘNG HÒA', 'VIET NAM', 'VIỆT NAM',
-    'DOC LAP', 'ĐỘC LẬP', 'TU DO', 'TỰ DO', 'HANH PHUC', 'HẠNH PHÚC',
-    'CAN CUOC', 'CĂN CƯỚC', 'CONG DAN', 'CÔNG DÂN',
-    'CITIZEN', 'IDENTITY', 'CARD', 'REPUBLIC', 'SOCIALIST',
+    'CONG HOA', 'VIET NAM', 'DOC LAP', 'TU DO', 'HANH PHUC',
+    'CAN CUOC', 'CONG DAN', 'CITIZEN', 'IDENTITY', 'CARD', 'REPUBLIC', 'SOCIALIST',
     'INDEPENDENCE', 'INDEP', 'FREEDOM', 'HAPPINESS', 'EXPIRY',
-    'GIOI TINH', 'GIỚI TÍNH', 'QUOC TICH', 'QUỐC TỊCH',
-    'QUE QUAN', 'QUÊ QUÁN', 'PLACE OF ORIGIN', 'ORIGIN',
-    'NOI THUONG TRU', 'NƠI THƯỜNG TRÚ', 'PLACE OF RESIDENCE', 'RESIDENCE',
-    'CO GIA TRI', 'CÓ GIÁ TRỊ', 'DATE OF EXPIRY',
-    'DAC DIEM NHAN DANG', 'ĐẶC ĐIỂM NHẬN DẠNG',
-    'NGON TRO', 'NGÓN TRỎ', 'CUC TRUONG', 'CỤC TRƯỞNG', 'CANH SAT', 'CẢNH SÁT',
-    'QUAN LY HANH CHINH', 'TRAT TU XA HOI', 'BO CONG AN', 'BỘ CÔNG AN',
-    'CHỦ NGHĨA', 'CHU NGHIA', 'CHÜ NGHIA', 'XÃ HỘI', 'XA HOI', 'XÅ HOI',
-    'NGAY SINH', 'NGÀY SINH', 'DATE OF BIRTH', 'BIRTH', 'SINH',
-    'HO VA TEN', 'HỌ VÀ TÊN', 'FULL NAME', 'HO TEN', 'HỌ TÊN',
-    'DANH SACH', 'DANH SÁCH', 'HOC VIEN', 'HỌC VIÊN', 'KHOA', 'KHÓA',
-    'HANG', 'HẠNG', 'GIAO VIEN', 'GIÁO VIÊN', 'SO', 'SỐ', 'CCCD', 'CMND'
+    'GIOI TINH', 'QUOC TICH', 'QUE QUAN', 'PLACE OF ORIGIN', 'ORIGIN',
+    'NOI THUONG TRU', 'PLACE OF RESIDENCE', 'RESIDENCE',
+    'CO GIA TRI', 'DATE OF EXPIRY', 'DAC DIEM NHAN DANG',
+    'NGON TRO', 'CUC TRUONG', 'CANH SAT',
+    'QUAN LY HANH CHINH', 'TRAT TU XA HOI', 'BO CONG AN',
+    'CHU NGHIA', 'XA HOI', 'NGAY SINH', 'DATE OF BIRTH', 'BIRTH',
+    'HO VA TEN', 'FULL NAME', 'HO TEN',
+    'DANH SACH', 'HOC VIEN', 'KHOA HOC', 'HANG XE', 'HANG DAO TAO',
+    'GIAO VIEN', 'SO CCCD', 'SO CMND', 'CCCD', 'CMND'
 ]
+_SINGLE_HEADER_EXACT = {'SO', 'KHOA', 'HANG', 'SINH', 'STT', 'TEN'}
 
 def safe_cv2_read(image_path):
     """Đọc ảnh an toàn hỗ trợ đường dẫn tiếng Việt có dấu trên Windows."""
@@ -221,10 +216,13 @@ def clean_student_name(text):
     cleaned = cleaned.replace('É', 'Ê').replace('È', 'Ê')
     cleaned = ' '.join(cleaned.split()).upper()
     
-    # Kiểm tra cả chuỗi gốc và chuỗi không dấu đối chiếu blacklist
+    # Kiểm tra chuỗi không dấu theo ranh giới từ (tránh loại nhầm SƠN bởi SO, THẮNG bởi HANG, KHOA bởi KHOA)
     norm = remove_accents(cleaned)
+    if norm in _SINGLE_HEADER_EXACT:
+        return ''
     for kw in NAME_BLACKLIST:
-        if kw in cleaned or remove_accents(kw) in norm:
+        kw_norm = remove_accents(kw)
+        if re.search(r'(?<![A-Z0-9])' + re.escape(kw_norm) + r'(?![A-Z0-9])', norm):
             return ''
             
     words = cleaned.split()
@@ -235,6 +233,7 @@ def clean_student_name(text):
 _RAPID_ENGINE = None
 import threading
 _RAPID_LOCK = threading.Lock()
+_RAPID_INFER_LOCK = threading.Lock()
 
 def get_rapid_engine():
     """Khởi tạo một lần và tái sử dụng an toàn đa luồng bộ đọc RapidOCR (ONNX siêu nhẹ, không tốn RAM)."""
@@ -246,8 +245,8 @@ def get_rapid_engine():
                 _RAPID_ENGINE = RapidOCR(det_limit_side_len=720)
             except Exception as e:
                 print(f"Không thể khởi tạo RapidOCR: {e}")
-                _RAPID_ENGINE = False
-        return _RAPID_ENGINE if _RAPID_ENGINE else None
+                return None
+        return _RAPID_ENGINE
 
 def get_easy_reader():
     """Tương thích ngược."""
@@ -269,7 +268,8 @@ MIDDLE_MAP = {
     'DINH': 'ĐÌNH', 'DUC': 'ĐỨC', 'THANH': 'THÀNH', 'QUANG': 'QUANG', 'MINH': 'MINH',
     'CONG': 'CÔNG', 'QUOC': 'QUỐC', 'BAO': 'BẢO', 'TUAN': 'TUẤN', 'XUAN': 'XUÂN',
     'TRUNG': 'TRUNG', 'LAN': 'LAN', 'HAI': 'HẢI', 'KIM': 'KIM', 'HOANG': 'HOÀNG',
-    'ANH': 'ANH', 'PHUOC': 'PHƯƠNG' if False else 'PHƯỚC', 'TIEN': 'TIẾN', 'TRONG': 'TRỌNG', 'THE': 'THẾ'
+    'ANH': 'ANH', 'PHUOC': 'PHƯỚC', 'TIEN': 'TIẾN', 'TRONG': 'TRỌNG', 'THE': 'THẾ',
+    'MANH': 'MẠNH', 'GIA': 'GIA', 'BA': 'BÁ', 'TAN': 'TẤN', 'HONG': 'HỒNG', 'PHONG': 'PHONG'
 }
 
 FIRST_MAP = {
@@ -284,7 +284,10 @@ FIRST_MAP = {
     'HOAI': 'HOÀI', 'TRINH': 'TRINH', 'THUONG': 'THƯƠNG', 'MY': 'MỸ', 'QUY': 'QUÝ',
     'THUAN': 'THUẬN', 'TRIEU': 'TRIỆU', 'VIEN': 'VIÊN', 'PHAT': 'PHÁT', 'TRUONG': 'TRƯỜNG',
     'NGUYEN': 'NGUYÊN', 'TUNG': 'TÙNG', 'DUY': 'DUY', 'CHAU': 'CHÂU', 'THIEN': 'THIỆN',
-    'THINH': 'THỊNH', 'NGHIA': 'NGHĨA', 'NHAN': 'NHÂN'
+    'THINH': 'THỊNH', 'NGHIA': 'NGHĨA', 'NHAN': 'NHÂN',
+    'THANG': 'THẮNG', 'MANH': 'MẠNH', 'PHONG': 'PHONG', 'KHANG': 'KHANG',
+    'HUONG': 'HƯƠNG', 'HONG': 'HỒNG', 'HANH': 'HẠNH', 'NGAN': 'NGÂN',
+    'YEN': 'YẾN', 'VY': 'VY', 'TU': 'TÚ', 'TAI': 'TÀI', 'MINH': 'MINH', 'QUANG': 'QUANG', 'SINH': 'SINH'
 }
 
 ALL_SYLLABLES = sorted(list(set(list(NAME_MAP.keys()) + list(MIDDLE_MAP.keys()) + list(FIRST_MAP.keys()))), key=lambda x: -len(x))
@@ -292,7 +295,14 @@ ALL_SYLLABLES = sorted(list(set(list(NAME_MAP.keys()) + list(MIDDLE_MAP.keys()) 
 def format_student_name(raw_text):
     """Tách từ và chuẩn hóa đầy đủ dấu tiếng Việt cho họ tên học viên."""
     if not raw_text: return ''
-    text = raw_text.upper().replace('OUOC', 'QUOC').replace('OUYNH', 'QUYNH')
+    raw_clean = ' '.join(re.sub(r'[^a-zA-ZÀ-ỹ\s]', ' ', str(raw_text)).split()).upper()
+    if not raw_clean:
+        return ''
+    # Nếu OCR đã đọc được tiếng Việt có dấu và khoảng trắng -> giữ nguyên tên chuẩn hóa
+    if ' ' in raw_clean and any(ord(ch) > 127 for ch in raw_clean):
+        return clean_student_name(raw_clean) or raw_clean
+
+    text = remove_accents(raw_clean).replace('OUOC', 'QUOC').replace('OUYNH', 'QUYNH')
     text = re.sub(r'[^A-Z]', '', text)
     tokens = []
     idx = 0
@@ -339,15 +349,16 @@ def extract_table_students_rapidocr(cv_img):
     if engine is None: return []
 
     h, w = cv_img.shape[:2]
-    # Nếu ảnh bảng rộng ngang, vùng Họ tên & Ngày sinh & CCCD nằm ở 50% bên trái
-    if w > 500:
-        crop_w = int(w * 0.50)
+    # Lấy tối đa 65% chiều rộng để không cắt mất cột ngày sinh / CCCD
+    if w > 1200:
+        crop_w = int(w * 0.65)
         cropped = cv_img[:, :crop_w]
     else:
         cropped = cv_img
 
     try:
-        results, _ = engine(cropped)
+        with _RAPID_INFER_LOCK:
+            results, _ = engine(cropped)
     except Exception as e:
         print(f"Lỗi RapidOCR table: {e}")
         return []
@@ -407,8 +418,6 @@ def extract_table_students_rapidocr(cv_img):
 def extract_table_students_easyocr(cv_img):
     """Tương thích ngược gọi RapidOCR."""
     return extract_table_students_rapidocr(cv_img)
-
-    return extracted
 
 def parse_multi_student_lines(lines):
     """
@@ -495,39 +504,50 @@ def extract_students_from_image_path(image_item):
     # 1. Trích xuất chữ và số CCCD từ TÊN TỆP ẢNH
     fn_data = parse_student_from_filename(original_name)
 
-    # 2. Đọc ảnh và quét mã QR
+    # 2. Đọc ảnh, giới hạn kích thước tránh tràn RAM (Render 512MB) và quét mã QR
     cv_img = safe_cv2_read(image_path)
     if cv_img is not None:
+        h0, w0 = cv_img.shape[:2]
+        if max(h0, w0) > 1600:
+            scale = 1600.0 / max(h0, w0)
+            cv_img = cv2.resize(cv_img, (int(w0 * scale), int(h0 * scale)), interpolation=cv2.INTER_AREA)
+
         qr_res = detect_qr(cv_img)
         if qr_res and qr_res.get('cccd'):
             qr_res['image_name'] = fname_display
-            # Kết hợp thêm tên từ file nếu QR không có tên
             if not qr_res.get('hoten') and fn_data and fn_data.get('hoten'):
                 qr_res['hoten'] = fn_data['hoten']
+            del cv_img
             return [qr_res]
 
     # 3. Quét bảng danh sách nhiều học viên trước (RapidOCR tối ưu cao)
+    table_students = []
     if cv_img is not None:
         table_students = extract_table_students_rapidocr(cv_img)
         if len(table_students) >= 2:
             for s in table_students:
                 s['image_name'] = fname_display
+            del cv_img
             return table_students
 
-    # 4. Quét OCR thẻ CCCD / VNeID hoặc tài liệu đơn lẻ
+    # 4. Quét OCR thẻ CCCD / VNeID hoặc tài liệu đơn lẻ (chỉ phóng to nếu ảnh nhỏ)
     if cv_img is not None:
         h, w = cv_img.shape[:2]
-        resized = cv2.resize(cv_img, (int(w * 1.5), int(h * 1.5)), interpolation=cv2.INTER_CUBIC)
+        if max(h, w) < 1000:
+            ocr_img = cv2.resize(cv_img, (int(w * 1.4), int(h * 1.4)), interpolation=cv2.INTER_CUBIC)
+        else:
+            ocr_img = cv_img
         
         try:
             if winocr is not None:
-                ocr_res = winocr.recognize_cv2_sync(resized)
+                ocr_res = winocr.recognize_cv2_sync(ocr_img)
                 lines = [l.get('text', '').strip() for l in ocr_res.get('lines', []) if l.get('text', '').strip()]
                 full_text = ocr_res.get('text', '\n'.join(lines))
             else:
                 engine = get_rapid_engine()
                 if engine is not None:
-                    res, _ = engine(resized)
+                    with _RAPID_INFER_LOCK:
+                        res, _ = engine(ocr_img)
                     lines = [txt.strip() for _, txt, score in (res or []) if score > 0.3 and txt.strip()]
                     full_text = '\n'.join(lines)
                 else:
@@ -537,6 +557,11 @@ def extract_students_from_image_path(image_item):
             print(f"Lỗi OCR ảnh {fname_display}: {e}")
             lines = []
             full_text = ''
+        finally:
+            if ocr_img is not cv_img:
+                del ocr_img
+            del cv_img
+            gc.collect()
 
         # Bỏ qua nếu là mặt sau thẻ CCCD thuần túy (trừ khi tên file đã có CCCD rõ ràng)
         if full_text and is_back_of_card(full_text):

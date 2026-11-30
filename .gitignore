@@ -1,0 +1,23 @@
+# Python & Cache
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Secrets & Environment
+.env
+data/config.json
+
+# Runtime Data, Backups & Temp Files
+data/backups/
+data/*.tmp
+data/*.corrupt.*
+data/sync_queue.json
+downloads/
+uploads/
+*.log
+*.zip
+
+# Build / Local IDE
+.vscode/
+.idea/

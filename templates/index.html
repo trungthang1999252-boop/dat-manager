@@ -1698,7 +1698,11 @@
 
                 </div>
 
-                <div class="flex items-center space-x-3">
+                <div class="flex items-center space-x-2">
+
+                    <a id="btn-open-pdf-newtab" href="#" target="_blank" rel="noopener" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1 rounded-lg text-white font-semibold flex items-center space-x-1">
+                        <i class="fa-solid fa-up-right-from-square"></i><span class="hidden sm:inline">Mở tab mới</span>
+                    </a>
 
                     <button id="btn-download-from-viewer" class="text-xs bg-blue-600 hover:bg-blue-500 px-3 py-1 rounded-lg text-white font-semibold flex items-center space-x-1">
 
@@ -3329,6 +3333,19 @@
 
 
 
+            <!-- Bảo mật mã PIN & Giám sát Hệ thống -->
+            <div class="border-t border-slate-100 pt-3 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-shield-halved text-blue-600 mr-1"></i>Bảo Mật PIN &amp; Sức Khỏe Hệ Thống</span>
+                    <button type="button" onclick="loadSystemHealthSummary()" class="text-[11px] font-semibold text-blue-600 hover:underline">Kiểm tra ngay</button>
+                </div>
+                <div id="system-health-box" class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2.5 hidden"></div>
+                <div class="flex items-center space-x-2">
+                    <input type="password" id="settings-app-pin" inputmode="numeric" placeholder="Đặt PIN mới (để trống để tắt PIN)" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button type="button" onclick="saveAppPinSetting()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3 py-2 rounded-xl text-xs transition shrink-0">Lưu PIN</button>
+                </div>
+            </div>
+
             <div class="flex space-x-2 pt-2 border-t border-slate-100">
 
                 <button type="button" onclick="closeModal('discord-modal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-xs transition">
@@ -3522,9 +3539,29 @@
 
 
 
+    <!-- PIN Lock Overlay (Chỉ hiển thị khi đã bật APP_ACCESS_PIN) -->
+    <div id="pin-auth-modal" class="fixed inset-0 z-[100] hidden bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-xs w-full p-6 text-center space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div>
+                <h3 class="font-black text-slate-800 text-base">Xác Thực Truy Cập</h3>
+                <p class="text-xs text-slate-500 mt-1">Vui lòng nhập mã PIN giáo viên để mở dữ liệu học viên.</p>
+            </div>
+            <input id="pin-auth-input" type="password" inputmode="numeric" autocomplete="off" placeholder="Nhập mã PIN..."
+                onkeydown="if(event.key==='Enter') submitPinLogin()"
+                class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-center font-bold tracking-widest text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            <div id="pin-auth-error" class="text-xs text-rose-600 font-semibold hidden"></div>
+            <button onclick="submitPinLogin()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-sm transition">
+                Mở Khóa
+            </button>
+        </div>
+    </div>
+
     <!-- Toast Notification -->
 
-    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg text-xs flex items-center space-x-2">
+    <div id="toast" class="fixed bottom-20 md:bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg text-xs flex items-center space-x-2">
 
         <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
 
@@ -3541,6 +3578,7 @@
         let currentStudents = [];
 
         let debounceTimer = null;
+        let searchDebounceTimer = null;
 
         let activeStudentForNote = null;
 
@@ -3552,81 +3590,198 @@
 
         let _lastServerVersion = 0;
         let _sseSource = null;
+        let _livePollTimer = null;
+        let _liveListenersBound = false;
+        let _toastTimer = null;
 
-        function initLiveSync() {
-            // 1. Kết nối Server-Sent Events (SSE) để nhận đẩy dữ liệu thời gian thực (0s delay)
-            if (window.EventSource) {
+        async function safeJson(res) {
+            if (!res.ok) {
+                let errText = '';
+                let authReq = false;
                 try {
-                    if (_sseSource) {
-                        try { _sseSource.close(); } catch (_) {}
+                    const errJson = await res.clone().json();
+                    errText = errJson.error || errJson.message || '';
+                    authReq = !!errJson.auth_required;
+                } catch (_) {}
+                if (res.status === 401 && authReq) {
+                    const pm = document.getElementById('pin-auth-modal');
+                    if (pm) pm.classList.remove('hidden');
+                }
+                throw new Error(errText || `Lỗi máy chủ (HTTP ${res.status})`);
+            }
+            return await res.json();
+        }
+
+        async function checkPinAuthOnBoot() {
+            try {
+                const res = await fetch('/api/auth/status');
+                if (!res.ok) return true;
+                const d = await res.json();
+                if (d.pin_enabled && !d.authenticated) {
+                    const pm = document.getElementById('pin-auth-modal');
+                    if (pm) pm.classList.remove('hidden');
+                    return false;
+                }
+                return true;
+            } catch (_) {
+                return true;
+            }
+        }
+
+        async function submitPinLogin() {
+            const inp = document.getElementById('pin-auth-input');
+            const errEl = document.getElementById('pin-auth-error');
+            const pin = (inp?.value || '').trim();
+            if (!pin) return;
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pin })
+                });
+                const d = await res.json();
+                if (d.success) {
+                    if (errEl) errEl.classList.add('hidden');
+                    const pm = document.getElementById('pin-auth-modal');
+                    if (pm) pm.classList.add('hidden');
+                    if (inp) inp.value = '';
+                    loadStats();
+                    loadStudents();
+                    loadRosterBadge();
+                    checkDiscordStatus();
+                } else {
+                    if (errEl) {
+                        errEl.innerText = d.error || 'Mã PIN không đúng!';
+                        errEl.classList.remove('hidden');
                     }
-                    _sseSource = new EventSource('/api/events');
-
-                    _sseSource.onopen = () => {
-                        const pillText = document.getElementById('discord-live-text');
-                        const pillDot = document.getElementById('discord-live-dot');
-                        if (pillText) pillText.innerText = '⚡ Live Sync: Sẵn sàng';
-                        if (pillDot) pillDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse';
-                    };
-
-                    _sseSource.onmessage = (event) => {
-                        if (!event.data) return;
-                        try {
-                            const parsed = JSON.parse(event.data);
-                            if (parsed.version) _lastServerVersion = parsed.version;
-                            if (parsed.type === 'student_updated' && parsed.data) {
-                                onLiveStudentUpdated(parsed.data);
-                            }
-                        } catch (e) {
-                            // bỏ qua lỗi parse
-                        }
-                    };
-
-                    _sseSource.onerror = () => {
-                        const pillText = document.getElementById('discord-live-text');
-                        const pillDot = document.getElementById('discord-live-dot');
-                        if (pillText) pillText.innerText = '⚡ Live: Tự động đồng bộ';
-                        if (pillDot) pillDot.className = 'w-1.5 h-1.5 rounded-full bg-sky-400 mr-1.5 animate-pulse';
-                    };
-                } catch (err) {
-                    console.warn('Lỗi mở SSE:', err);
+                }
+            } catch (e) {
+                if (errEl) {
+                    errEl.innerText = 'Lỗi kết nối: ' + e.message;
+                    errEl.classList.remove('hidden');
                 }
             }
+        }
 
-            // 2. Cơ chế kiểm tra cập nhật liên tục (Fast Fallback Poll mỗi 2 giây)
-            setInterval(async () => {
-                try {
-                    const res = await fetch(`/api/live_updates?version=${_lastServerVersion}`);
-                    if (res.ok) {
-                        const data = await res.json();
-                        if (data.has_update) {
-                            _lastServerVersion = data.version;
-                            await loadStats();
-                            await loadStudents();
+        async function pollBackgroundJob(jobId, onProgress) {
+            while (true) {
+                await new Promise(r => setTimeout(r, 900));
+                const res = await fetch(`/api/jobs/${encodeURIComponent(jobId)}`);
+                const d = await safeJson(res);
+                const job = d.job;
+                if (!job) throw new Error('Không tìm thấy trạng thái tác vụ.');
+                if (onProgress) onProgress(job);
+                if (job.status === 'completed') {
+                    return job.result || { success: true, message: job.message };
+                }
+                if (job.status === 'failed') {
+                    throw new Error(job.error || 'Tác vụ nền thất bại.');
+                }
+            }
+        }
+
+        function escHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function connectSSE() {
+            if (!window.EventSource) return;
+            try {
+                if (_sseSource) {
+                    try { _sseSource.close(); } catch (_) {}
+                }
+                _sseSource = new EventSource('/api/events');
+
+                _sseSource.onopen = () => {
+                    const pillText = document.getElementById('discord-live-text');
+                    const pillDot = document.getElementById('discord-live-dot');
+                    if (pillText) pillText.innerText = '⚡ Live Sync: Sẵn sàng';
+                    if (pillDot) pillDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse';
+                };
+
+                _sseSource.onmessage = (event) => {
+                    if (!event.data) return;
+                    try {
+                        const parsed = JSON.parse(event.data);
+                        if (parsed.version) _lastServerVersion = parsed.version;
+                        if (parsed.type === 'student_updated' && parsed.data) {
+                            onLiveStudentUpdated(parsed.data);
                         }
-                    }
-                } catch (_) {}
-            }, 2000);
+                    } catch (e) {}
+                };
 
-            // 3. Tự động đồng bộ ngay khi chuyển từ ứng dụng Discord trở lại tab trình duyệt
-            document.addEventListener('visibilitychange', () => {
-                if (!document.hidden) {
+                _sseSource.onerror = () => {
+                    const pillText = document.getElementById('discord-live-text');
+                    const pillDot = document.getElementById('discord-live-dot');
+                    if (pillText) pillText.innerText = '⚡ Live: Tự động đồng bộ';
+                    if (pillDot) pillDot.className = 'w-1.5 h-1.5 rounded-full bg-sky-400 mr-1.5 animate-pulse';
+                };
+            } catch (err) {
+                console.warn('Lỗi mở SSE:', err);
+            }
+        }
+
+        function initLiveSync() {
+            // 1. Kết nối Server-Sent Events (SSE)
+            connectSSE();
+
+            // 2. Chỉ tạo 1 timer Poll duy nhất (tránh rò rỉ nhân đôi khi chuyển tab)
+            if (!_livePollTimer) {
+                _livePollTimer = setInterval(async () => {
+                    if (document.hidden) return;
+                    try {
+                        const res = await fetch(`/api/live_updates?version=${_lastServerVersion}`);
+                        if (res.ok) {
+                            const data = await res.json();
+                            if (data.has_update) {
+                                _lastServerVersion = data.version;
+                                await loadStats();
+                                await loadStudents();
+                            }
+                        }
+                    } catch (_) {}
+                }, 2500);
+            }
+
+            // 3. Chỉ gắn listener một lần duy nhất
+            if (!_liveListenersBound) {
+                _liveListenersBound = true;
+                let _lastResumeSync = 0;
+                const onResume = () => {
+                    const now = Date.now();
+                    if (now - _lastResumeSync < 800) return;
+                    _lastResumeSync = now;
                     loadStats();
                     loadStudents();
                     if (!_sseSource || _sseSource.readyState === EventSource.CLOSED) {
-                        initLiveSync();
+                        connectSSE();
                     }
-                }
-            });
-            window.addEventListener('focus', () => {
-                loadStats();
-                loadStudents();
-            });
+                };
+                document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden) onResume();
+                });
+                window.addEventListener('focus', onResume);
+            }
         }
 
         function onLiveStudentUpdated(updated) {
             if (!updated) return;
             const identifier = updated.mahv || updated.cccd || updated.hoten;
+            const activeSearch = (document.getElementById('table-search')?.value || '').trim();
+            const activeCourse = document.getElementById('course-filter')?.value || 'all';
+            const activeStatus = document.getElementById('status-filter')?.value || 'all';
+            const hasFilter = !!(activeSearch || activeCourse !== 'all' || activeStatus !== 'all');
+
+            if (hasFilter) {
+                loadStudents();
+                loadStats();
+                return;
+            }
 
             // Tìm trong mảng currentStudents để cập nhật ngay tại chỗ
             const idx = currentStudents.findIndex(s => 
@@ -3663,7 +3818,7 @@
         function highlightUpdatedRow(identifier) {
             if (!identifier) return;
             setTimeout(() => {
-                const rows = document.querySelectorAll('#student-table-body tr');
+                const rows = document.querySelectorAll('#student-tbody tr');
                 rows.forEach(r => {
                     if (r.innerText.includes(identifier)) {
                         r.classList.add('bg-emerald-100', 'transition-colors', 'duration-700');
@@ -3675,21 +3830,24 @@
             }, 80);
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
 
             document.getElementById('print-date').innerText = 'Ngày in: ' + new Date().toLocaleDateString('vi-VN');
 
-            loadStats();
+            const authed = await checkPinAuthOnBoot();
+            if (authed) {
+                loadStats();
 
-            loadStudents();
+                loadStudents();
 
-            loadRosterBadge();
+                loadRosterBadge();
+
+                checkDiscordStatus(); // Kiểm tra trạng thái Bot Discord
+
+                loadGSheetMetadata(); // Tự động nạp danh sách giáo viên & khoá học Google Sheet vào bộ nhớ đệm
+            }
 
             setupDropZone();
-
-            checkDiscordStatus(); // Kiểm tra trạng thái Bot Discord
-
-            loadGSheetMetadata(); // Tự động nạp danh sách giáo viên & khoá học Google Sheet vào bộ nhớ đệm
 
             initLiveSync(); // Khởi tạo lắng nghe & cập nhật tức thì thời gian thực từ Discord
 
@@ -3763,7 +3921,7 @@
 
                 const res = await fetch('/api/status');
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 const pill = document.getElementById('discord-status-pill');
 
@@ -3844,7 +4002,49 @@
             document.getElementById('discord-modal').classList.remove('hidden');
 
             checkDiscordStatus(false);
+            loadSystemHealthSummary();
 
+        }
+
+        async function loadSystemHealthSummary() {
+            const box = document.getElementById('system-health-box');
+            if (!box) return;
+            try {
+                const res = await fetch('/api/health');
+                const h = await safeJson(res);
+                const cloudOk = h.cloud_sync && h.cloud_sync.ok;
+                box.innerHTML = `
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <div>Học viên: <b>${Number(h.students_count || 0)}</b> | Gốc: <b>${Number(h.roster_count || 0)}</b></div>
+                        <div>Dung lượng DB: <b>${Number(h.students_json_kb || 0)} KB</b> ${h.over_1mb_blob_mode ? '<span class="text-emerald-700 font-bold">(Blob &gt;1MB)</span>' : ''}</div>
+                        <div>Ổ đĩa trống: <b>${h.disk_free_mb != null ? h.disk_free_mb + ' MB' : '—'}</b></div>
+                        <div>Cloud Sync: <b class="${cloudOk ? 'text-emerald-700' : 'text-amber-700'}">${escHtml((h.cloud_sync && h.cloud_sync.message) || 'Chưa đồng bộ')}</b></div>
+                    </div>
+                `;
+                box.classList.remove('hidden');
+            } catch (e) {
+                box.innerText = 'Không tải được trạng thái: ' + e.message;
+                box.classList.remove('hidden');
+            }
+        }
+
+        async function saveAppPinSetting() {
+            const inp = document.getElementById('settings-app-pin');
+            const newPin = (inp?.value || '').trim();
+            try {
+                const res = await fetch('/api/auth/set_pin', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pin: newPin })
+                });
+                const d = await safeJson(res);
+                if (d.success) {
+                    if (inp) inp.value = '';
+                    showToast(d.pin_enabled ? '🔒 Đã bật mã PIN bảo vệ trang web!' : '🔓 Đã tắt mã PIN bảo vệ.');
+                }
+            } catch (e) {
+                showToast('Lỗi cập nhật PIN: ' + e.message, false);
+            }
         }
 
 
@@ -3899,7 +4099,7 @@
 
                 });
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
 
@@ -4036,7 +4236,8 @@
             text.innerText = cleanMsg;
             icon.className = isSuccess ? 'fa-solid fa-circle-check text-emerald-400 text-base' : 'fa-solid fa-circle-exclamation text-rose-400 text-base';
             t.classList.remove('translate-y-20', 'opacity-0');
-            setTimeout(() => t.classList.add('translate-y-20', 'opacity-0'), 3500);
+            clearTimeout(_toastTimer);
+            _toastTimer = setTimeout(() => t.classList.add('translate-y-20', 'opacity-0'), 3500);
         }
 
 
@@ -4251,8 +4452,6 @@
 
             });
 
-
-
             dz.addEventListener('drop', (e) => {
 
                 const dt = e.dataTransfer;
@@ -4435,7 +4634,7 @@
 
                     <td class="py-2 px-3">
 
-                        <input type="text" value="${s.hoten || ''}" onchange="ocrExtractedStudents[${idx}].hoten = this.value" 
+                        <input type="text" value="${escHtml(s.hoten || '')}" onchange="ocrExtractedStudents[${idx}].hoten = this.value" 
 
                             class="w-full p-1 border border-slate-200 rounded text-xs font-bold text-slate-800 focus:ring-1 focus:ring-blue-500">
 
@@ -4443,7 +4642,7 @@
 
                     <td class="py-2 px-3 font-mono">
 
-                        <input type="text" value="${s.cccd || ''}" onchange="ocrExtractedStudents[${idx}].cccd = this.value" 
+                        <input type="text" value="${escHtml(s.cccd || '')}" onchange="ocrExtractedStudents[${idx}].cccd = this.value" 
 
                             class="w-full p-1 border border-slate-200 rounded text-xs font-mono font-semibold text-blue-700 focus:ring-1 focus:ring-blue-500">
 
@@ -4451,7 +4650,7 @@
 
                     <td class="py-2 px-3">
 
-                        <input type="text" id="tab2-ocr-khoa-${idx}" value="${s.khoa || ''}" onchange="ocrExtractedStudents[${idx}].khoa = this.value" 
+                        <input type="text" id="tab2-ocr-khoa-${idx}" value="${escHtml(s.khoa || '')}" onchange="ocrExtractedStudents[${idx}].khoa = this.value" 
 
                             placeholder="Khóa học"
 
@@ -4459,11 +4658,11 @@
 
                     </td>
 
-                    <td class="py-2 px-3 font-mono text-slate-600">${s.ngaysinh || '—'}</td>
+                    <td class="py-2 px-3 font-mono text-slate-600">${escHtml(s.ngaysinh || '—')}</td>
 
                     <td class="py-2 px-3">${sourceBadge}</td>
 
-                    <td class="py-2 px-3 text-[11px] text-slate-400 truncate max-w-[150px]" title="${s.image_name || ''}">${s.image_name || '—'}</td>
+                    <td class="py-2 px-3 text-[11px] text-slate-400 truncate max-w-[150px]" title="${escHtml(s.image_name || '')}">${escHtml(s.image_name || '—')}</td>
 
                 `;
 
@@ -4631,7 +4830,7 @@
 
                         });
 
-                        const data = await res.json();
+                        const data = await safeJson(res);
 
                         if (!data.from_cache) {
 
@@ -4653,29 +4852,19 @@
 
             }
 
-
-
-            const workers = Array.from({ length: Math.min(concurrency, selectedQueries.length) }, () => worker());
-
-            await Promise.all(workers);
-
-
-
-            showToast(`Đã hoàn thành kiểm tra ${typeLabel} cho ${selectedQueries.length} học viên từ ảnh!`);
-
-            if (btnDat) btnDat.disabled = false;
-
-            if (btnPhien) btnPhien.disabled = false;
-
-            if (btnLt) btnLt.disabled = false;
-
-            if (btnCombo) btnCombo.disabled = false;
-
-            setTimeout(() => progressBox.classList.add('hidden'), 2500);
-
-            await loadStats();
-
-            await loadStudents();
+            try {
+                const workers = Array.from({ length: Math.min(concurrency, selectedQueries.length) }, () => worker());
+                await Promise.all(workers);
+                showToast(`Đã hoàn thành kiểm tra ${typeLabel} cho ${selectedQueries.length} học viên từ ảnh!`);
+            } finally {
+                if (btnDat) btnDat.disabled = false;
+                if (btnPhien) btnPhien.disabled = false;
+                if (btnLt) btnLt.disabled = false;
+                if (btnCombo) btnCombo.disabled = false;
+                setTimeout(() => progressBox.classList.add('hidden'), 2500);
+                await loadStats();
+                await loadStudents();
+            }
 
         }
 
@@ -4688,7 +4877,7 @@ let _isLoadingStats = false;
             try {
                 const res = await fetch('/api/stats');
                 if (res.status === 304) return;
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 document.getElementById('stat-total').innerText = data.total;
 
@@ -4855,7 +5044,7 @@ let _loadStudentsAbortCtrl = null;
                 const url = `/api/students?search=${encodeURIComponent(search)}&course=${encodeURIComponent(course)}&status=${encodeURIComponent(status)}&sort=${encodeURIComponent(sort)}`;
                 const res = await fetch(url, { signal });
                 if (res.status === 304) return;
-                const data = await res.json();
+                const data = await safeJson(res);
                 if (data.version) _lastServerVersion = data.version;
 
                 currentStudents = data.students || [];
@@ -5052,7 +5241,7 @@ let _loadStudentsAbortCtrl = null;
 
                                     </span>
 
-                                    <span class="font-black text-white text-xs tracking-wide uppercase">KHÓA: ${courseName}</span>
+                                    <span class="font-black text-white text-xs tracking-wide uppercase">KHÓA: ${escHtml(courseName)}</span>
 
                                     <span class="bg-blue-400/20 text-blue-200 text-[10px] font-semibold px-2 py-0.5 rounded-full border border-blue-400/30 font-mono">${grpStudents.length} học viên</span>
 
@@ -5060,7 +5249,7 @@ let _loadStudentsAbortCtrl = null;
 
                                 <div class="flex items-center space-x-2 text-[11px]">
 
-                                    <button onclick="openDayKhoaModal('${courseName}')" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 px-2 py-0.5 rounded-full font-bold transition inline-flex items-center cursor-pointer" title="Chọn khóa ${courseName} ➔ Quét xe từ PDF ➔ Đẩy khóa riêng biệt cho từng xe">
+                                    <button onclick="openDayKhoaModal('${escHtml(courseName)}')" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 px-2 py-0.5 rounded-full font-bold transition inline-flex items-center cursor-pointer" title="Chọn khóa ${escHtml(courseName)} ➔ Quét xe từ PDF ➔ Đẩy khóa riêng biệt cho từng xe">
 
                                         <i class="fa-solid fa-car-side mr-1 text-amber-300"></i>/daykhoa
 
@@ -5436,11 +5625,14 @@ let _loadStudentsAbortCtrl = null;
 
             // Ghi chú
 
+            const noteSafe = encodeURIComponent(s.note || '').replace(/'/g, '%27');
+            const idSafe = escHtml(s.mahv || s.cccd || s.hoten || '');
+            const noteTextSafe = escHtml(s.note || '');
             const noteBtn = `
 
-                <div class="flex items-center space-x-1 group cursor-pointer" onclick="openNoteModal('${s.mahv || s.cccd}', '${encodeURIComponent(s.note || '')}')">
+                <div class="flex items-center space-x-1 group cursor-pointer" onclick="openNoteModal('${idSafe}', '${noteSafe}')">
 
-                    <span class="text-slate-600 italic truncate max-w-[100px] block" title="${s.note || ''}">${s.note || '— Ghi chú'}</span>
+                    <span class="text-slate-600 italic truncate max-w-[100px] block" title="${noteTextSafe}">${noteTextSafe || '— Ghi chú'}</span>
 
                     <i class="fa-solid fa-pen text-[9px] text-slate-300 group-hover:text-blue-600 transition"></i>
 
@@ -5862,20 +6054,22 @@ let _loadStudentsAbortCtrl = null;
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ command: _activeDiscordTool, value: val })
                 });
-                const data = await res.json();
+                const data = await safeJson(res);
                 if (data.success) {
                     resBox.className = 'rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs space-y-2 max-h-72 overflow-y-auto';
                     let htmlOut = '';
-                    if (data.title) htmlOut += '<div class="font-bold text-emerald-900 text-sm">' + data.title + '</div>';
-                    if (data.message) htmlOut += '<div class="text-slate-800 whitespace-pre-line">' + data.message + '</div>';
+                    if (data.title) htmlOut += '<div class="font-bold text-emerald-900 text-sm">' + escHtml(data.title) + '</div>';
+                    if (data.message) htmlOut += '<div class="text-slate-800 whitespace-pre-line">' + escHtml(data.message) + '</div>';
                     if (Array.isArray(data.fields) && data.fields.length) {
                         htmlOut += '<div class="grid grid-cols-1 gap-1.5 pt-1 border-t border-emerald-200/70">';
                         data.fields.forEach(f => {
-                            htmlOut += '<div><span class="font-bold text-slate-700">' + (f.name || '') + ':</span> <span class="text-slate-800 whitespace-pre-line">' + (f.value || '') + '</span></div>';
+                            htmlOut += '<div><span class="font-bold text-slate-700">' + escHtml(f.name || '') + ':</span> <span class="text-slate-800 whitespace-pre-line">' + escHtml(f.value || '') + '</span></div>';
                         });
                         htmlOut += '</div>';
                     }
-                    if (data.image_url) htmlOut += '<img src="' + data.image_url + '" class="rounded-lg max-h-48 border border-slate-200 mt-2" alt="Bot image">';
+                    if (data.image_url && /^https?:\/\//i.test(data.image_url)) {
+                        htmlOut += '<img src="' + escHtml(data.image_url) + '" class="rounded-lg max-h-48 border border-slate-200 mt-2" alt="Bot image">';
+                    }
                     resBox.innerHTML = htmlOut || '✅ Bot đã xử lý thành công.';
                 } else {
                     resBox.className = 'rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800';
@@ -5907,13 +6101,13 @@ async function openDayKhoaModal(targetCourse = null) {
 
             try {
                 const res = await fetch('/api/daykhoa/preview');
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 let coursesList = [];
                 if (data.success && data.courses && data.courses.length > 0) {
                     coursesList = data.courses;
-                } else if (cachedStats && cachedStats.courses) {
-                    coursesList = cachedStats.courses.map(c => ({ name: c, student_count: '' }));
+                } else if (window.lastStats && window.lastStats.courses) {
+                    coursesList = window.lastStats.courses.map(c => ({ name: c, student_count: '' }));
                 }
                 dayKhoaCoursesData = coursesList;
 
@@ -6062,17 +6256,17 @@ async function openDayKhoaModal(targetCourse = null) {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ course: cName, biensoxe: rawPlate })
                     });
-                    const data = await res.json();
+                    const data = await safeJson(res);
                     if (data.success) {
                         successCount++;
-                        logItem.innerHTML = `<span class="text-emerald-400 font-bold">[${idx}/${total}]</span> <i class="fa-solid fa-circle-check text-emerald-400"></i> <span class="text-emerald-300">Khóa ${cName} ➔ Xe ${data.biensoxe || rawPlate}: Thành công!</span>`;
+                        logItem.innerHTML = `<span class="text-emerald-400 font-bold">[${idx}/${total}]</span> <i class="fa-solid fa-circle-check text-emerald-400"></i> <span class="text-emerald-300">Khóa ${escHtml(cName)} ➔ Xe ${escHtml(data.biensoxe || rawPlate)}: Thành công!</span>`;
                     } else {
                         failCount++;
-                        logItem.innerHTML = `<span class="text-rose-400 font-bold">[${idx}/${total}]</span> <i class="fa-solid fa-circle-xmark text-rose-400"></i> <span class="text-rose-300">Khóa ${cName}: ${data.error || 'Thất bại'}</span>`;
+                        logItem.innerHTML = `<span class="text-rose-400 font-bold">[${idx}/${total}]</span> <i class="fa-solid fa-circle-xmark text-rose-400"></i> <span class="text-rose-300">Khóa ${escHtml(cName)}: ${escHtml(data.error || 'Thất bại')}</span>`;
                     }
                 } catch (err) {
                     failCount++;
-                    logItem.innerHTML = `<span class="text-rose-400 font-bold">[${idx}/${total}]</span> <i class="fa-solid fa-triangle-exclamation text-rose-400"></i> <span class="text-rose-300">Khóa ${cName}: Lỗi kết nối</span>`;
+                    logItem.innerHTML = `<span class="text-rose-400 font-bold">[${idx}/${total}]</span> <i class="fa-solid fa-triangle-exclamation text-rose-400"></i> <span class="text-rose-300">Khóa ${escHtml(cName)}: ${escHtml(err.message || 'Lỗi kết nối')}</span>`;
                 }
 
                 logsBox.scrollTop = logsBox.scrollHeight;
@@ -6115,7 +6309,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             try {
                 const res = await fetch(`/api/daykhoa/preview?courses=${encodeURIComponent(selectedCourses.join(','))}`);
-                const data = await res.json();
+                const data = await safeJson(res);
                 loader.classList.add('hidden');
 
                 if (!data.success) {
@@ -6228,7 +6422,7 @@ async function openDayKhoaModal(targetCourse = null) {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ courses: courses, biensoxe: biensoxe })
                 });
-                const data = await res.json();
+                const data = await safeJson(res);
                 if (data.success) {
                     showToast(`✅ Đã đẩy ${courses.join(', ')} về xe ${biensoxe} thành công!`);
                     await loadStudents();
@@ -6292,17 +6486,17 @@ async function openDayKhoaModal(targetCourse = null) {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ courses: courses, biensoxe: car })
                     });
-                    const data = await res.json();
+                    const data = await safeJson(res);
                     if (data.success) {
                         successCount++;
-                        logItem.innerHTML = `<span class="text-emerald-400 font-bold">[Xe ${idx}/${totalCars}]</span> <i class="fa-solid fa-circle-check text-emerald-400"></i> <span class="text-emerald-300">Xe ${car} (${cg.count} HV): Thành công!</span>`;
+                        logItem.innerHTML = `<span class="text-emerald-400 font-bold">[Xe ${idx}/${totalCars}]</span> <i class="fa-solid fa-circle-check text-emerald-400"></i> <span class="text-emerald-300">Xe ${escHtml(car)} (${cg.count} HV): Thành công!</span>`;
                     } else {
                         failCount++;
-                        logItem.innerHTML = `<span class="text-rose-400 font-bold">[Xe ${idx}/${totalCars}]</span> <i class="fa-solid fa-circle-xmark text-rose-400"></i> <span class="text-rose-300">Xe ${car}: ${data.error || 'Thất bại'}</span>`;
+                        logItem.innerHTML = `<span class="text-rose-400 font-bold">[Xe ${idx}/${totalCars}]</span> <i class="fa-solid fa-circle-xmark text-rose-400"></i> <span class="text-rose-300">Xe ${escHtml(car)}: ${escHtml(data.error || 'Thất bại')}</span>`;
                     }
                 } catch (err) {
                     failCount++;
-                    logItem.innerHTML = `<span class="text-rose-400 font-bold">[Xe ${idx}/${totalCars}]</span> <i class="fa-solid fa-triangle-exclamation text-rose-400"></i> <span class="text-rose-300">Xe ${car}: Lỗi kết nối</span>`;
+                    logItem.innerHTML = `<span class="text-rose-400 font-bold">[Xe ${idx}/${totalCars}]</span> <i class="fa-solid fa-triangle-exclamation text-rose-400"></i> <span class="text-rose-300">Xe ${escHtml(car)}: ${escHtml(err.message || 'Lỗi kết nối')}</span>`;
                 }
 
                 logsBox.scrollTop = logsBox.scrollHeight;
@@ -6414,88 +6608,81 @@ async function openDayKhoaModal(targetCourse = null) {
 
 
 
+            let okCount = 0;
+            let errCount = 0;
+
             async function worker() {
-
                 while (currentIdx < items.length) {
-
                     const idx = currentIdx++;
-
                     const item = items[idx];
-
                     updateProgress(item);
-
-
 
                     try {
-
                         const res = await fetch('/api/query', {
-
                             method: 'POST',
-
                             headers: { 'Content-Type': 'application/json' },
-
                             body: JSON.stringify({ query: item, type: cmdType, force: !skipCached })
-
                         });
-
-                        const data = await res.json();
-
+                        const data = await safeJson(res);
+                        if (data.success) okCount++; else errCount++;
                         if (!data.from_cache) {
-
                             await new Promise(r => setTimeout(r, 250));
-
                         }
-
                     } catch (e) {
-
+                        errCount++;
                         console.error(e);
-
                     }
-
                     finished++;
-
                     updateProgress(item);
-
                 }
-
             }
 
+            try {
+                const workers = Array.from({ length: Math.min(concurrency, items.length) }, () => worker());
+                await Promise.all(workers);
 
-
-            const workers = Array.from({ length: Math.min(concurrency, items.length) }, () => worker());
-
-            await Promise.all(workers);
-
-
-
-            showToast(`Đã hoàn tất kiểm tra ${typeLabel} cho ${items.length} học viên!`);
-
-            textarea.value = '';
-
-            if (btnDat) btnDat.disabled = false;
-
-            if (btnPhien) btnPhien.disabled = false;
-
-            if (btnLt) btnLt.disabled = false;
-
-            if (btnCombo) btnCombo.disabled = false;
-
-            setTimeout(() => progressBox.classList.add('hidden'), 2000);
-
-            await loadStats();
-
-            await loadStudents();
+                if (errCount === 0) {
+                    showToast(`Đã hoàn tất kiểm tra ${typeLabel} cho ${okCount}/${items.length} học viên!`);
+                    textarea.value = '';
+                } else if (okCount > 0) {
+                    showToast(`Hoàn tất ${okCount}/${items.length} học viên (${errCount} lỗi, giữ lại danh sách để kiểm tra).`, false);
+                } else {
+                    showToast(`Kiểm tra thất bại toàn bộ (${errCount} lỗi). Vui lòng thử lại.`, false);
+                }
+            } finally {
+                if (btnDat) btnDat.disabled = false;
+                if (btnPhien) btnPhien.disabled = false;
+                if (btnLt) btnLt.disabled = false;
+                if (btnCombo) btnCombo.disabled = false;
+                setTimeout(() => progressBox.classList.add('hidden'), 2000);
+                await loadStats();
+                await loadStudents();
+            }
 
         }
 
 
 
         async function reQueryStudent(id, type) {
-
-            document.getElementById('query-input').value = id;
-
-            handleQuery(type);
-
+            if (!id) return;
+            showToast(`⚡ Đang tra cứu lại (${type}) cho "${id}"...`);
+            try {
+                const res = await fetch('/api/query', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: id, type: type || 'dat', force: true })
+                });
+                const data = await safeJson(res);
+                if (data.success) {
+                    showToast(`✅ Đã cập nhật thành công cho ${data.hoten || id}!`);
+                    await loadStats();
+                    await loadStudents();
+                } else {
+                    showToast(data.error || 'Không tìm thấy dữ liệu.', false);
+                }
+            } catch (e) {
+                showToast('Lỗi tra cứu: ' + e.message, false);
+            }
         }
 
 
@@ -6866,7 +7053,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 });
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
 
@@ -6984,7 +7171,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 });
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
 
@@ -7024,15 +7211,29 @@ async function openDayKhoaModal(targetCourse = null) {
 
 
 
+        function _triggerPwaDownload(url) {
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '';
+            a.target = '_blank';
+            a.rel = 'noopener';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        }
+
         function previewPdf(key, name) {
 
             const frame = document.getElementById('pdf-frame');
+            const viewUrl = `/api/view_pdf/${encodeURIComponent(key)}`;
 
             document.getElementById('pdf-viewer-title').innerText = `Báo Cáo Phiên Học: ${name}`;
 
             document.getElementById('btn-download-from-viewer').onclick = () => downloadPdf(key);
+            const openBtn = document.getElementById('btn-open-pdf-newtab');
+            if (openBtn) openBtn.href = viewUrl;
 
-            frame.src = `/api/view_pdf/${encodeURIComponent(key)}`;
+            frame.src = viewUrl;
 
             document.getElementById('pdf-viewer-modal').classList.remove('hidden');
 
@@ -7042,7 +7243,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         function downloadPdf(key) {
 
-            window.location.href = `/api/download_pdf/${encodeURIComponent(key)}`;
+            _triggerPwaDownload(`/api/download_pdf/${encodeURIComponent(key)}`);
 
         }
 
@@ -7051,12 +7252,15 @@ async function openDayKhoaModal(targetCourse = null) {
         function previewLyThuyetPdf(key, name) {
 
             const frame = document.getElementById('pdf-frame');
+            const viewUrl = `/api/view_lythuyet_pdf/${encodeURIComponent(key)}?t=${Date.now()}`;
 
             document.getElementById('pdf-viewer-title').innerText = `Báo Cáo Lý Thuyết: ${name}`;
 
             document.getElementById('btn-download-from-viewer').onclick = () => downloadLyThuyetPdf(key);
+            const openBtn = document.getElementById('btn-open-pdf-newtab');
+            if (openBtn) openBtn.href = viewUrl;
 
-            frame.src = `/api/view_lythuyet_pdf/${encodeURIComponent(key)}?t=${Date.now()}`;
+            frame.src = viewUrl;
 
             document.getElementById('pdf-viewer-modal').classList.remove('hidden');
 
@@ -7066,7 +7270,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         function downloadLyThuyetPdf(key) {
 
-            window.location.href = `/api/download_lythuyet_pdf/${encodeURIComponent(key)}?t=${Date.now()}`;
+            _triggerPwaDownload(`/api/download_lythuyet_pdf/${encodeURIComponent(key)}?t=${Date.now()}`);
 
         }
 
@@ -7102,7 +7306,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 });
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
 
@@ -7132,7 +7336,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 const res = await fetch(`/api/delete/${encodeURIComponent(key)}`, { method: 'POST' });
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
 
@@ -7170,11 +7374,11 @@ async function openDayKhoaModal(targetCourse = null) {
 
             document.getElementById('modal-khoa-hang').innerText = `${s.khoa || ''} (${s.hang || ''})`;
 
-            document.getElementById('modal-km').innerText = `${s.quangduong.toFixed(2)} km`;
+            document.getElementById('modal-km').innerText = `${Number(s.quangduong || 0).toFixed(2)} km`;
 
-            document.getElementById('modal-gio').innerText = `${s.thoigian.toFixed(2)} giờ`;
+            document.getElementById('modal-gio').innerText = `${Number(s.thoigian || 0).toFixed(2)} giờ`;
 
-            document.getElementById('modal-dem').innerText = `${s.thoigian_dem.toFixed(2)} giờ`;
+            document.getElementById('modal-dem').innerText = `${Number(s.thoigian_dem || 0).toFixed(2)} giờ`;
 
             document.getElementById('modal-days-count').innerText = s.songay_str || '';
 
@@ -7198,13 +7402,13 @@ async function openDayKhoaModal(targetCourse = null) {
 
                     tr.innerHTML = `
 
-                        <td class="py-2 px-3 font-semibold text-slate-700">${d.ngay}</td>
+                        <td class="py-2 px-3 font-semibold text-slate-700">${escHtml(d.ngay || '')}</td>
 
-                        <td class="py-2 px-3 text-right font-mono">${d.km.toFixed(1)} km</td>
+                        <td class="py-2 px-3 text-right font-mono">${Number(d.km || 0).toFixed(1)} km</td>
 
-                        <td class="py-2 px-3 text-right font-mono">${d.gio.toFixed(2)} h</td>
+                        <td class="py-2 px-3 text-right font-mono">${Number(d.gio || 0).toFixed(2)} h</td>
 
-                        <td class="py-2 px-3 text-center"><span class="bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-mono">${d.phien} phiên</span></td>
+                        <td class="py-2 px-3 text-center"><span class="bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-mono">${Number(d.phien || 0)} phiên</span></td>
 
                     `;
 
@@ -7670,7 +7874,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         function handleSearchInput(val) {
 
-            clearTimeout(debounceTimer);
+            clearTimeout(searchDebounceTimer);
 
             autocompleteSelectedIdx = -1;
 
@@ -7694,13 +7898,13 @@ async function openDayKhoaModal(targetCourse = null) {
 
             }
 
-            debounceTimer = setTimeout(async () => {
+            searchDebounceTimer = setTimeout(async () => {
 
                 try {
 
                     const res = await fetch(`/api/autocomplete?q=${encodeURIComponent(val.trim())}`);
 
-                    const data = await res.json();
+                    const data = await safeJson(res);
 
                     if (data.success && data.suggestions && data.suggestions.length > 0) {
 
@@ -8182,7 +8386,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                     <td class="py-2.5 px-3.5 text-center">
 
-                        <button onclick="deleteRosterStudent('${s.cccd || s.mahv || s.hoten}')" class="text-slate-300 hover:text-rose-600 p-1.5 rounded hover:bg-rose-50 transition" title="Xóa khỏi danh sách gốc">
+                        <button onclick="deleteRosterStudent('${escHtml(s.cccd || s.mahv || s.hoten)}', '${escHtml(s.hoten || '')}')" class="text-slate-300 hover:text-rose-600 p-1.5 rounded hover:bg-rose-50 transition" title="Xóa khỏi danh sách gốc">
 
                             <i class="fa-solid fa-trash text-xs"></i>
 
@@ -8580,7 +8784,7 @@ async function openDayKhoaModal(targetCourse = null) {
                         course: courseFilter
                     })
                 });
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
                     const count = data.imported || 0;
@@ -8817,7 +9021,7 @@ async function openDayKhoaModal(targetCourse = null) {
                         course: courseFilter
                     })
                 });
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
                     const count = data.imported || 0;
@@ -9259,6 +9463,12 @@ async function openDayKhoaModal(targetCourse = null) {
 
 
 
+            dz.addEventListener('click', (e) => {
+                if (e.target && e.target.tagName === 'INPUT') return;
+                const inp = document.getElementById('roster-img-file-input');
+                if (inp) inp.click();
+            });
+
             dz.addEventListener('drop', (e) => {
 
                 const dt = e.dataTransfer;
@@ -9358,6 +9568,8 @@ async function openDayKhoaModal(targetCourse = null) {
             } finally {
 
                 if (loading) loading.classList.add('hidden');
+                const inp = document.getElementById('roster-img-file-input');
+                if (inp) inp.value = '';
 
             }
 
@@ -9763,15 +9975,15 @@ async function openDayKhoaModal(targetCourse = null) {
                 const courseCounts = {};
                 const listToCheck = (typeof currentStudents !== 'undefined' && Array.isArray(currentStudents) && currentStudents.length > 0)
                     ? currentStudents
-                    : (typeof studentList !== 'undefined' && Array.isArray(studentList) ? studentList : []);
+                    : (typeof currentRosterStudents !== 'undefined' && Array.isArray(currentRosterStudents) ? currentRosterStudents : []);
 
                 listToCheck.forEach(s => {
                     const c = (s.khoa || '').trim();
                     if (c) courseCounts[c] = (courseCounts[c] || 0) + 1;
                 });
 
-                if (typeof rosterList !== 'undefined' && Array.isArray(rosterList)) {
-                    rosterList.forEach(r => {
+                if (typeof currentRosterStudents !== 'undefined' && Array.isArray(currentRosterStudents)) {
+                    currentRosterStudents.forEach(r => {
                         const c = (r.khoa || '').trim();
                         if (c && !courseCounts[c]) courseCounts[c] = 0;
                     });
@@ -9845,9 +10057,14 @@ async function openDayKhoaModal(targetCourse = null) {
                 const res = await fetch('/api/sync_course', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ courses: allSelected })
+                    body: JSON.stringify({ courses: allSelected, async: true })
                 });
-                const data = await res.json();
+                let data = await safeJson(res);
+                if (data.async && data.job_id) {
+                    data = await pollBackgroundJob(data.job_id, (job) => {
+                        if (loadingText) loadingText.innerText = job.message || `Đang xử lý ${job.done}/${job.total}...`;
+                    });
+                }
                 if (data.success) {
                     showToast(`✅ ${data.message || `Đã cập nhật thành công ${allSelected.length} khóa học!`}`);
                     closeModal('sync-course-modal');
@@ -10119,54 +10336,48 @@ async function openDayKhoaModal(targetCourse = null) {
 
             showToast(`🚀 Bắt đầu gửi lệnh /lythuyet cập nhật PDF cho ${displayTargetName}...`);
 
-            for (let i = 0; i < total; i++) {
-                const key = targetKeys[i];
-                const pct = Math.round(((i) / total) * 100);
-                if (progressBar) progressBar.style.width = `${pct}%`;
-                if (progressPercent) progressPercent.innerText = `${pct}%`;
-
-                const st = (typeof currentStudents !== 'undefined' && Array.isArray(currentStudents))
-                    ? currentStudents.find(s => (s.mahv || s.cccd || s.hoten) === key)
-                    : null;
-                const nameDisplay = st?.hoten || key;
-
-                if (progressText) {
-                    progressText.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-blue-600"></i> Đang gửi /lythuyet (${i+1}/${total}): <b>${nameDisplay}</b>`;
+            try {
+                const res = await fetch('/api/lythuyet/update_pdf', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mode: 'students', student_keys: targetKeys, async: true })
+                });
+                let data = await safeJson(res);
+                if (!res.ok || data.success === false) {
+                    throw new Error(data.error || `Lỗi máy chủ (${res.status})`);
                 }
-                if (progressSub) {
-                    progressSub.innerText = `Đang tải file PDF mới nhất từ Discord Bot và chấm điểm...`;
-                }
-
-                try {
-                    const res = await fetch('/api/lythuyet/update_pdf', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ mode: 'students', student_keys: [key] })
+                if (data.async && data.job_id) {
+                    data = await pollBackgroundJob(data.job_id, (job) => {
+                        const pct = job.total > 0 ? Math.min(99, Math.round((job.done / job.total) * 100)) : 0;
+                        if (progressBar) progressBar.style.width = `${pct}%`;
+                        if (progressPercent) progressPercent.innerText = `${pct}%`;
+                        if (progressText) {
+                            progressText.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-blue-600"></i> ${escHtml(job.message || 'Đang xử lý...')}`;
+                        }
+                        if (progressSub) {
+                            progressSub.innerText = `Đang tải file PDF mới nhất từ Discord Bot (${job.done}/${job.total})...`;
+                        }
                     });
-                    const data = await res.json();
-                    if (data.success && data.success_count > 0) {
-                        successCount++;
-                    }
-                } catch (e) {
-                    console.error('Lỗi cập nhật /lythuyet học viên:', key, e);
                 }
+                successCount = data.success_count || 0;
+                if (progressBar) progressBar.style.width = '100%';
+                if (progressPercent) progressPercent.innerText = '100%';
+                if (progressText) {
+                    progressText.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i> Hoàn tất cập nhật ${successCount}/${total} học viên!`;
+                }
+                showToast(`✅ Đã cập nhật xong file PDF lý thuyết mới nhất (/lythuyet) cho ${successCount}/${total} học viên!`);
+            } catch (e) {
+                console.error('Lỗi cập nhật /lythuyet:', e);
+                showToast('❌ Lỗi cập nhật PDF: ' + e.message, false);
+            } finally {
+                setTimeout(async () => {
+                    isLyThuyetUpdating = false;
+                    if (btnDo) btnDo.disabled = false;
+                    if (btnClose) btnClose.disabled = false;
+                    closeModal('lythuyet-update-modal');
+                    await loadStudents();
+                }, 1200);
             }
-
-            if (progressBar) progressBar.style.width = '100%';
-            if (progressPercent) progressPercent.innerText = '100%';
-            if (progressText) {
-                progressText.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i> Hoàn tất cập nhật ${successCount}/${total} học viên!`;
-            }
-
-            showToast(`✅ Đã cập nhật xong file PDF lý thuyết mới nhất (/lythuyet) cho ${successCount}/${total} học viên!`);
-
-            setTimeout(async () => {
-                isLyThuyetUpdating = false;
-                if (btnDo) btnDo.disabled = false;
-                if (btnClose) btnClose.disabled = false;
-                closeModal('lythuyet-update-modal');
-                await loadStudents();
-            }, 1200);
         }
 
         async function quickUpdateSingleStudentLyThuyet(key, name, btnEl, event) {
@@ -10217,15 +10428,15 @@ async function openDayKhoaModal(targetCourse = null) {
                 const courseCounts = {};
                 const listToCheck = (typeof currentStudents !== 'undefined' && Array.isArray(currentStudents) && currentStudents.length > 0)
                     ? currentStudents
-                    : (typeof studentList !== 'undefined' && Array.isArray(studentList) ? studentList : []);
+                    : (typeof currentRosterStudents !== 'undefined' && Array.isArray(currentRosterStudents) ? currentRosterStudents : []);
 
                 listToCheck.forEach(s => {
                     const c = (s.khoa || '').trim();
                     if (c) courseCounts[c] = (courseCounts[c] || 0) + 1;
                 });
 
-                if (typeof rosterList !== 'undefined' && Array.isArray(rosterList)) {
-                    rosterList.forEach(r => {
+                if (typeof currentRosterStudents !== 'undefined' && Array.isArray(currentRosterStudents)) {
+                    currentRosterStudents.forEach(r => {
                         const c = (r.khoa || '').trim();
                         if (c && !courseCounts[c]) courseCounts[c] = 0;
                     });
@@ -10391,7 +10602,7 @@ Hành động này không thể hoàn tác!`;
 
                     await loadStats();
 
-                    checkDiscordConnection();
+                    checkDiscordStatus();
 
 
 
@@ -10516,10 +10727,11 @@ Hành động này không thể hoàn tác!`;
             window.addEventListener('load', () => {
 
                 let refreshing = false;
+                const hadController = !!navigator.serviceWorker.controller;
 
                 navigator.serviceWorker.addEventListener('controllerchange', () => {
 
-                    if (refreshing) return;
+                    if (!hadController || refreshing) return;
 
                     refreshing = true;
 
@@ -10531,8 +10743,8 @@ Hành động này không thể hoàn tác!`;
 
 
 
-                navigator.serviceWorker.register('/service-worker.js')
-
+                navigator.serviceWorker.register('/service-worker.js', { updateViaCache: 'none' })
+                    .then((reg) => { try { reg.update(); } catch (_) {} })
                     .catch(err => console.log('SW registration error:', err));
 
             });

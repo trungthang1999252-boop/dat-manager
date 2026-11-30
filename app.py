@@ -7,13 +7,16 @@ from datetime import datetime
 import re
 import base64
 import hashlib
+import hmac
+import secrets
+import shutil
 import requests
 import urllib.request
 import gzip
 import queue
 
 _init_lock = threading.Lock()
-from flask import Flask, render_template, request, jsonify, send_file, send_from_directory, Response
+from flask import Flask, render_template, request, jsonify, send_file, send_from_directory, Response, session
 
 import discord_service
 import database
@@ -22,11 +25,17 @@ import image_extractor
 import sync_service
 import phien_service
 import teacher_sync_service
+import job_manager
 
 app = Flask(__name__, template_folder='templates', static_folder='static')
 app.config['JSON_AS_ASCII'] = False
+app.json.ensure_ascii = False
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 app.config['MAX_CONTENT_LENGTH'] = 128 * 1024 * 1024 # Cho phép upload tối đa 128MB ảnh
+app.secret_key = os.environ.get('FLASK_SECRET_KEY') or hashlib.sha256(
+    (os.path.abspath(__file__) + os.environ.get('DISCORD_TOKEN', 'dat-mgr-local')).encode('utf-8')
+).hexdigest()
+jobs = job_manager.get_job_manager()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DOWNLOADS_DIR = os.path.join(BASE_DIR, 'downloads')
@@ -37,10 +46,13 @@ os.makedirs(UPLOADS_DIR, exist_ok=True)
 os.makedirs(CABIN_DIR, exist_ok=True)
 
 # Khởi tạo Services
-ds = discord_service.DiscordDATService()
-init_token = discord_service.auto_detect_discord_token()
-if init_token:
-    ds.set_token(init_token)
+if os.environ.get('DAT_TESTING') != '1':
+    ds = discord_service.DiscordDATService()
+    init_token = discord_service.auto_detect_discord_token()
+    if init_token:
+        ds.set_token(init_token)
+else:
+    ds = discord_service.DiscordDATService(token='test_token')
 db = database.StudentDatabase()
 _has_initialized_totnghiep = False
 
@@ -64,7 +76,10 @@ def is_my_queried_student(mahv_or_cccd_or_name):
     return False
 
 # Khởi động Trình quản lý Đồng bộ Tự động (/dongbo) CHỈ DÀNH CHO HỌC VIÊN TÔI ĐÃ TRA CỨU
-auto_sync_mgr = sync_service.get_sync_manager(lambda: ds, my_student_checker=is_my_queried_student)
+if os.environ.get('DAT_TESTING') != '1':
+    auto_sync_mgr = sync_service.get_sync_manager(lambda: ds, my_student_checker=is_my_queried_student)
+else:
+    auto_sync_mgr = sync_service.AutoSyncManager(lambda: ds, my_student_checker=is_my_queried_student)
 
 # Tắt chức năng tự động đồng bộ liên tục để tránh quét lẫn học viên của giáo viên khác trên kênh Discord
 auto_sync_enabled = False
@@ -87,19 +102,183 @@ def start_self_ping_worker():
     t = threading.Thread(target=_pinger, daemon=True)
     t.start()
 
-start_self_ping_worker()
+if os.environ.get('DAT_TESTING') != '1':
+    start_self_ping_worker()
 
-@app.route('/api/ping', methods=['GET'])
-def ping():
+@app.route('/api/ping', methods=['GET', 'HEAD'])
+def api_ping():
+    """Endpoint phản hồi nhẹ cho worker giữ kết nối và kiểm tra trạng thái."""
     return jsonify({
         'status': 'ok',
+        'online': True,
         'timestamp': time.time(),
+        'uptime': time.time(),
         'connected': ds.is_connected()
     })
+
+
+def _get_active_pin():
+    env_pin = (os.environ.get('APP_ACCESS_PIN') or '').strip()
+    if env_pin:
+        return env_pin
+    try:
+        if os.path.exists(database.CONFIG_FILE):
+            with open(database.CONFIG_FILE, 'r', encoding='utf-8') as f:
+                cfg = json.load(f) or {}
+                return str(cfg.get('app_pin') or '').strip()
+    except Exception:
+        pass
+    return ''
+
+
+_AUTH_EXEMPT_PREFIXES = ('/static/', '/api/auth/', '/api/ping', '/api/health')
+_AUTH_EXEMPT_PATHS = {'/', '/favicon.ico', '/app_icon.ico', '/manifest.json', '/service-worker.js', '/apple-touch-icon.png'}
+
+
+@app.before_request
+def check_pin_access():
+    pin = _get_active_pin()
+    if not pin:
+        return None
+    p = request.path
+    if p in _AUTH_EXEMPT_PATHS or any(p.startswith(pref) for pref in _AUTH_EXEMPT_PREFIXES):
+        return None
+    if session.get('dat_authed') is True:
+        return None
+    header_pin = (request.headers.get('X-Access-Pin') or '').strip()
+    if header_pin and hmac.compare_digest(header_pin, pin):
+        session['dat_authed'] = True
+        return None
+    if p.startswith('/api/'):
+        return jsonify({'success': False, 'auth_required': True, 'error': 'Vui lòng nhập mã PIN để truy cập.'}), 401
+    return None
+
+
+@app.route('/api/auth/status', methods=['GET'])
+def auth_status_api():
+    pin = _get_active_pin()
+    return jsonify({
+        'pin_enabled': bool(pin),
+        'authenticated': (not pin) or bool(session.get('dat_authed'))
+    })
+
+
+@app.route('/api/auth/login', methods=['POST'])
+def auth_login_api():
+    pin = _get_active_pin()
+    if not pin:
+        session['dat_authed'] = True
+        return jsonify({'success': True, 'authenticated': True})
+    data = request.get_json(silent=True) or {}
+    entered = str(data.get('pin') or '').strip()
+    if entered and hmac.compare_digest(entered, pin):
+        session['dat_authed'] = True
+        return jsonify({'success': True, 'authenticated': True})
+    return jsonify({'success': False, 'error': 'Mã PIN không đúng!'}), 401
+
+
+@app.route('/api/auth/logout', methods=['POST'])
+def auth_logout_api():
+    session.pop('dat_authed', None)
+    return jsonify({'success': True})
+
+
+@app.route('/api/auth/set_pin', methods=['POST'])
+def auth_set_pin_api():
+    current_pin = _get_active_pin()
+    if current_pin and not session.get('dat_authed'):
+        return jsonify({'success': False, 'error': 'Cần xác thực mã PIN hiện tại trước khi đổi.'}), 401
+    data = request.get_json(silent=True) or {}
+    new_pin = str(data.get('pin') or '').strip()
+    cfg = {}
+    try:
+        if os.path.exists(database.CONFIG_FILE):
+            with open(database.CONFIG_FILE, 'r', encoding='utf-8') as f:
+                cfg = json.load(f) or {}
+    except Exception:
+        cfg = {}
+    if new_pin:
+        cfg['app_pin'] = new_pin
+        session['dat_authed'] = True
+    else:
+        cfg.pop('app_pin', None)
+    database._atomic_write_json(database.CONFIG_FILE, cfg)
+    return jsonify({'success': True, 'pin_enabled': bool(_get_active_pin())})
+
+
+@app.route('/api/jobs', methods=['GET'])
+def list_jobs_api():
+    return jsonify({'success': True, 'jobs': jobs.list_jobs()})
+
+
+@app.route('/api/jobs/<job_id>', methods=['GET'])
+def get_job_status_api(job_id):
+    j = jobs.get_job(job_id)
+    if not j:
+        return jsonify({'success': False, 'error': 'Không tìm thấy tác vụ.'}), 404
+    return jsonify({'success': True, 'job': j})
+
+
+@app.route('/api/health', methods=['GET'])
+def health_check_api():
+    """Báo cáo sức khỏe toàn hệ thống: CSDL, kích thước file, ổ đĩa, Discord, Sync & Jobs."""
+    students_kb = round(os.path.getsize(database.STUDENTS_FILE) / 1024.0, 1) if os.path.exists(database.STUDENTS_FILE) else 0.0
+    roster_kb = round(os.path.getsize(database.ROSTER_FILE) / 1024.0, 1) if os.path.exists(database.ROSTER_FILE) else 0.0
+    try:
+        free_mb = round(shutil.disk_usage(BASE_DIR).free / (1024 * 1024), 1)
+    except Exception:
+        free_mb = None
+    sync_summary = auto_sync_mgr.get_status_summary() if auto_sync_mgr else {}
+    return jsonify({
+        'status': 'ok',
+        'students_count': len(db.students),
+        'roster_count': len(db.roster),
+        'deleted_count': len(db.deleted_keys),
+        'students_json_kb': students_kb,
+        'roster_json_kb': roster_kb,
+        'over_1mb_blob_mode': students_kb >= 1000.0,
+        'disk_free_mb': free_mb,
+        'discord_connected': ds.is_connected(),
+        'sync_queue_total': sync_summary.get('total_tasks', 0),
+        'running_jobs': sum(1 for j in jobs.list_jobs() if j.get('status') == 'running'),
+        'cloud_sync': _last_cloud_sync_status,
+        'timestamp': time.time()
+    })
+
+
+def cleanup_stale_runtime_files():
+    """Tự động dọn tệp tạm/export cũ để tránh phình ổ đĩa."""
+    now = time.time()
+    rules = [
+        (UPLOADS_DIR, lambda n: n.startswith('import_') or n.lower().endswith(('.jpg', '.jpeg', '.png', '.webp')), 24 * 3600),
+        (DOWNLOADS_DIR, lambda n: n.lower().endswith('.xlsx'), 7 * 24 * 3600),
+        (database.DATA_DIR, lambda n: '.corrupt.' in n or n.endswith('.tmp'), 30 * 24 * 3600),
+    ]
+    for folder, matcher, max_age in rules:
+        if not os.path.exists(folder):
+            continue
+        try:
+            for name in os.listdir(folder):
+                fpath = os.path.join(folder, name)
+                if not os.path.isfile(fpath) or not matcher(name):
+                    continue
+                if now - os.path.getmtime(fpath) > max_age:
+                    try:
+                        os.remove(fpath)
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+
+
+if os.environ.get('DAT_TESTING') != '1':
+    threading.Thread(target=cleanup_stale_runtime_files, daemon=True, name="StartupCleanup").start()
 
 @app.route('/api/backup/download', methods=['GET'])
 def backup_download():
     """Tải toàn bộ dữ liệu học viên dưới dạng file JSON về điện thoại/máy tính."""
+    if not os.path.exists(database.STUDENTS_FILE):
+        return jsonify({'success': False, 'error': 'Chưa có dữ liệu học viên để sao lưu.'}), 404
     return send_file(
         database.STUDENTS_FILE,
         as_attachment=True,
@@ -117,15 +296,18 @@ def backup_upload():
     try:
         data = json.load(f)
         if isinstance(data, dict):
-            db.students.update(data)
-            db._save()
+            with db._lock:
+                db.students.update(data)
+                db.recalculate_all()
             return jsonify({'success': True, 'count': len(db.students)})
         elif isinstance(data, list):
-            for s in data:
-                key = s.get('mahv') or s.get('cccd') or s.get('hoten')
-                if key:
-                    db.students[key] = s
-            db._save()
+            with db._lock:
+                for s in data:
+                    if isinstance(s, dict):
+                        key = s.get('mahv') or s.get('cccd') or s.get('hoten')
+                        if key:
+                            db.students[key] = s
+                db.recalculate_all()
             return jsonify({'success': True, 'count': len(db.students)})
         else:
             return jsonify({'success': False, 'error': 'Định dạng dữ liệu file không đúng danh sách học viên!'})
@@ -164,11 +346,6 @@ def add_cache_headers(response):
         pass
 
     return response
-
-@app.route('/api/ping', methods=['GET', 'HEAD'])
-def api_ping():
-    """Endpoint phản hồi nhẹ cho worker giữ kết nối và chống ngủ đông 24/7."""
-    return jsonify({'status': 'ok', 'online': True, 'uptime': time.time()})
 
 @app.route('/')
 def index():
@@ -250,35 +427,46 @@ def fetch_pdf_file(pdf_url, fname, student_key=None, url_field=None, force_downl
     clean_fname = "".join([c if c.isalnum() or c in '._-' else '_' for c in fname])
     dest_path = os.path.join(DOWNLOADS_DIR, clean_fname)
 
-    if not force_download and os.path.exists(dest_path) and os.path.getsize(dest_path) > 1000:
-        return dest_path, None
+    if not force_download and os.path.exists(dest_path) and os.path.getsize(dest_path) > 500:
+        try:
+            with open(dest_path, 'rb') as chk:
+                if chk.read(8).lstrip().startswith(b'%PDF'):
+                    return dest_path, None
+        except Exception:
+            pass
+
+    def _save_valid_pdf(raw_bytes, final_url):
+        if not raw_bytes or len(raw_bytes) <= 500 or not raw_bytes[:16].lstrip().startswith(b'%PDF'):
+            return False
+        tmp_dest = f"{dest_path}.{os.getpid()}.{threading.get_ident()}.tmp"
+        with open(tmp_dest, 'wb') as f:
+            f.write(raw_bytes)
+        os.replace(tmp_dest, dest_path)
+        if student_key and url_field and final_url != pdf_url:
+            st = db.get_by_id(student_key)
+            if st:
+                with db._lock:
+                    st[url_field] = final_url
+                    db._save()
+        return True
 
     target_url = pdf_url
     for attempt in range(2):
         try:
             r = requests.get(target_url, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}, timeout=12)
-            if r.status_code == 200 and len(r.content) > 500:
-                with open(dest_path, 'wb') as f:
-                    f.write(r.content)
-                if student_key and url_field and target_url != pdf_url:
-                    st = db.get_by_id(student_key)
-                    if st:
-                        st[url_field] = target_url
-                        db._save()
+            if r.status_code == 200 and _save_valid_pdf(r.content, target_url):
                 return dest_path, None
-            elif r.status_code != 200 and attempt == 0:
+            elif attempt == 0:
                 refreshed = ds.refresh_attachment_url(pdf_url)
                 if refreshed and refreshed != target_url:
                     target_url = refreshed
                     continue
-        except Exception as e_req:
+        except Exception:
             try:
                 req = urllib.request.Request(target_url, headers={'User-Agent': 'Mozilla/5.0'})
                 with urllib.request.urlopen(req, timeout=12) as resp:
                     data = resp.read()
-                    if len(data) > 500:
-                        with open(dest_path, 'wb') as f:
-                            f.write(data)
+                    if _save_valid_pdf(data, target_url):
                         return dest_path, None
             except Exception as e:
                 if attempt == 0:
@@ -288,7 +476,7 @@ def fetch_pdf_file(pdf_url, fname, student_key=None, url_field=None, force_downl
                         continue
                 return None, str(e)
 
-    return (dest_path, None) if os.path.exists(dest_path) else (None, "Không thể tải tệp")
+    return (dest_path, None) if os.path.exists(dest_path) else (None, "Không thể tải tệp PDF hợp lệ")
 
 def ensure_lythuyet_evaluated(student_obj, exempt_all_cabin=False, force_download=False, auto_save=True):
     """Tự động tải file PDF lý thuyết về máy và chấm điểm điều kiện thi tốt nghiệp."""
@@ -455,7 +643,8 @@ def _start_watcher_bg():
     except Exception as _e_watcher:
         print("⚠️ Lỗi khởi chạy Discord Live Watcher:", _e_watcher)
 
-threading.Thread(target=_start_watcher_bg, daemon=True, name="DiscordWatcherStarter").start()
+if os.environ.get('DAT_TESTING') != '1':
+    threading.Thread(target=_start_watcher_bg, daemon=True, name="DiscordWatcherStarter").start()
 
 @app.route('/api/events')
 def sse_events():
@@ -721,7 +910,7 @@ def query_student():
 
     # 2. KHI BẤM /LYTHUYET: Tra cứu lý thuyết ➔ Tự động tải PDF & Đánh giá ngay
     if cmd_type == 'lythuyet':
-        res_lt = ds.query_student(target_query, command='lythuyet', timeout_sec=16)
+        res_lt = ds.query_student(target_query, command='lythuyet', timeout_sec=20, force=force)
         if not res_lt.get('success'):
             return jsonify({'success': False, 'error': res_lt.get('error', 'Lỗi tra cứu lý thuyết.')})
 
@@ -755,9 +944,9 @@ def query_student():
 
     # 3. KHI BẤM /DAYKHOA: Kiểm tra lý thuyết ĐẠT ➔ Trích xuất xe từ PDF lý thuyết ➔ Gửi lệnh /daykhoa
     if cmd_type == 'daykhoa':
-        final_st = db.find_student(mahv or target_query)
+        final_st = db.find_student(target_query)
         if not final_st and resolved_info:
-            final_st = db.find_student(resolved_info.get('mahv') or resolved_info.get('cccd'))
+            final_st = db.find_student(resolved_info.get('mahv') or resolved_info.get('cccd') or resolved_info.get('hoten'))
         if not final_st:
             return jsonify({'success': False, 'error': f'Không tìm thấy học viên "{query_text}" để chạy /daykhoa.'})
 
@@ -1185,49 +1374,62 @@ def daykhoa_api():
         success_count = 0
         fail_count = 0
 
-        for idx, c_name in enumerate(courses_list):
-            if idx > 0:
-                time.sleep(1.2)  # Giãn cách 1.2s giữa các lệnh Discord để tránh rate limit
+        def _run_case2(progress_cb=None):
+            for idx, c_name in enumerate(courses_list):
+                if progress_cb:
+                    progress_cb(done=idx, total=len(courses_list), current=c_name, message=f'Đang đẩy khóa {c_name} về xe {clean_car}...')
+                if idx > 0:
+                    time.sleep(1.2)
 
-            res_dk = ds.send_daykhoa(c_name, clean_car)
-            is_ok = bool(res_dk.get('success', False))
-            if is_ok:
-                success_count += 1
-            else:
-                fail_count += 1
+                res_dk = ds.send_daykhoa(c_name, clean_car)
+                is_ok = bool(res_dk.get('success', False))
+                if is_ok:
+                    success_count_box[0] += 1
+                else:
+                    fail_count_box[0] += 1
 
-            # Cập nhật thông tin học viên thuộc khóa này
-            updated_hvs = []
-            for s in all_students:
-                if (s.get('khoa') or '').strip().upper() == c_name.strip().upper():
-                    s['xe_phan'] = clean_car
-                    s['last_daykhoa_time'] = now_str
-                    s['last_daykhoa_res'] = res_dk
-                    db.upsert_student(s, auto_save=False)
-                    broadcast_live_event('student_updated', s)
-                    updated_hvs.append(s.get('hoten'))
+                updated_hvs = []
+                for s in all_students:
+                    if (s.get('khoa') or '').strip().upper() == c_name.strip().upper():
+                        s['xe_phan'] = clean_car
+                        s['last_daykhoa_time'] = now_str
+                        s['last_daykhoa_res'] = res_dk
+                        db.upsert_student(s, auto_save=False)
+                        broadcast_live_event('student_updated', s)
+                        updated_hvs.append(s.get('hoten'))
 
-            results.append({
-                'course': c_name,
+                if (idx + 1) % 2 == 0:
+                    db._save()
+
+                results.append({
+                    'course': c_name,
+                    'biensoxe': clean_car,
+                    'success': is_ok,
+                    'message': res_dk.get('message') or res_dk.get('error'),
+                    'student_count': len(updated_hvs),
+                    'updated_students': updated_hvs
+                })
+
+            db._save()
+            sc = success_count_box[0]
+            return {
+                'success': (sc > 0 or len(courses_list) == 0),
+                'course': courses_list[0] if len(courses_list) == 1 else ', '.join(courses_list),
+                'courses': courses_list,
                 'biensoxe': clean_car,
-                'success': is_ok,
-                'message': res_dk.get('message') or res_dk.get('error'),
-                'student_count': len(updated_hvs),
-                'updated_students': updated_hvs
-            })
+                'total_courses': len(courses_list),
+                'success_count': sc,
+                'fail_count': fail_count_box[0],
+                'results': results,
+                'message': f"Đã đẩy thành công {sc}/{len(courses_list)} khóa về xe {clean_car}!"
+            }
 
-        db._save()
-        return jsonify({
-            'success': (success_count > 0 or len(courses_list) == 0),
-            'course': courses_list[0] if len(courses_list) == 1 else ', '.join(courses_list),
-            'courses': courses_list,
-            'biensoxe': clean_car,
-            'total_courses': len(courses_list),
-            'success_count': success_count,
-            'fail_count': fail_count,
-            'results': results,
-            'message': f"Đã đẩy thành công {success_count}/{len(courses_list)} khóa về xe {clean_car}!"
-        })
+        success_count_box = [0]
+        fail_count_box = [0]
+        if data.get('async'):
+            jid = jobs.start_job('daykhoa_manual', _run_case2, total=len(courses_list))
+            return jsonify({'success': True, 'async': True, 'job_id': jid})
+        return jsonify(_run_case2())
 
     # TRƯỜNG HỢP 3: Chạy tự động theo các xe phát hiện trong PDF lý thuyết
     elif courses_list:
@@ -1278,37 +1480,48 @@ def daykhoa_api():
                 'failed_count': len(failed_students)
             })
 
-        results = []
-        for idx, ((c_name, c_plate), hvs) in enumerate(course_car_to_students.items()):
-            if idx > 0:
-                time.sleep(1.2)  # Giãn cách 1.2s giữa các lệnh đẩy xe khác nhau để tránh Discord rate limit
-            res_dk = ds.send_daykhoa(c_name, c_plate)
-            now_str = datetime.now().strftime('%d/%m/%Y %H:%M:%S')
-            for hv in hvs:
-                hv['xe_phan'] = c_plate
-                hv['last_daykhoa_time'] = now_str
-                hv['last_daykhoa_res'] = res_dk
-                db.upsert_student(hv, auto_save=False)
-                broadcast_live_event('student_updated', hv)
-            results.append({
-                'course': c_name,
-                'biensoxe': c_plate,
-                'student_count': len(hvs),
-                'success': res_dk.get('success', False),
-                'message': res_dk.get('message') or res_dk.get('error')
-            })
-        db._save()
+        def _run_case3(progress_cb=None):
+            items_pairs = list(course_car_to_students.items())
+            for idx, ((c_name, c_plate), hvs) in enumerate(items_pairs):
+                if progress_cb:
+                    progress_cb(done=idx, total=len(items_pairs), current=c_plate, message=f'Đang đẩy {c_name} -> xe {c_plate}...')
+                if idx > 0:
+                    time.sleep(1.2)
+                res_dk = ds.send_daykhoa(c_name, c_plate)
+                now_str = datetime.now().strftime('%d/%m/%Y %H:%M:%S')
+                for hv in hvs:
+                    hv['xe_phan'] = c_plate
+                    hv['last_daykhoa_time'] = now_str
+                    hv['last_daykhoa_res'] = res_dk
+                    db.upsert_student(hv, auto_save=False)
+                    broadcast_live_event('student_updated', hv)
+                if (idx + 1) % 2 == 0:
+                    db._save()
+                results.append({
+                    'course': c_name,
+                    'biensoxe': c_plate,
+                    'student_count': len(hvs),
+                    'success': res_dk.get('success', False),
+                    'message': res_dk.get('message') or res_dk.get('error')
+                })
+            db._save()
 
-        return jsonify({
-            'success': True,
-            'courses': courses_list,
-            'total_students': len(course_students),
-            'passed_count': len(passed_students),
-            'failed_count': len(failed_students),
-            'car_count': len(results),
-            'cars_pushed': results,
-            'failed_students': failed_students
-        })
+            return {
+                'success': True,
+                'courses': courses_list,
+                'total_students': len(course_students),
+                'passed_count': len(passed_students),
+                'failed_count': len(failed_students),
+                'car_count': len(results),
+                'cars_pushed': results,
+                'failed_students': failed_students
+            }
+
+        if data.get('async'):
+            jid = jobs.start_job('daykhoa_auto', _run_case3, total=len(course_car_to_students))
+            return jsonify({'success': True, 'async': True, 'job_id': jid})
+
+        return jsonify(_run_case3())
 
     return jsonify({'success': False, 'error': 'Vui lòng cung cấp mã/tên học viên hoặc tên khóa học!'})
 
@@ -1387,66 +1600,75 @@ def query_batch():
                 still_pending.append(it)
         pending_items = still_pending
 
-    # Tầng 3: Gửi Bot Discord cho các học viên còn lại
-    for item_str in pending_items:
-        t_id = resolved_queries[item_str]['target']
-        hoten_match = resolved_queries[item_str]['hoten']
-        if cmd_type == 'combo':
-            res_dat = ds.query_student(t_id, command='dat', timeout_sec=16)
-            if res_dat.get('success'):
-                raw_dat = res_dat.get('data')
-                st_dat = raw_dat[0] if isinstance(raw_dat, list) and raw_dat else (raw_dat or {})
-                st_dat['is_my_query'] = True
-                mark_as_my_student(st_dat)
-                saved_st = db.upsert_student(st_dat)
-                mahv = (saved_st or {}).get('mahv') or st_dat.get('mahv')
-                lt_target = mahv if mahv else t_id
-                time.sleep(0.6)
-                res_lt = ds.query_student(lt_target, command='lythuyet', timeout_sec=18)
-                if res_lt.get('success'):
-                    raw_lt = res_lt.get('data')
-                    st_lt = raw_lt[0] if isinstance(raw_lt, list) and raw_lt else (raw_lt or {})
-                    st_lt['is_my_query'] = True
-                    mark_as_my_student(st_lt)
-                    saved_st = db.upsert_student(st_lt)
-                final_st = db.find_student(mahv or t_id) or saved_st or st_dat
-                final_st = ensure_lythuyet_evaluated(final_st, force_download=True)
-                results.append({'query': item_str, 'resolved_to': hoten_match, 'success': True, 'student': final_st, 'source': 'bot_combo'})
+    def _run_pending_batch(progress_cb=None):
+        total_p = len(pending_items)
+        for idx, item_str in enumerate(pending_items):
+            t_id = resolved_queries[item_str]['target']
+            hoten_match = resolved_queries[item_str]['hoten']
+            if progress_cb:
+                progress_cb(done=idx, total=total_p, current=hoten_match or item_str, message=f'Đang tra cứu {idx+1}/{total_p}: {hoten_match or item_str}')
+            if cmd_type == 'combo':
+                res_dat = ds.query_student(t_id, command='dat', timeout_sec=16)
+                if res_dat.get('success'):
+                    raw_dat = res_dat.get('data')
+                    st_dat = raw_dat[0] if isinstance(raw_dat, list) and raw_dat else (raw_dat or {})
+                    st_dat['is_my_query'] = True
+                    mark_as_my_student(st_dat)
+                    saved_st = db.upsert_student(st_dat)
+                    mahv = (saved_st or {}).get('mahv') or st_dat.get('mahv')
+                    lt_target = mahv if mahv else t_id
+                    time.sleep(0.6)
+                    res_lt = ds.query_student(lt_target, command='lythuyet', timeout_sec=18)
+                    if res_lt.get('success'):
+                        raw_lt = res_lt.get('data')
+                        st_lt = raw_lt[0] if isinstance(raw_lt, list) and raw_lt else (raw_lt or {})
+                        st_lt['is_my_query'] = True
+                        mark_as_my_student(st_lt)
+                        saved_st = db.upsert_student(st_lt)
+                    final_st = db.find_student(mahv or t_id) or saved_st or st_dat
+                    final_st = ensure_lythuyet_evaluated(final_st, force_download=True)
+                    results.append({'query': item_str, 'resolved_to': hoten_match, 'success': True, 'student': final_st, 'source': 'bot_combo'})
+                else:
+                    results.append({'query': item_str, 'resolved_to': hoten_match, 'success': False, 'error': res_dat.get('error'), 'source': 'bot'})
             else:
-                results.append({'query': item_str, 'resolved_to': hoten_match, 'success': False, 'error': res_dat.get('error'), 'source': 'bot'})
-        else:
-            res = ds.query_student(t_id, command=cmd_type, timeout_sec=14)
-            if res.get('success'):
-                raw_data = res.get('data')
-                if isinstance(raw_data, list):
-                    for st in raw_data:
-                        st['is_my_query'] = True
-                        mark_as_my_student(st)
-                        saved = db.upsert_student(st)
+                res = ds.query_student(t_id, command=cmd_type, timeout_sec=14)
+                if res.get('success'):
+                    raw_data = res.get('data')
+                    if isinstance(raw_data, list):
+                        for st in raw_data:
+                            st['is_my_query'] = True
+                            mark_as_my_student(st)
+                            saved = db.upsert_student(st)
+                            if saved:
+                                if cmd_type == 'lythuyet' or saved.get('lythuyet_pdf_url'):
+                                    saved = ensure_lythuyet_evaluated(saved, force_download=True)
+                                results.append({'query': item_str, 'resolved_to': hoten_match, 'success': True, 'student': saved, 'source': 'bot'})
+                    else:
+                        if isinstance(raw_data, dict):
+                            raw_data['is_my_query'] = True
+                            mark_as_my_student(raw_data)
+                        saved = db.upsert_student(raw_data)
                         if saved:
                             if cmd_type == 'lythuyet' or saved.get('lythuyet_pdf_url'):
                                 saved = ensure_lythuyet_evaluated(saved, force_download=True)
                             results.append({'query': item_str, 'resolved_to': hoten_match, 'success': True, 'student': saved, 'source': 'bot'})
                 else:
-                    if isinstance(raw_data, dict):
-                        raw_data['is_my_query'] = True
-                        mark_as_my_student(raw_data)
-                    saved = db.upsert_student(raw_data)
-                    if saved:
-                        if cmd_type == 'lythuyet' or saved.get('lythuyet_pdf_url'):
-                            saved = ensure_lythuyet_evaluated(saved, force_download=True)
-                        results.append({'query': item_str, 'resolved_to': hoten_match, 'success': True, 'student': saved, 'source': 'bot'})
-            else:
-                results.append({'query': item_str, 'resolved_to': hoten_match, 'success': False, 'error': res.get('error'), 'source': 'bot'})
+                    results.append({'query': item_str, 'resolved_to': hoten_match, 'success': False, 'error': res.get('error'), 'source': 'bot'})
 
-        time.sleep(0.4)
+            time.sleep(0.4)
 
-    return jsonify({
-        'success': True, 
-        'results': results, 
-        'total': len(results),
-        'resolved_without_bot': len(results) - len(pending_items)
-    })
+        return {
+            'success': True,
+            'results': results,
+            'total': len(results),
+            'resolved_without_bot': len(results) - len(pending_items)
+        }
+
+    if data.get('async') and pending_items:
+        jid = jobs.start_job('query_batch', _run_pending_batch, total=len(pending_items))
+        return jsonify({'success': True, 'async': True, 'job_id': jid, 'total': len(pending_items)})
+
+    return jsonify(_run_pending_batch())
 
 @app.route('/api/extract_from_images', methods=['POST'])
 def extract_from_images():
@@ -1483,6 +1705,13 @@ def extract_from_images():
         })
     except Exception as e:
         return jsonify({'success': False, 'error': f'Lỗi phân tích hình ảnh: {str(e)}'})
+    finally:
+        for item in saved_items:
+            try:
+                if item.get('path') and os.path.exists(item['path']):
+                    os.remove(item['path'])
+            except Exception:
+                pass
 
 # =========================================================================
 # API DANH SÁCH HỌC VIÊN BAN ĐẦU (MASTER ROSTER & AUTOCOMPLETE)
@@ -1492,7 +1721,10 @@ def extract_from_images():
 def get_autocomplete():
     """Gợi ý học viên theo thời gian thực khi người dùng gõ vào ô tìm kiếm."""
     q = request.args.get('q', '').strip()
-    limit = int(request.args.get('limit', 8))
+    try:
+        limit = max(1, min(50, int(request.args.get('limit', 8))))
+    except (TypeError, ValueError):
+        limit = 8
     suggestions = db.get_autocomplete_suggestions(q, limit=limit)
 
     # Nếu người dùng gõ tên trùng khớp với giáo viên, hiển thị gợi ý nạp danh sách từ Google Sheet
@@ -1557,10 +1789,12 @@ def add_to_roster():
 @app.route('/api/roster/import_excel', methods=['POST'])
 def import_roster_excel():
     """Nhập danh sách học viên gốc từ tệp Excel (.xlsx)."""
+    from werkzeug.utils import secure_filename
     file = request.files.get('file')
     if not file or not file.filename:
         return jsonify({'success': False, 'error': 'Vui lòng chọn tệp Excel (.xlsx)!'})
-    fname = f"import_{int(time.time()*1000)}_{file.filename}"
+    safe_name = secure_filename(file.filename) or 'roster.xlsx'
+    fname = f"import_{int(time.time()*1000)}_{safe_name}"
     dest = os.path.join(UPLOADS_DIR, fname)
     file.save(dest)
     try:
@@ -1568,6 +1802,12 @@ def import_roster_excel():
         return jsonify(res)
     except Exception as e:
         return jsonify({'success': False, 'error': f'Lỗi đọc tệp Excel: {str(e)}'})
+    finally:
+        try:
+            if os.path.exists(dest):
+                os.remove(dest)
+        except Exception:
+            pass
 
 @app.route('/api/roster/import_text', methods=['POST'])
 def import_roster_text():
@@ -1899,11 +2139,15 @@ def clear_roster():
 @app.route('/api/roster/export', methods=['GET'])
 def export_roster_excel():
     """Xuất danh sách học viên gốc ra file Excel."""
-    students = list(db.roster.values())
+    with db._lock:
+        students = list(db.roster.values())
     if not students:
-        return jsonify({'success': False, 'error': 'Danh sách học viên gốc hiện đang trống!'})
-    filepath = export_excel.export_roster_to_excel(students)
-    return send_file(filepath, as_attachment=True, download_name="Danh_Sach_Hoc_Vien_Goc.xlsx")
+        return jsonify({'success': False, 'error': 'Danh sách học viên gốc hiện đang trống!'}), 400
+    try:
+        filepath = export_excel.export_roster_to_excel(students)
+        return send_file(filepath, as_attachment=True, download_name="Danh_Sach_Hoc_Vien_Goc.xlsx")
+    except Exception as e:
+        return jsonify({'success': False, 'error': f'Lỗi xuất Excel: {str(e)}'}), 500
 
 @app.route('/api/student/<student_key>/note', methods=['POST'])
 def update_note(student_key):
@@ -1915,7 +2159,10 @@ def update_note(student_key):
 @app.route('/api/sync', methods=['POST'])
 def sync_from_discord():
     data = request.get_json() or {}
-    limit = int(data.get('limit', 100))
+    try:
+        limit = max(1, min(200, int(data.get('limit', 100))))
+    except (TypeError, ValueError):
+        limit = 100
 
     if not ds.is_connected():
         token = discord_service.auto_detect_discord_token()
@@ -1994,39 +2241,42 @@ def sync_course():
         else:
             return jsonify({'success': False, 'error': 'Chưa kết nối được với Discord trên máy tính.'})
 
-    total_updated = 0
-    course_results = []
-    success_count = 0
+    def _run_sync_courses(progress_cb=None):
+        course_results = []
+        success_count = 0
+        for idx, course in enumerate(courses):
+            if progress_cb:
+                progress_cb(done=idx, total=len(courses), current=course, message=f'Đang gửi /capnhatkhoa cho {course}...')
+            res = ds.sync_course(course, timeout_sec=20)
+            is_ok = res.get('success', False)
+            if is_ok:
+                success_count += 1
+            course_results.append({
+                'course': course,
+                'success': is_ok,
+                'message': res.get('message') or res.get('error') or ''
+            })
+        courses_str = ', '.join(courses)
+        return {
+            'success': success_count > 0,
+            'partial': success_count > 0,
+            'courses': courses,
+            'results': course_results,
+            'success_count': success_count,
+            'message': f"Đã cập nhật {success_count}/{len(courses)} khóa ({courses_str}) từ Discord Bot!"
+        }
 
-    for course in courses:
-        # Gửi lệnh /capnhatkhoa tới Bot (CHỈ CẬP NHẬT KHÓA THEO YÊU CẦU)
-        res = ds.sync_course(course, timeout_sec=20)
-        is_ok = res.get('success', False)
-        if is_ok:
-            success_count += 1
-        course_results.append({
-            'course': course,
-            'success': is_ok,
-            'message': res.get('message') or res.get('error') or ''
-        })
+    if data.get('async'):
+        job_id = jobs.start_job('sync_course', _run_sync_courses, total=len(courses))
+        return jsonify({'success': True, 'async': True, 'job_id': job_id})
 
-    courses_str = ', '.join(courses)
-    return jsonify({
-        'success': True,
-        'courses': courses,
-        'results': course_results,
-        'success_count': success_count,
-        'message': f"Đã gửi lệnh /capnhatkhoa thành công cho {success_count}/{len(courses)} khóa ({courses_str}) tới Discord Bot!"
-    })
+    return jsonify(_run_sync_courses())
 
 @app.route('/api/lythuyet/update_pdf', methods=['POST'])
 def update_lythuyet_pdf_api():
     """
     Cập nhật lại file PDF trong cột lý thuyết qua lệnh /lythuyet trong Discord:
-    Cung cấp 2 lựa chọn theo yêu cầu người dùng:
-    1. Cập nhật tất cả học viên của một hoặc nhiều khóa (mode == 'course').
-    2. Cập nhật cho từng học viên được chọn (mode == 'students').
-    Hệ thống sẽ gửi lệnh /lythuyet tới Bot, tải file PDF mới nhất và đánh giá lại kết quả.
+    Hỗ trợ chạy nền (async: true) để không dính timeout 120s và lưu định kỳ từng nhóm 3 học viên.
     """
     data = request.get_json(silent=True) or {}
     mode = data.get('mode', 'students')  # 'course' hoặc 'students'
@@ -2052,7 +2302,9 @@ def update_lythuyet_pdf_api():
             return jsonify({'success': False, 'error': 'Vui lòng chọn khóa học cần cập nhật file PDF lý thuyết!'}), 400
 
         seen_keys = set()
-        for s in list(db.students.values()):
+        with db._lock:
+            all_st = list(db.students.values())
+        for s in all_st:
             skhoa = (s.get('khoa') or '').strip().lower()
             if any(c == skhoa or c in skhoa for c in c_list):
                 k = s.get('mahv') or s.get('cccd') or s.get('hoten')
@@ -2087,66 +2339,72 @@ def update_lythuyet_pdf_api():
         if not target_students:
             return jsonify({'success': False, 'error': 'Không tìm thấy học viên tương ứng trong hệ thống!'}), 404
 
-    # Tiến hành gọi lệnh /lythuyet trong Discord cho từng học viên
-    results = []
-    success_count = 0
+    def _run_lt_update(progress_cb=None):
+        results = []
+        success_count = 0
+        total = len(target_students)
 
-    for s in target_students:
-        target_query = s.get('mahv') or s.get('cccd') or s.get('hoten')
-        hoten = s.get('hoten') or target_query
+        for idx, s in enumerate(target_students):
+            target_query = s.get('mahv') or s.get('cccd') or s.get('hoten')
+            hoten = s.get('hoten') or target_query
+            if progress_cb:
+                progress_cb(done=idx, total=total, current=hoten, message=f'Đang gửi /lythuyet ({idx+1}/{total}): {hoten}')
 
-        # 1. Xóa file PDF cache cũ của học viên này trong downloads để đảm bảo kéo file PDF mới nhất
-        for f_name in [s.get('lythuyet_pdf_filename'), f"{s.get('mahv')}_lythuyet.pdf", f"{s.get('cccd')}_lythuyet.pdf"]:
-            if f_name:
-                p = os.path.join(DOWNLOADS_DIR, f_name)
-                if os.path.exists(p):
-                    try:
-                        os.remove(p)
-                    except Exception:
-                        pass
+            for f_name in [s.get('lythuyet_pdf_filename'), f"{s.get('mahv')}_lythuyet.pdf", f"{s.get('cccd')}_lythuyet.pdf"]:
+                if f_name:
+                    p = os.path.join(DOWNLOADS_DIR, f_name)
+                    if os.path.exists(p):
+                        try:
+                            os.remove(p)
+                        except Exception:
+                            pass
 
-        # 2. Gửi lệnh /lythuyet tới Discord Bot
-        try:
-            res_lt = ds.query_student(target_query, command='lythuyet', timeout_sec=16, force=True)
-            if res_lt.get('success'):
-                raw_lt = res_lt.get('data')
-                it = raw_lt[0] if isinstance(raw_lt, list) and raw_lt else (raw_lt or {})
-                it['is_my_query'] = True
-                mark_as_my_student(it)
-                saved = db.upsert_student(it, auto_save=False)
-                if saved:
-                    saved = ensure_lythuyet_evaluated(saved, force_download=True, auto_save=False)
-                    success_count += 1
-                    results.append({
-                        'hoten': hoten,
-                        'mahv': saved.get('mahv', ''),
-                        'khoa': saved.get('khoa', ''),
-                        'success': True,
-                        'has_lythuyet': bool(saved.get('has_lythuyet') or saved.get('lythuyet_pdf_url')),
-                        'lythuyet_dat': saved.get('lythuyet_dat', False),
-                        'pdf_filename': saved.get('lythuyet_pdf_filename', '')
-                    })
+            try:
+                res_lt = ds.query_student(target_query, command='lythuyet', timeout_sec=16, force=True)
+                if res_lt.get('success'):
+                    raw_lt = res_lt.get('data')
+                    it = raw_lt[0] if isinstance(raw_lt, list) and raw_lt else (raw_lt or {})
+                    it['is_my_query'] = True
+                    mark_as_my_student(it)
+                    saved = db.upsert_student(it, auto_save=False)
+                    if saved:
+                        saved = ensure_lythuyet_evaluated(saved, force_download=True, auto_save=False)
+                        success_count += 1
+                        results.append({
+                            'hoten': hoten,
+                            'mahv': saved.get('mahv', ''),
+                            'khoa': saved.get('khoa', ''),
+                            'success': True,
+                            'has_lythuyet': bool(saved.get('has_lythuyet') or saved.get('lythuyet_pdf_url')),
+                            'lythuyet_dat': saved.get('lythuyet_dat', False),
+                            'pdf_filename': saved.get('lythuyet_pdf_filename', '')
+                        })
+                        if success_count % 3 == 0:
+                            db._save()
+                    else:
+                        results.append({'hoten': hoten, 'success': False, 'error': 'Không thể lưu học viên'})
                 else:
-                    results.append({'hoten': hoten, 'success': False, 'error': 'Không thể lưu học viên'})
-            else:
-                results.append({'hoten': hoten, 'success': False, 'error': res_lt.get('error', 'Lỗi tra cứu /lythuyet')})
-            time.sleep(0.4)
-        except Exception as e_proc:
-            results.append({'hoten': hoten, 'success': False, 'error': str(e_proc)})
+                    results.append({'hoten': hoten, 'success': False, 'error': res_lt.get('error', 'Lỗi tra cứu /lythuyet')})
+                time.sleep(0.4)
+            except Exception as e_proc:
+                results.append({'hoten': hoten, 'success': False, 'error': str(e_proc)})
 
-    db._save()
-    import database
-    database.notify_data_changed()
+        db._save()
+        msg = f"Đã cập nhật file PDF lý thuyết mới nhất (/lythuyet) thành công cho {success_count}/{total} học viên!"
+        return {
+            'success': True,
+            'mode': mode,
+            'total': total,
+            'success_count': success_count,
+            'results': results,
+            'message': msg
+        }
 
-    msg = f"Đã cập nhật file PDF lý thuyết mới nhất (/lythuyet) thành công cho {success_count}/{len(target_students)} học viên!"
-    return jsonify({
-        'success': True,
-        'mode': mode,
-        'total': len(target_students),
-        'success_count': success_count,
-        'results': results,
-        'message': msg
-    })
+    if data.get('async'):
+        job_id = jobs.start_job('lythuyet_update', _run_lt_update, total=len(target_students))
+        return jsonify({'success': True, 'async': True, 'job_id': job_id, 'total': len(target_students)})
+
+    return jsonify(_run_lt_update())
 
 @app.route('/api/course/delete', methods=['POST'])
 def delete_course_api():
@@ -2177,19 +2435,19 @@ def reset_app():
     data = request.get_json() or {}
     mode = data.get('mode', 'soft')
     try:
-        # 1. Đọc lại dữ liệu từ đĩa
-        db._load()
-        db._load_roster()
+        # 1. Đọc lại dữ liệu thực tế từ đĩa dưới lock
+        with db._lock:
+            db.deleted_keys = db._load_deleted_keys()
+            db.roster = db._load_roster()
+            db.students = db._load()
+            if mode == 'reset_to_roster':
+                db._sync_students_from_roster()
+            db.recalculate_all()
 
         # 2. Phát hiện và kết nối lại Discord token
         token = discord_service.auto_detect_discord_token()
         if token:
             ds.set_token(token)
-
-        # 3. Đồng bộ lại dữ liệu học viên
-        if mode == 'reset_to_roster':
-            db._sync_students_from_roster()
-            db._save()
 
         return jsonify({
             'success': True,
@@ -2254,7 +2512,8 @@ def download_pdf(student_key):
         return jsonify({'success': False, 'error': 'Chưa có file PDF báo cáo phiên học. Hãy dùng chức năng Tra Cứu Phiên để tạo file PDF!'})
 
     pdf_url = st.get('pdf_url')
-    fname = st.get('pdf_filename') or f"{st.get('hoten', 'HocVien')}_{st.get('khoa', 'Khoa')}_phienhoc.pdf"
+    id_part = st.get('mahv') or st.get('cccd') or st.get('hoten', 'HocVien')
+    fname = st.get('pdf_filename') or f"{id_part}_{st.get('khoa', 'Khoa')}_phienhoc.pdf"
     dest_path, err = fetch_pdf_file(pdf_url, fname, student_key=student_key, url_field='pdf_url')
     if err or not dest_path:
         return jsonify({'success': False, 'error': f'Lỗi tải file từ Discord: {err}'})
@@ -2268,7 +2527,8 @@ def view_pdf(student_key):
         return "Học viên này chưa có file PDF báo cáo phiên học.", 404
 
     pdf_url = st.get('pdf_url')
-    fname = st.get('pdf_filename') or f"{st.get('hoten', 'HocVien')}_phienhoc.pdf"
+    id_part = st.get('mahv') or st.get('cccd') or st.get('hoten', 'HocVien')
+    fname = st.get('pdf_filename') or f"{id_part}_phienhoc.pdf"
     dest_path, err = fetch_pdf_file(pdf_url, fname, student_key=student_key, url_field='pdf_url')
     if err or not dest_path:
         return f"Lỗi tải PDF: {err}", 500
@@ -2283,7 +2543,8 @@ def download_lythuyet_pdf(student_key):
 
     force_refresh = request.args.get('refresh', '0') == '1' or request.args.get('force', '0') == '1'
     pdf_url = st.get('lythuyet_pdf_url')
-    fname = st.get('lythuyet_pdf_filename') or f"{st.get('hoten', 'HocVien')}_lythuyet.pdf"
+    id_part = st.get('mahv') or st.get('cccd') or st.get('hoten', 'HocVien')
+    fname = st.get('lythuyet_pdf_filename') or f"{id_part}_lythuyet.pdf"
     dest_path, err = fetch_pdf_file(pdf_url, fname, student_key=student_key, url_field='lythuyet_pdf_url', force_download=force_refresh)
     if err or not dest_path:
         return jsonify({'success': False, 'error': f'Lỗi tải file từ Discord: {err}'})
@@ -2298,7 +2559,8 @@ def view_lythuyet_pdf(student_key):
 
     force_refresh = request.args.get('refresh', '0') == '1' or request.args.get('force', '0') == '1'
     pdf_url = st.get('lythuyet_pdf_url')
-    fname = st.get('lythuyet_pdf_filename') or f"{st.get('hoten', 'HocVien')}_lythuyet.pdf"
+    id_part = st.get('mahv') or st.get('cccd') or st.get('hoten', 'HocVien')
+    fname = st.get('lythuyet_pdf_filename') or f"{id_part}_lythuyet.pdf"
     dest_path, err = fetch_pdf_file(pdf_url, fname, student_key=student_key, url_field='lythuyet_pdf_url', force_download=force_refresh)
     if err or not dest_path:
         return f"Lỗi tải PDF lý thuyết: {err}", 500
@@ -2317,9 +2579,12 @@ def export_excel_route():
     course_filter = request.args.get('course', 'all')
     sort_by = request.args.get('sort', 'updated')
 
-    students = db.get_all(keyword=keyword, status_filter=status_filter, course_filter=course_filter, sort_by=sort_by)
-    out_file = export_excel.export_students_to_excel(students)
-    return send_file(out_file, as_attachment=True, download_name='Danh_Sach_Kiem_Tra_DAT.xlsx')
+    try:
+        students = db.get_all(keyword=keyword, status_filter=status_filter, course_filter=course_filter, sort_by=sort_by)
+        out_file = export_excel.export_students_to_excel(students)
+        return send_file(out_file, as_attachment=True, download_name='Danh_Sach_Kiem_Tra_DAT.xlsx')
+    except Exception as e:
+        return jsonify({'success': False, 'error': f'Lỗi xuất Excel: {str(e)}'}), 500
 
 @app.route('/api/delete/<student_key>', methods=['POST'])
 def delete_student(student_key):
@@ -2336,6 +2601,8 @@ _cloud_dirty = False
 _last_dirty_time = 0
 _cloud_sync_lock = threading.Lock()
 _last_synced_data_hash = None
+_last_synced_commit_sha = None
+_last_cloud_sync_status = {'ok': None, 'time': None, 'message': 'Chưa đồng bộ'}
 
 def compute_data_hashes():
     """Tính toán hash MD5 của nội dung students.json, roster.json và deleted_students.json."""
@@ -2355,143 +2622,32 @@ def on_database_change():
 
 database.register_on_change_callback(on_database_change)
 
-def sync_database_to_github():
-    """
-    Lưu vĩnh viễn dữ liệu học viên (students.json, roster.json & deleted_students.json) lên GitHub.
-    - Sử dụng GitHub Git Trees API để tạo DUY NHẤT 1 commit nguyên tử cho tất cả tệp.
-    - Thông điệp commit có tiền tố '[skip render]' để Render KHÔNG khởi động lại hay huỷ container.
-    - So sánh hash dữ liệu để KHÔNG gọi API nếu nội dung không thực sự thay đổi.
-    """
-    global _last_synced_data_hash
-    token = GITHUB_TOKEN
-    if not token:
-        return {'success': False, 'error': 'Chưa cấu hình GitHub Token'}
+def _fetch_github_json(repo_path, headers):
+    url = f'https://api.github.com/repos/{GITHUB_REPO}/contents/{repo_path}?ref=main'
+    r = requests.get(url, headers=headers, timeout=12)
+    if r.status_code != 200:
+        return None
+    rj = r.json()
+    content_b64 = rj.get('content', '')
+    if not content_b64 and rj.get('sha'):
+        blob_url = f"https://api.github.com/repos/{GITHUB_REPO}/git/blobs/{rj['sha']}"
+        rb = requests.get(blob_url, headers=headers, timeout=18)
+        if rb.status_code == 200:
+            content_b64 = rb.json().get('content', '')
+    if not content_b64:
+        return None
+    raw = base64.b64decode(content_b64).decode('utf-8')
+    return json.loads(raw)
 
-    current_hash = compute_data_hashes()
-    if _last_synced_data_hash and current_hash == _last_synced_data_hash:
-        return {'success': True, 'message': 'Dữ liệu không thay đổi, bỏ qua đồng bộ.', 'no_change': True}
+def _merge_remote_into_local(headers):
+    """Hợp nhất dữ liệu mới từ GitHub vào local trước khi push (chống ghi đè giữa Desktop & Render)."""
+    cloud_deleted = _fetch_github_json('data/deleted_students.json', headers)
+    cloud_roster = _fetch_github_json('data/roster.json', headers)
+    cloud_students = _fetch_github_json('data/students.json', headers)
 
-    headers = {
-        'Authorization': f'token {token}',
-        'Accept': 'application/vnd.github.v3+json'
-    }
-
-    try:
-        students_str = ''
-        roster_str = ''
-        deleted_str = '[]'
-        if os.path.exists(database.STUDENTS_FILE):
-            with open(database.STUDENTS_FILE, 'r', encoding='utf-8') as f:
-                students_str = f.read()
-        if os.path.exists(database.ROSTER_FILE):
-            with open(database.ROSTER_FILE, 'r', encoding='utf-8') as f:
-                roster_str = f.read()
-        if os.path.exists(database.DELETED_FILE):
-            with open(database.DELETED_FILE, 'r', encoding='utf-8') as f:
-                deleted_str = f.read()
-
-        if not students_str and not roster_str:
-            return {'success': False, 'error': 'Tệp dữ liệu rỗng'}
-
-        # 1. Lấy SHA commit hiện tại của nhánh main
-        ref_url = f'https://api.github.com/repos/{GITHUB_REPO}/git/refs/heads/main'
-        r_ref = requests.get(ref_url, headers=headers, timeout=10)
-        if r_ref.status_code != 200:
-            return {'success': False, 'error': f'Lỗi lấy ref main: {r_ref.status_code}'}
-        base_commit_sha = r_ref.json()['object']['sha']
-
-        # 2. Tạo Tree chứa cả 3 tệp cùng lúc
-        tree_url = f'https://api.github.com/repos/{GITHUB_REPO}/git/trees'
-        tree_payload = {
-            'base_tree': base_commit_sha,
-            'tree': [
-                {
-                    'path': 'data/students.json',
-                    'mode': '100644',
-                    'type': 'blob',
-                    'content': students_str
-                },
-                {
-                    'path': 'data/roster.json',
-                    'mode': '100644',
-                    'type': 'blob',
-                    'content': roster_str
-                },
-                {
-                    'path': 'data/deleted_students.json',
-                    'mode': '100644',
-                    'type': 'blob',
-                    'content': deleted_str
-                }
-            ]
-        }
-        r_tree = requests.post(tree_url, headers=headers, json=tree_payload, timeout=15)
-        if r_tree.status_code not in (200, 201):
-            return {'success': False, 'error': f'Lỗi tạo tree: {r_tree.status_code}'}
-        tree_sha = r_tree.json()['sha']
-
-        # 3. Tạo Commit DUY NHẤT với [skip render] để Render không bao giờ tự động khởi động lại
-        commit_url = f'https://api.github.com/repos/{GITHUB_REPO}/git/commits'
-        commit_payload = {
-            'message': '[skip render] Auto-sync persistent database (students, roster & deleted)',
-            'tree': tree_sha,
-            'parents': [base_commit_sha]
-        }
-        r_commit = requests.post(commit_url, headers=headers, json=commit_payload, timeout=15)
-        if r_commit.status_code not in (200, 201):
-            return {'success': False, 'error': f'Lỗi tạo commit: {r_commit.status_code}'}
-        new_commit_sha = r_commit.json()['sha']
-
-        # 4. Cập nhật nhánh main trỏ tới commit mới (force=True để đảm bảo lưu bền vững không bị từ chối)
-        patch_payload = {'sha': new_commit_sha, 'force': True}
-        r_patch = requests.patch(ref_url, headers=headers, json=patch_payload, timeout=15)
-        if r_patch.status_code not in (200, 201):
-            return {'success': False, 'error': f'Lỗi cập nhật nhánh main: {r_patch.status_code}'}
-
-        _last_synced_data_hash = current_hash
-        return {
-            'success': True,
-            'message': 'Đã tự động lưu vĩnh viễn dữ liệu học viên lên GitHub Cloud (không gây khởi động lại máy chủ)!',
-            'students_count': len(db.students),
-            'roster_count': len(db.roster),
-            'commit_sha': new_commit_sha[:7]
-        }
-    except Exception as e:
-        return {'success': False, 'error': f'Lỗi đồng bộ GitHub: {str(e)}'}
-
-def restore_database_from_github():
-    """
-    Khôi phục và hợp nhất dữ liệu mới nhất từ GitHub Cloud khi khởi động máy chủ
-    để đảm bảo các commit [skip render] không bao giờ bị mất khi Render khởi động lại.
-    """
-    global _cloud_dirty, _last_synced_data_hash
-    token = GITHUB_TOKEN
-    if not token:
-        return
-    headers = {
-        'Authorization': f'token {token}',
-        'Accept': 'application/vnd.github.v3+json'
-    }
-    import base64
-
-    def _fetch_json(repo_path):
-        url = f'https://api.github.com/repos/{GITHUB_REPO}/contents/{repo_path}?ref=main'
-        r = requests.get(url, headers=headers, timeout=12)
-        if r.status_code != 200:
-            return None
-        content_b64 = r.json().get('content', '')
-        if not content_b64:
-            return None
-        raw = base64.b64decode(content_b64).decode('utf-8')
-        return json.loads(raw)
-
-    try:
-        cloud_deleted = _fetch_json('data/deleted_students.json')
-        cloud_roster = _fetch_json('data/roster.json')
-        cloud_students = _fetch_json('data/students.json')
-
-        changed = False
+    with db._lock:
         if isinstance(cloud_deleted, list):
+            changed = False
             for dk in cloud_deleted:
                 if dk and dk not in db.deleted_keys:
                     db.deleted_keys.add(dk)
@@ -2523,10 +2679,152 @@ def restore_database_from_github():
                     merged_count += 1
             if merged_count > 0:
                 db._save()
-                print(f"☁️ [CloudRestore] Đã khôi phục & hợp nhất {merged_count} học viên từ GitHub Cloud.")
 
-        _cloud_dirty = False
+def sync_database_to_github():
+    """
+    Lưu vĩnh viễn dữ liệu học viên (students.json, roster.json & deleted_students.json) lên GitHub.
+    - Nếu remote main có commit mới hơn lần đồng bộ trước: tự động hợp nhất trước khi đẩy (tránh ghi đè Desktop <-> Render).
+    - Tạo duy nhất 1 commit nguyên tử với '[skip render]'.
+    """
+    global _last_synced_data_hash, _last_synced_commit_sha, _last_cloud_sync_status
+    token = GITHUB_TOKEN
+    if not token:
+        return {'success': False, 'error': 'Chưa cấu hình GitHub Token'}
+
+    current_hash = compute_data_hashes()
+    if _last_synced_data_hash and current_hash == _last_synced_data_hash:
+        return {'success': True, 'message': 'Dữ liệu không thay đổi, bỏ qua đồng bộ.', 'no_change': True}
+
+    headers = {
+        'Authorization': f'token {token}',
+        'Accept': 'application/vnd.github.v3+json'
+    }
+
+    try:
+        ref_url = f'https://api.github.com/repos/{GITHUB_REPO}/git/refs/heads/main'
+        r_ref = requests.get(ref_url, headers=headers, timeout=10)
+        if r_ref.status_code != 200:
+            return {'success': False, 'error': f'Lỗi lấy ref main: {r_ref.status_code}'}
+        base_commit_sha = r_ref.json()['object']['sha']
+
+        # Nếu có máy khác (Desktop hoặc Render) vừa cập nhật main -> hợp nhất trước khi đẩy
+        if _last_synced_commit_sha and base_commit_sha != _last_synced_commit_sha:
+            try:
+                _merge_remote_into_local(headers)
+                current_hash = compute_data_hashes()
+            except Exception as e_m:
+                print(f"⚠️ [CloudSync] Cảnh báo hợp nhất trước khi đẩy: {e_m}")
+
+        students_str = ''
+        roster_str = ''
+        deleted_str = '[]'
+        if os.path.exists(database.STUDENTS_FILE):
+            with open(database.STUDENTS_FILE, 'r', encoding='utf-8') as f:
+                students_str = f.read()
+        if os.path.exists(database.ROSTER_FILE):
+            with open(database.ROSTER_FILE, 'r', encoding='utf-8') as f:
+                roster_str = f.read()
+        if os.path.exists(database.DELETED_FILE):
+            with open(database.DELETED_FILE, 'r', encoding='utf-8') as f:
+                deleted_str = f.read()
+
+        if not students_str and not roster_str:
+            return {'success': False, 'error': 'Tệp dữ liệu rỗng'}
+
+        tree_url = f'https://api.github.com/repos/{GITHUB_REPO}/git/trees'
+        tree_payload = {
+            'base_tree': base_commit_sha,
+            'tree': [
+                {'path': 'data/students.json', 'mode': '100644', 'type': 'blob', 'content': students_str},
+                {'path': 'data/roster.json', 'mode': '100644', 'type': 'blob', 'content': roster_str},
+                {'path': 'data/deleted_students.json', 'mode': '100644', 'type': 'blob', 'content': deleted_str},
+            ]
+        }
+        r_tree = requests.post(tree_url, headers=headers, json=tree_payload, timeout=15)
+        if r_tree.status_code not in (200, 201):
+            return {'success': False, 'error': f'Lỗi tạo tree: {r_tree.status_code}'}
+        tree_sha = r_tree.json()['sha']
+
+        commit_url = f'https://api.github.com/repos/{GITHUB_REPO}/git/commits'
+        commit_payload = {
+            'message': '[skip render] Auto-sync persistent database (students, roster & deleted)',
+            'tree': tree_sha,
+            'parents': [base_commit_sha]
+        }
+        r_commit = requests.post(commit_url, headers=headers, json=commit_payload, timeout=15)
+        if r_commit.status_code not in (200, 201):
+            return {'success': False, 'error': f'Lỗi tạo commit: {r_commit.status_code}'}
+        new_commit_sha = r_commit.json()['sha']
+
+        # Thử fast-forward trước (force=False) để bảo vệ commit vừa đẩy từ nhánh khác
+        r_patch = requests.patch(ref_url, headers=headers, json={'sha': new_commit_sha, 'force': False}, timeout=15)
+        if r_patch.status_code == 422:
+            # Có thay đổi chen ngang đúng lúc đẩy -> đọc lại ref và hợp nhất lại 1 lần
+            r_ref2 = requests.get(ref_url, headers=headers, timeout=10)
+            if r_ref2.status_code == 200:
+                base_commit_sha = r_ref2.json()['object']['sha']
+                _merge_remote_into_local(headers)
+                with open(database.STUDENTS_FILE, 'r', encoding='utf-8') as f: students_str = f.read()
+                with open(database.ROSTER_FILE, 'r', encoding='utf-8') as f: roster_str = f.read()
+                with open(database.DELETED_FILE, 'r', encoding='utf-8') as f: deleted_str = f.read()
+                r_tree2 = requests.post(tree_url, headers=headers, json={
+                    'base_tree': base_commit_sha,
+                    'tree': [
+                        {'path': 'data/students.json', 'mode': '100644', 'type': 'blob', 'content': students_str},
+                        {'path': 'data/roster.json', 'mode': '100644', 'type': 'blob', 'content': roster_str},
+                        {'path': 'data/deleted_students.json', 'mode': '100644', 'type': 'blob', 'content': deleted_str},
+                    ]
+                }, timeout=15)
+                if r_tree2.status_code in (200, 201):
+                    r_commit2 = requests.post(commit_url, headers=headers, json={
+                        'message': '[skip render] Auto-sync merged database',
+                        'tree': r_tree2.json()['sha'],
+                        'parents': [base_commit_sha]
+                    }, timeout=15)
+                    if r_commit2.status_code in (200, 201):
+                        new_commit_sha = r_commit2.json()['sha']
+                        r_patch = requests.patch(ref_url, headers=headers, json={'sha': new_commit_sha, 'force': False}, timeout=15)
+
+        if r_patch.status_code not in (200, 201):
+            return {'success': False, 'error': f'Lỗi cập nhật nhánh main: {r_patch.status_code}'}
+
+        _last_synced_commit_sha = new_commit_sha
         _last_synced_data_hash = compute_data_hashes()
+        _last_cloud_sync_status = {'ok': True, 'time': datetime.now().strftime('%d/%m/%Y %H:%M:%S'), 'message': f'Commit {new_commit_sha[:7]}'}
+        return {
+            'success': True,
+            'message': 'Đã tự động lưu vĩnh viễn dữ liệu học viên lên GitHub Cloud (không gây khởi động lại máy chủ)!',
+            'students_count': len(db.students),
+            'roster_count': len(db.roster),
+            'commit_sha': new_commit_sha[:7]
+        }
+    except Exception as e:
+        _last_cloud_sync_status = {'ok': False, 'time': datetime.now().strftime('%d/%m/%Y %H:%M:%S'), 'message': str(e)}
+        return {'success': False, 'error': f'Lỗi đồng bộ GitHub: {str(e)}'}
+
+def restore_database_from_github():
+    """
+    Khôi phục và hợp nhất dữ liệu mới nhất từ GitHub Cloud khi khởi động máy chủ
+    để đảm bảo các commit [skip render] không bao giờ bị mất khi Render khởi động lại.
+    """
+    global _cloud_dirty, _last_synced_data_hash, _last_synced_commit_sha, _last_cloud_sync_status
+    token = GITHUB_TOKEN
+    if not token:
+        return
+    headers = {
+        'Authorization': f'token {token}',
+        'Accept': 'application/vnd.github.v3+json'
+    }
+    try:
+        with _cloud_sync_lock:
+            ref_url = f'https://api.github.com/repos/{GITHUB_REPO}/git/refs/heads/main'
+            r_ref = requests.get(ref_url, headers=headers, timeout=10)
+            if r_ref.status_code == 200:
+                _last_synced_commit_sha = r_ref.json()['object']['sha']
+            _merge_remote_into_local(headers)
+            _cloud_dirty = False
+            _last_synced_data_hash = compute_data_hashes()
+            _last_cloud_sync_status = {'ok': True, 'time': datetime.now().strftime('%d/%m/%Y %H:%M:%S'), 'message': 'Khôi phục thành công'}
     except Exception as e:
         print(f"⚠️ [CloudRestore] Cảnh báo khôi phục dữ liệu từ GitHub: {e}")
 
@@ -2545,10 +2843,13 @@ def start_auto_cloud_sync_worker():
                 if _cloud_dirty and (time.time() - _last_dirty_time >= 3):
                     with _cloud_sync_lock:
                         if _cloud_dirty and (time.time() - _last_dirty_time >= 3):
+                            snapshot_dirty_ts = _last_dirty_time
                             print("☁️ [AutoCloudSync] Tự động lưu dữ liệu lên GitHub Cloud...")
                             res = sync_database_to_github()
                             if res.get('success'):
-                                _cloud_dirty = False
+                                # Chỉ xóa cờ dirty nếu không có sửa đổi mới phát sinh trong lúc đang đẩy GitHub
+                                if _last_dirty_time <= snapshot_dirty_ts:
+                                    _cloud_dirty = False
                                 print("✅ [AutoCloudSync] Đã tự động lưu dữ liệu lên GitHub Cloud thành công!")
                             else:
                                 print(f"⚠️ [AutoCloudSync] Lưu đám mây chưa hoàn tất: {res.get('error')}")
@@ -2560,7 +2861,8 @@ def start_auto_cloud_sync_worker():
     t = threading.Thread(target=_worker, daemon=True)
     t.start()
 
-start_auto_cloud_sync_worker()
+if os.environ.get('DAT_TESTING') != '1':
+    start_auto_cloud_sync_worker()
 
 @app.route('/api/cloud/sync_github', methods=['POST', 'GET'])
 def cloud_sync_github():
@@ -2595,18 +2897,31 @@ def save_discord_token_api():
     # 3. Đồng bộ cập nhật lên Render Cloud Environment Variable (chạy ngầm)
     def _sync_render_env(tok):
         try:
-            render_api_key = 'rnd_msh5d4qIgzC3N74Jdm1BADLAu5DY'
-            service_id = 'srv-dbv862jl550s7390v3e0'
+            render_api_key = os.environ.get('RENDER_API_KEY', 'rnd_msh5d4qIgzC3N74Jdm1BADLAu5DY').strip()
+            service_id = os.environ.get('RENDER_SERVICE_ID', 'srv-dbv862jl550s7390v3e0').strip()
+            if not render_api_key or not service_id:
+                return
             url = f"https://api.render.com/v1/services/{service_id}/env-vars"
             headers = {
                 'Authorization': f'Bearer {render_api_key}',
                 'Accept': 'application/json',
                 'Content-Type': 'application/json'
             }
-            payload = [
-                {'key': 'DISCORD_TOKEN', 'value': tok},
-                {'key': 'PYTHON_VERSION', 'value': '3.11.9'}
-            ]
+            # Lấy danh sách biến môi trường hiện có trước để KHÔNG xóa mất GITHUB_TOKEN hay biến khác
+            existing_vars = []
+            try:
+                r_get = requests.get(url, headers=headers, timeout=10)
+                if r_get.status_code == 200 and isinstance(r_get.json(), list):
+                    for item in r_get.json():
+                        ev = item.get('envVar') if isinstance(item, dict) and 'envVar' in item else item
+                        if isinstance(ev, dict) and ev.get('key'):
+                            existing_vars.append({'key': ev['key'], 'value': ev.get('value', '')})
+            except Exception:
+                pass
+            merged = {v['key']: v['value'] for v in existing_vars}
+            merged['DISCORD_TOKEN'] = tok
+            merged.setdefault('PYTHON_VERSION', '3.11.9')
+            payload = [{'key': k, 'value': v} for k, v in merged.items()]
             requests.put(url, headers=headers, json=payload, timeout=10)
             print(f"☁️ [Render Env] Đã cập nhật biến môi trường DISCORD_TOKEN lên Render Cloud thành công!")
         except Exception as ex:
@@ -2808,7 +3123,7 @@ def start_keep_warm_worker():
     t.start()
 
 # Tự động kích hoạt chống ngủ đông khi chạy trên môi trường Web / Cloud
-if os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_URL') or os.environ.get('PORT'):
+if os.environ.get('DAT_TESTING') != '1' and (os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_URL') or os.environ.get('PORT')):
     start_keep_warm_worker()
 
 if __name__ == '__main__':

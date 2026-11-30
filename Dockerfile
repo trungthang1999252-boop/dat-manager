@@ -23,4 +23,4 @@ RUN mkdir -p data downloads uploads data/backups
 ENV PORT=5050
 EXPOSE 5050
 
-CMD ["gunicorn", "-w", "2", "-b", "0.0.0.0:5050", "app:app", "--timeout", "120"]
+CMD ["gunicorn", "-w", "1", "--threads", "20", "--worker-class", "gthread", "-b", "0.0.0.0:5050", "app:app", "--timeout", "120"]

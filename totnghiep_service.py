@@ -40,8 +40,9 @@ def extract_car_from_lythuyet_pdf(pdf_path):
     Trích xuất biển số xe được phân trong file PDF báo cáo lý thuyết (_lythuyet.pdf).
     Tìm dòng 'Phân Xe: <biển số xe>' (VD: 81A78293, 77A24156).
     """
-    if not pdf_path or not os.path.exists(pdf_path):
+    if not pdf_path or not os.path.exists(pdf_path) or fitz is None:
         return None
+    doc = None
     try:
         doc = fitz.open(pdf_path)
         for page in doc:
@@ -51,18 +52,61 @@ def extract_car_from_lythuyet_pdf(pdf_path):
                 m = re.search(r'Biển\s*số\s*xe:\s*([^\n\r]+)', text, re.IGNORECASE)
             if m:
                 raw_val = m.group(1).strip()
+                m_plate = re.search(r'\b(\d{2}[A-Za-z]{1,2}[-\s.]?\d{4,6})\b', raw_val)
+                if m_plate:
+                    return re.sub(r'[^A-Za-z0-9]', '', m_plate.group(1)).upper()
                 clean = re.sub(r'[^A-Za-z0-9]', '', raw_val).upper()
                 if clean:
                     return clean
     except Exception as e:
         print("Lỗi trích xuất xe từ PDF lý thuyết:", e)
+    finally:
+        if doc is not None:
+            try:
+                doc.close()
+            except Exception:
+                pass
     return None
+
+# Từ khóa nhãn dòng để tự động hiệu chỉnh tọa độ Y nếu mẫu PDF dịch chuyển
+_ROW_LABEL_HINTS = {
+    'phap_luat': ['pháp luật', 'phap luat'],
+    'ktlx': ['kỹ thuật lái', 'ky thuat lai'],
+    'cau_tao': ['cấu tạo', 'cau tao'],
+    'dao_duc': ['đạo đức', 'dao duc', 'pccc'],
+    'mo_phong': ['mô phỏng', 'mo phong'],
+    'note_cabin': ['note cabin', 'bài cabin'],
+    'gio_cabin': ['giờ cabin', 'gio cabin'],
+    'da_nop_sk': ['đã nộp sk', 'giấy khám', 'khám sức khỏe'],
+    'da_nop_hd': ['đã nộp hđ', 'hợp đồng'],
+    'gio_cao_toc': ['giờ cao tốc', 'gio cao toc'],
+    'km_cao_toc': ['km cao tốc', 'km cao toc'],
+    'van_toc_tb': ['vận tốc', 'van toc'],
+    'hinh_cabin': ['hình cabin', 'nhận diện cabin', 'hinh_cabin']
+}
+
+def _detect_row_y_positions(page):
+    """Dò tìm tọa độ Y thực tế của các dòng tiêu chí dựa trên chữ trên trang PDF."""
+    detected = {}
+    try:
+        blocks = page.get_text("blocks")
+        for b in blocks:
+            txt = (b[4] or '').lower()
+            y_mid = (b[1] + b[3]) / 2.0
+            if y_mid < 200:
+                continue
+            for key, hints in _ROW_LABEL_HINTS.items():
+                if key not in detected and any(h in txt for h in hints):
+                    detected[key] = y_mid
+    except Exception:
+        pass
+    return detected
 
 def evaluate_pdf_file(pdf_path, exempt_all_cabin=False):
     """
     Phân tích file PDF Báo cáo lý thuyết:
     Quét vị trí tọa độ các hình ảnh Tích Xanh (cột Hoàn thành) và Dấu X (cột Không H/t)
-    để đánh giá chính xác từng chỉ tiêu.
+    kết hợp dò nhãn dòng để đánh giá chính xác ngay cả khi mẫu PDF xê dịch nhẹ.
     """
     if not os.path.exists(pdf_path):
         return {
@@ -82,6 +126,7 @@ def evaluate_pdf_file(pdf_path, exempt_all_cabin=False):
             'details': {}
         }
 
+    doc = None
     try:
         doc = fitz.open(pdf_path)
         if len(doc) == 0:
@@ -93,29 +138,36 @@ def evaluate_pdf_file(pdf_path, exempt_all_cabin=False):
                 'details': {}
             }
 
-        page = doc[0]
-        img_list = page.get_images()
         checks = []
         crosses = []
-
-        for info in img_list:
-            xref = info[0]
-            rects = page.get_image_rects(xref)
-            for r in rects:
-                # Cột Hoàn thành (Tích xanh): x trong khoảng [250, 325]
-                if 250 <= r.x0 <= 325 and r.y0 > 250:
-                    checks.append(r.y0)
-                # Cột Không H/t (Dấu X đỏ): x trong khoảng [325, 400]
-                elif 325 <= r.x0 <= 400 and r.y0 > 250:
-                    crosses.append(r.y0)
+        detected_ys = {}
+        # Quét trang đầu, nếu không thấy ảnh thì kiểm tra trang kế tiếp
+        for page_idx in range(min(2, len(doc))):
+            page = doc[page_idx]
+            img_list = page.get_images()
+            p_checks = []
+            p_crosses = []
+            for info in img_list:
+                xref = info[0]
+                rects = page.get_image_rects(xref)
+                for r in rects:
+                    if 240 <= r.x0 <= 325 and r.y0 > 240:
+                        p_checks.append(r.y0)
+                    elif 325 < r.x0 <= 410 and r.y0 > 240:
+                        p_crosses.append(r.y0)
+            if p_checks or p_crosses:
+                checks = p_checks
+                crosses = p_crosses
+                detected_ys = _detect_row_y_positions(page)
+                break
 
         details = {}
         failing_items = []
         passed_items = []
 
-        for key, name, y_pos, is_exempt_default in ROW_DEFINITIONS:
-            # Nếu exempt_all_cabin = True thì miễn trừ cả Note Cabin và Giờ Cabin
+        for key, name, default_y, is_exempt_default in ROW_DEFINITIONS:
             is_exempt = is_exempt_default or (exempt_all_cabin and 'cabin' in key)
+            y_pos = detected_ys.get(key, default_y)
 
             is_pass = any(abs(c - y_pos) < 15 for c in checks)
             is_fail = any(abs(x - y_pos) < 15 for x in crosses)
@@ -129,7 +181,6 @@ def evaluate_pdf_file(pdf_path, exempt_all_cabin=False):
                     failing_items.append(name)
             else:
                 status = 'NONE'
-                # Nếu không có tích xanh ở môn bắt buộc thì tính là chưa đạt
                 if not is_exempt:
                     failing_items.append(name)
 
@@ -139,7 +190,6 @@ def evaluate_pdf_file(pdf_path, exempt_all_cabin=False):
                 'exempt': is_exempt
             }
 
-        # Đánh giá tổng: Nếu tất cả các cột đều tích xanh (trừ cột hình cabin) thì ĐẠT
         is_dat = (len(failing_items) == 0)
 
         return {
@@ -158,6 +208,12 @@ def evaluate_pdf_file(pdf_path, exempt_all_cabin=False):
             'passed_items': [],
             'details': {}
         }
+    finally:
+        if doc is not None:
+            try:
+                doc.close()
+            except Exception:
+                pass
 
 def evaluate_student(student_record, downloads_dir, exempt_all_cabin=False):
     """
@@ -213,7 +269,8 @@ def evaluate_student(student_record, downloads_dir, exempt_all_cabin=False):
     # Mục DAT 2: Số Giờ thực hành
     missing_time_parts = []
     if not gio_ok:
-        missing_time_parts.append(f"thiếu {student_record.get('thoigian_thieu', 0.0):.1f}h")
+        thieu_h = float(student_record.get('thoigian_thieu', 0.0) or 0.0)
+        missing_time_parts.append(f"thiếu {thieu_h:.1f}h")
     if not dem_ok:
         missing_time_parts.append(f"thiếu đêm ({curr_dem:.1f}/{target_dem:.1f}h)")
     if target_td > 0.0 and not tudong_ok:
@@ -280,10 +337,22 @@ def evaluate_student(student_record, downloads_dir, exempt_all_cabin=False):
             student_record['xe_phan'] = car
         res = evaluate_pdf_file(pdf_path, exempt_all_cabin=exempt_all_cabin)
         pdf_details = res.get('details', {})
-        for k, v in pdf_details.items():
-            v['group'] = 'LY_THUYET'
-            v['rule'] = 'Miễn trừ (Bỏ qua)' if v.get('exempt') else 'Bắt buộc đạt'
-            combined_details[k] = v
+        if pdf_details:
+            for k, v in pdf_details.items():
+                v['group'] = 'LY_THUYET'
+                v['rule'] = 'Miễn trừ (Bỏ qua)' if v.get('exempt') else 'Bắt buộc đạt'
+                combined_details[k] = v
+        else:
+            for key, name, y_pos, is_exempt_default in ROW_DEFINITIONS:
+                is_exempt = is_exempt_default or (exempt_all_cabin and 'cabin' in key)
+                combined_details[key] = {
+                    'name': name,
+                    'group': 'LY_THUYET',
+                    'status': 'NONE',
+                    'exempt': is_exempt,
+                    'rule': 'Miễn trừ (Bỏ qua)' if is_exempt else 'Bắt buộc đạt',
+                    'detail': res.get('ketqua_totnghiep', 'Lỗi đọc PDF')
+                }
         lt_fails = res.get('failing_items', [])
         for f_item in lt_fails:
             combined_failing.append(f_item)

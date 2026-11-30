@@ -3,6 +3,7 @@ import re
 import csv
 import io
 import time
+import threading
 import urllib.request
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -11,6 +12,7 @@ from collections import defaultdict
 INDEX_SHEET_ID = '1FRC_xHYy36NntmKyRhXlXL0csqybXqE64FQUA7NcTVI'
 TEACHER_SHEET_ID = '1ow-dU4w7UmoCpzP6w0lDBhk5kAorIK8x72jdNcO19_Y'
 
+_cache_lock = threading.Lock()
 _courses_cache = {'time': 0, 'data': [], 'all': [], 'active': []}
 _teachers_cache = {'time': 0, 'data': []}
 
@@ -105,15 +107,22 @@ def fetch_csv(url, timeout=10):
 def get_teachers_list(force=False):
     global _teachers_cache
     now = time.time()
-    if not force and _teachers_cache['data'] and (now - _teachers_cache['time'] < 1800):
-        return _teachers_cache['data']
+    with _cache_lock:
+        if not force and _teachers_cache['data'] and (now - _teachers_cache['time'] < 1800):
+            return list(_teachers_cache['data'])
 
     url = f'https://docs.google.com/spreadsheets/d/{TEACHER_SHEET_ID}/gviz/tq?tqx=out:csv'
+    rows = []
     try:
         rows = fetch_csv(url, timeout=10)
     except Exception:
-        url_alt = f'https://docs.google.com/spreadsheets/d/{TEACHER_SHEET_ID}/export?format=csv'
-        rows = fetch_csv(url_alt, timeout=12)
+        try:
+            url_alt = f'https://docs.google.com/spreadsheets/d/{TEACHER_SHEET_ID}/export?format=csv'
+            rows = fetch_csv(url_alt, timeout=12)
+        except Exception as e:
+            print(f"⚠️ Lỗi tải danh sách giáo viên: {e}")
+            with _cache_lock:
+                return list(_teachers_cache['data'])
 
     teachers = []
     seen = set()
@@ -136,7 +145,9 @@ def get_teachers_list(force=False):
                 'code': code
             })
 
-    _teachers_cache = {'time': now, 'data': teachers}
+    if teachers:
+        with _cache_lock:
+            _teachers_cache = {'time': now, 'data': teachers}
     return teachers
 
 def get_courses_catalog(force=False, filter_active=True):
@@ -151,15 +162,22 @@ def get_courses_catalog(force=False, filter_active=True):
     global _courses_cache
     now = time.time()
     cache_key = 'active' if filter_active else 'all'
-    if not force and _courses_cache.get(cache_key) and (now - _courses_cache['time'] < 1800):
-        return _courses_cache[cache_key]
+    with _cache_lock:
+        if not force and _courses_cache.get(cache_key) and (now - _courses_cache['time'] < 1800):
+            return list(_courses_cache[cache_key])
 
     url = f'https://docs.google.com/spreadsheets/d/{INDEX_SHEET_ID}/export?format=csv'
+    rows = []
     try:
         rows = fetch_csv(url, timeout=10)
     except Exception:
-        url_alt = f'https://docs.google.com/spreadsheets/d/{INDEX_SHEET_ID}/gviz/tq?tqx=out:csv'
-        rows = fetch_csv(url_alt, timeout=12)
+        try:
+            url_alt = f'https://docs.google.com/spreadsheets/d/{INDEX_SHEET_ID}/gviz/tq?tqx=out:csv'
+            rows = fetch_csv(url_alt, timeout=12)
+        except Exception as e:
+            print(f"⚠️ Lỗi tải danh mục khóa học: {e}")
+            with _cache_lock:
+                return list(_courses_cache.get(cache_key) or [])
 
     all_courses = []
     active_courses = []
@@ -181,10 +199,12 @@ def get_courses_catalog(force=False, filter_active=True):
                     if is_course_allowed(c_norm)[0]:
                         active_courses.append(item)
 
-    _courses_cache['time'] = now
-    _courses_cache['all'] = all_courses
-    _courses_cache['active'] = active_courses
-    _courses_cache['data'] = active_courses if filter_active else all_courses
+    if all_courses:
+        with _cache_lock:
+            _courses_cache['time'] = now
+            _courses_cache['all'] = all_courses
+            _courses_cache['active'] = active_courses
+            _courses_cache['data'] = active_courses if filter_active else all_courses
 
     return active_courses if filter_active else all_courses
 
@@ -192,11 +212,17 @@ def detect_hang_from_course(course_str):
     if not course_str:
         return 'B'
     c_up = course_str.upper()
-    if 'CE' in c_up:
+    if 'CM-CE' in c_up or 'CM - CE' in c_up or 'CE' in c_up:
         return 'Cm-CE'
+    if 'C-E' in c_up or 'C - E' in c_up or 'C LÊN E' in c_up:
+        return 'C-E'
+    if 'C-D' in c_up or 'C - D' in c_up or 'C LÊN D' in c_up:
+        return 'C-D'
+    if 'B-CM' in c_up or 'B LÊN' in c_up or 'LÊN CM' in c_up or re.search(r'\bCM\b', c_up):
+        return 'B-CM'
     if 'C1' in c_up:
         return 'C1'
-    if 'C' in c_up and 'B' not in c_up:
+    if 'C' in c_up and 'B' not in c_up and re.search(r'(\d+|HẠNG|\b)C\b', c_up):
         return 'C'
     if 'B.01' in c_up or 'B1' in c_up or 'B01' in c_up or 'TĐ' in c_up or 'TD' in c_up:
         return 'B.01'
@@ -252,7 +278,7 @@ def parse_course_students(course_info, query_teacher_name, teacher_obj=None):
     if not rows or len(rows) < 2:
         return []
 
-    # Find header row in first 10 rows
+    # Find header row in first 10 rows (chọn dòng có nhiều cột khớp nhất)
     h_idx_name = 1
     h_idx_gv = None
     h_idx_cccd = None
@@ -260,50 +286,69 @@ def parse_course_students(course_info, query_teacher_name, teacher_obj=None):
     h_idx_dob = None
     h_idx_xe = None
     h_idx_addr = None
+    header_row_idx = -1
+    best_score = 0
 
     for r_idx, row in enumerate(rows[:10]):
         row_clean = [strip_accents(c) for c in row]
+        cand = {'name': None, 'gv': None, 'cccd': None, 'mahv': None, 'dob': None, 'xe': None, 'addr': None}
         for c_idx, val in enumerate(row_clean):
-            if any(k in val for k in ['ho va ten', 'ho ten', 'ten hoc vien']) and h_idx_name == 1:
-                h_idx_name = c_idx
-            elif any(k in val for k in ['ten gv', 'giao vien', 'gv']) and h_idx_gv is None:
-                h_idx_gv = c_idx
-            elif any(k in val for k in ['cccd', 'cmnd', 'can cuoc']) and h_idx_cccd is None:
-                h_idx_cccd = c_idx
-            elif any(k in val for k in ['mahv', 'mshv', 'ma hoc vien', 'ma so']) and h_idx_mahv is None:
-                h_idx_mahv = c_idx
-            elif any(k in val for k in ['birthday', 'ngay sinh', 'ngaysinh', 'nam sinh']) and h_idx_dob is None:
-                h_idx_dob = c_idx
-            elif any(k in val for k in ['phan xe', 'xe', 'bien so']) and h_idx_xe is None:
-                h_idx_xe = c_idx
-            elif any(k in val for k in ['noi cu tru', 'dia chi', 'cu tru']) and h_idx_addr is None:
-                h_idx_addr = c_idx
+            if not val:
+                continue
+            if any(k in val for k in ['mahv', 'mshv', 'ma hoc vien', 'ma so']) and cand['mahv'] is None:
+                cand['mahv'] = c_idx
+            elif any(k in val for k in ['ho va ten', 'ho ten', 'ten hoc vien']) and cand['name'] is None:
+                cand['name'] = c_idx
+            elif any(k in val for k in ['ten gv', 'giao vien', 'gv']) and cand['gv'] is None:
+                cand['gv'] = c_idx
+            elif any(k in val for k in ['cccd', 'cmnd', 'can cuoc']) and cand['cccd'] is None:
+                cand['cccd'] = c_idx
+            elif any(k in val for k in ['birthday', 'ngay sinh', 'ngaysinh', 'nam sinh']) and cand['dob'] is None:
+                cand['dob'] = c_idx
+            elif any(k in val for k in ['phan xe', 'xe', 'bien so']) and cand['xe'] is None:
+                cand['xe'] = c_idx
+            elif any(k in val for k in ['noi cu tru', 'dia chi', 'cu tru']) and cand['addr'] is None:
+                cand['addr'] = c_idx
 
-        if h_idx_gv is not None:
-            break
+        score = sum(1 for v in cand.values() if v is not None)
+        if cand['gv'] is not None and score > best_score:
+            best_score = score
+            header_row_idx = r_idx
+            if cand['name'] is not None: h_idx_name = cand['name']
+            h_idx_gv = cand['gv']
+            h_idx_cccd = cand['cccd']
+            h_idx_mahv = cand['mahv']
+            h_idx_dob = cand['dob']
+            h_idx_xe = cand['xe']
+            h_idx_addr = cand['addr']
 
     hang = detect_hang_from_course(cname)
     q_clean = strip_accents(query_teacher_name)
     matched_students = []
 
-    for row in rows:
+    for r_idx, row in enumerate(rows):
+        if r_idx <= header_row_idx:
+            continue
         if not row or len(row) < 2:
             continue
 
         row_vals = [normalize_name(c) for c in row]
 
-        # Kiểm tra xem trên CÙNG HÀNG này có ô nào chứa tên giáo viên được nhập hay không
+        # Kiểm tra cột GV trước (nếu có); chỉ quét toàn hàng nếu không tìm thấy cột GV
         matched = False
         matched_gv_val = ''
-
-        for c_i, val in enumerate(row_vals):
-            if c_i == h_idx_name:
-                continue  # Tuyệt đối không kiểm tra cột họ tên học viên
-
-            if match_teacher(query_teacher_name, teacher_obj, val):
+        if h_idx_gv is not None and h_idx_gv < len(row_vals):
+            if match_teacher(query_teacher_name, teacher_obj, row_vals[h_idx_gv]):
                 matched = True
-                matched_gv_val = val
-                break
+                matched_gv_val = row_vals[h_idx_gv]
+        else:
+            for c_i, val in enumerate(row_vals):
+                if c_i in (h_idx_name, h_idx_addr):
+                    continue
+                if match_teacher(query_teacher_name, teacher_obj, val):
+                    matched = True
+                    matched_gv_val = val
+                    break
 
         if not matched:
             continue
@@ -325,14 +370,14 @@ def parse_course_students(course_info, query_teacher_name, teacher_obj=None):
             if not has_other_teacher_cell:
                 continue
 
-        # Extract CCCD trên cùng hàng
+        # Extract CCCD trên cùng hàng (tránh bắt nhầm số điện thoại 9-10 chữ số)
         cccd = ''
         if h_idx_cccd is not None and h_idx_cccd < len(row_vals):
             cccd = re.sub(r'\D', '', row_vals[h_idx_cccd])
         if not cccd or len(cccd) not in (9, 12):
             for v in row_vals:
                 digits = re.sub(r'\D', '', v)
-                if len(digits) in (9, 12):
+                if re.fullmatch(r'0\d{11}|[0-3]\d{8}', digits):
                     cccd = digits
                     break
 
@@ -500,106 +545,107 @@ def import_students_to_database(students, db):
     imported_count = 0
     courses_affected = set()
 
-    for s in valid_students:
-        hoten = s.get('hoten', '').strip()
-        cccd = s.get('cccd', '').strip()
-        mahv = s.get('mahv', '').strip()
-        khoa = s.get('khoa', '').strip()
-        hang = s.get('hang', '').strip()
-        ngaysinh = s.get('ngaysinh', '').strip()
-        ghichu = s.get('ghichu', '').strip()
+    with db._lock:
+        for s in valid_students:
+            hoten = s.get('hoten', '').strip()
+            cccd = s.get('cccd', '').strip()
+            mahv = s.get('mahv', '').strip()
+            khoa = s.get('khoa', '').strip()
+            hang = s.get('hang', '').strip()
+            ngaysinh = s.get('ngaysinh', '').strip()
+            ghichu = s.get('ghichu', '').strip()
 
-        if not hoten and not cccd and not mahv:
-            continue
+            if not hoten and not cccd and not mahv:
+                continue
 
-        db.unmark_student_deleted(mahv=mahv, cccd=cccd, hoten=hoten)
-        s['_force_unmark_deleted'] = True
+            db.unmark_student_deleted(mahv=mahv, cccd=cccd, hoten=hoten, auto_save=False)
 
-        # 1. Thêm vào Roster
-        db.add_to_roster({
-            'hoten': hoten,
-            'cccd': cccd,
-            'mahv': mahv,
-            'ngaysinh': ngaysinh,
-            'khoa': khoa,
-            'hang': hang,
-            'ghichu': ghichu,
-            'sdt': s.get('sdt', '')
-        }, auto_save=False)
-
-        # 2. Thêm hoặc cập nhật trong self.students (CSDL hiển thị chính trên App)
-        target_key = mahv or cccd or hoten
-        existing = None
-        if target_key in db.students:
-            existing = db.students[target_key]
-        else:
-            for k, cur_s in db.students.items():
-                if (cccd and cur_s.get('cccd') == cccd) or (mahv and cur_s.get('mahv') == mahv):
-                    existing = cur_s
-                    break
-                elif hoten and strip_accents(cur_s.get('hoten')) == strip_accents(hoten):
-                    existing = cur_s
-                    break
-
-        if existing:
-            # Cập nhật thông tin nếu thiếu
-            if not existing.get('khoa') and khoa: existing['khoa'] = khoa
-            if not existing.get('hang') and hang: existing['hang'] = hang
-            if not existing.get('ngaysinh') and ngaysinh: existing['ngaysinh'] = ngaysinh
-            if not existing.get('mahv') and mahv: existing['mahv'] = mahv
-            if not existing.get('cccd') and cccd: existing['cccd'] = cccd
-            existing['is_my_query'] = True
-            db.students[target_key] = db.calculate_progress(existing)
-        else:
-            new_st = {
+            # 1. Thêm vào Roster
+            db.add_to_roster({
                 'hoten': hoten,
                 'cccd': cccd,
                 'mahv': mahv,
                 'ngaysinh': ngaysinh,
                 'khoa': khoa,
                 'hang': hang,
-                'sdt': '',
-                'quangduong': 0.0,
-                'thoigian': 0.0,
-                'thoigian_dem': 0.0,
-                'thoigian_tudong': 0.0,
-                'songay_str': '0/5 ngày',
-                'songay_dat': False,
-                'quangduong_dat': False,
-                'thoigian_dat': False,
-                'thoigian_dem_dat': False,
-                'thoigian_tudong_dat': False,
-                'cabin_uploaded': False,
-                'cabin_status': '',
-                'cabin_image_url': '',
-                'so_phien_hople': 0,
-                'so_phien_loi': 0,
-                'phien_status': 'Chưa tra phiên',
-                'phien_loi_detail': [],
-                'phien_recoverable_cars': [],
-                'phien_permanent_reasons': [],
-                'has_lythuyet': False,
-                'lythuyet_pdf_url': None,
-                'pdf_url': None,
-                'ketqua': 'Chưa tra DAT',
-                'is_my_query': True,
-                'created_at': now_str,
-                'updated_at': now_str,
-                'note': ghichu
-            }
-            db.students[target_key] = db.calculate_progress(new_st)
+                'ghichu': ghichu,
+                'sdt': s.get('sdt', '')
+            }, auto_save=False)
 
-        imported_count += 1
-        if khoa:
-            courses_affected.add(khoa)
+            # 2. Thêm hoặc cập nhật trong self.students (CSDL hiển thị chính trên App)
+            target_key = mahv or cccd or hoten
+            existing_key = None
+            if target_key in db.students:
+                existing_key = target_key
+            else:
+                for k, cur_s in db.students.items():
+                    cur_c = (cur_s.get('cccd') or '').strip()
+                    cur_m = (cur_s.get('mahv') or '').strip()
+                    if (cccd and cur_c == cccd) or (mahv and cur_m == mahv):
+                        existing_key = k
+                        break
+                    elif hoten and strip_accents(cur_s.get('hoten')) == strip_accents(hoten):
+                        if (cccd and cur_c and cccd != cur_c) or (mahv and cur_m and mahv != cur_m):
+                            continue
+                        existing_key = k
+                        break
 
-    # Lưu lại CSDL & Roster
-    db._save_roster()
-    db._save()
-    db.recalculate_all()
-    
-    import database
-    database.notify_data_changed()
+            if existing_key:
+                existing = db.students.pop(existing_key) if existing_key != target_key else db.students[existing_key]
+                if not existing.get('khoa') and khoa: existing['khoa'] = khoa
+                if not existing.get('hang') and hang: existing['hang'] = hang
+                if not existing.get('ngaysinh') and ngaysinh: existing['ngaysinh'] = ngaysinh
+                if not existing.get('mahv') and mahv: existing['mahv'] = mahv
+                if not existing.get('cccd') and cccd: existing['cccd'] = cccd
+                existing['is_my_query'] = True
+                db.students[target_key] = db.calculate_progress(existing)
+            else:
+                new_st = {
+                    'hoten': hoten,
+                    'cccd': cccd,
+                    'mahv': mahv,
+                    'ngaysinh': ngaysinh,
+                    'khoa': khoa,
+                    'hang': hang,
+                    'sdt': '',
+                    'quangduong': 0.0,
+                    'thoigian': 0.0,
+                    'thoigian_dem': 0.0,
+                    'thoigian_tudong': 0.0,
+                    'songay_str': '0/5 ngày',
+                    'songay_dat': False,
+                    'quangduong_dat': False,
+                    'thoigian_dat': False,
+                    'thoigian_dem_dat': False,
+                    'thoigian_tudong_dat': False,
+                    'cabin_uploaded': False,
+                    'cabin_status': '',
+                    'cabin_image_url': '',
+                    'so_phien_hople': 0,
+                    'so_phien_loi': 0,
+                    'phien_status': 'Chưa tra phiên',
+                    'phien_loi_detail': [],
+                    'phien_recoverable_cars': [],
+                    'phien_permanent_reasons': [],
+                    'has_lythuyet': False,
+                    'lythuyet_pdf_url': None,
+                    'pdf_url': None,
+                    'ketqua': 'Chưa tra DAT',
+                    'is_my_query': True,
+                    'created_at': now_str,
+                    'updated_at': now_str,
+                    'note': ghichu
+                }
+                db.students[target_key] = db.calculate_progress(new_st)
+
+            imported_count += 1
+            if khoa:
+                courses_affected.add(khoa)
+
+        # Lưu lại CSDL, deleted_keys & Roster một lần duy nhất
+        db._save_deleted_keys()
+        db._save_roster()
+        db._save()
 
     return {
         'imported_count': imported_count,

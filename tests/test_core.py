@@ -1,0 +1,461 @@
+import os
+import sys
+import json
+import tempfile
+import threading
+import unittest
+from unittest.mock import patch, MagicMock
+
+os.environ["DAT_TESTING"] = "1"
+
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
+import database
+import phien_service
+import totnghiep_service
+import image_extractor
+import export_excel
+import discord_service
+import openpyxl
+
+
+class TestDatabaseHardening(unittest.TestCase):
+    def setUp(self):
+        self.tmp_dir = tempfile.mkdtemp(prefix="dat_test_")
+        self.orig_paths = (
+            database.DATA_DIR,
+            database.BACKUP_DIR,
+            database.STUDENTS_FILE,
+            database.ROSTER_FILE,
+            database.DELETED_FILE,
+        )
+        database.DATA_DIR = self.tmp_dir
+        database.BACKUP_DIR = os.path.join(self.tmp_dir, "backups")
+        database.STUDENTS_FILE = os.path.join(self.tmp_dir, "students.json")
+        database.ROSTER_FILE = os.path.join(self.tmp_dir, "roster.json")
+        database.DELETED_FILE = os.path.join(self.tmp_dir, "deleted_students.json")
+        os.makedirs(database.BACKUP_DIR, exist_ok=True)
+
+    def tearDown(self):
+        (
+            database.DATA_DIR,
+            database.BACKUP_DIR,
+            database.STUDENTS_FILE,
+            database.ROSTER_FILE,
+            database.DELETED_FILE,
+        ) = self.orig_paths
+        import shutil
+        shutil.rmtree(self.tmp_dir, ignore_errors=True)
+
+    def test_corrupt_students_json_recovers_from_backup(self):
+        backup_path = os.path.join(database.BACKUP_DIR, "students_20261128.json")
+        with open(backup_path, "w", encoding="utf-8") as f:
+            json.dump({"HV001": {"mahv": "HV001", "hoten": "NGUYEN VAN A", "hang": "B"}}, f)
+        with open(database.STUDENTS_FILE, "w", encoding="utf-8") as f:
+            f.write("{corrupt json...")
+
+        db = database.StudentDatabase()
+        self.assertIn("HV001", db.students)
+        self.assertEqual(db.students["HV001"]["hoten"], "NGUYEN VAN A")
+
+    def test_delete_student_does_not_wipe_homonymous_student(self):
+        db = database.StudentDatabase()
+        db.upsert_student({"mahv": "52001-1", "cccd": "052000000001", "hoten": "NGUYỄN VĂN AN", "hang": "B"})
+        db.upsert_student({"mahv": "52001-2", "cccd": "052000000002", "hoten": "NGUYỄN VĂN AN", "hang": "B"})
+
+        ok = db.delete_student("52001-1")
+        self.assertTrue(ok)
+        self.assertIsNone(db.find_student("52001-1"))
+        self.assertIsNotNone(db.find_student("52001-2"))
+        # Second student can still be updated (not falsely blacklisted by bare name)
+        updated = db.upsert_student({"mahv": "52001-2", "cccd": "052000000002", "hoten": "NGUYỄN VĂN AN", "quangduong": 100.0})
+        self.assertIsNotNone(updated)
+
+    def test_calculate_progress_hang_change_updates_limits_and_upgrades(self):
+        db = database.StudentDatabase()
+        st = {
+            "mahv": "HV_B01",
+            "hoten": "TRAN B",
+            "hang": "B.01",
+            "quangduong": 710.0,
+            "thoigian": 12.0,
+            "thoigian_dem": 2.5,
+            "thoigian_tudong": 0.0,
+            "thoigian_dem_toithieu": 3.0,  # stale limit from old hang B
+            "thoigian_tudong_toithieu": 2.0,
+            "songay_str": "5/5 ngày",
+        }
+        res = db.calculate_progress(st)
+        self.assertEqual(res["thoigian_tudong_toithieu"], 0.0)
+        self.assertTrue(res["thoigian_tudong_dat"])
+        self.assertEqual(res["ketqua"], "Đạt")
+
+        # Upgrade course B-CM has days=0
+        st_up = {
+            "mahv": "HV_UP",
+            "hoten": "TRAN C",
+            "hang": "B-CM",
+            "quangduong": 210.0,
+            "thoigian": 5.0,
+            "thoigian_dem": 1.0,
+            "songay_str": "1/2 ngày",
+        }
+        res_up = db.calculate_progress(st_up)
+        self.assertTrue(res_up["songay_dat"])
+        self.assertEqual(res_up["ketqua"], "Đạt")
+
+    def test_whitespace_name_and_chronological_sort(self):
+        db = database.StudentDatabase()
+        db.students["A"] = db.calculate_progress({"mahv": "A", "hoten": "   ", "updated_at": "31/01/2026 10:00:00"})
+        db.students["B"] = db.calculate_progress({"mahv": "B", "hoten": "NGUYEN AN", "updated_at": "02/11/2026 10:00:00"})
+        by_name = db.get_all(sort_by="name")
+        self.assertEqual(len(by_name), 2)
+        by_upd = db.get_all(sort_by="updated")
+        self.assertEqual(by_upd[0]["mahv"], "B")
+
+    def test_concurrent_upsert_and_read_no_runtime_error(self):
+        db = database.StudentDatabase()
+        errors = []
+
+        def writer(idx):
+            try:
+                for j in range(15):
+                    db.upsert_student({"mahv": f"M{idx}_{j}", "hoten": f"HV {idx} {j}", "hang": "B"}, auto_save=False)
+            except Exception as e:
+                errors.append(e)
+
+        def reader():
+            try:
+                for _ in range(20):
+                    db.get_all()
+                    db.get_statistics()
+            except Exception as e:
+                errors.append(e)
+
+        threads = [threading.Thread(target=writer, args=(i,)) for i in range(4)] + [threading.Thread(target=reader) for _ in range(3)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(errors, [])
+
+    def test_import_excel_does_not_overwrite_hoten_with_mahv(self):
+        db = database.StudentDatabase()
+        xlsx = os.path.join(self.tmp_dir, "roster.xlsx")
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.append(["STT", "Họ và tên", "Mã học viên", "Số CCCD", "Khóa"])
+        ws.append([1, "LÊ MINH THẢO", "52001-20260101-000001", "052095002256", "CD_238B"])
+        wb.save(xlsx)
+        wb.close()
+
+        res = db.import_roster_from_excel(xlsx)
+        self.assertTrue(res["success"])
+        self.assertEqual(res["count"], 1)
+        st = db.get_roster_by_id("052095002256")
+        self.assertEqual(st["hoten"], "LÊ MINH THẢO")
+        self.assertEqual(st["mahv"], "52001-20260101-000001")
+
+
+class TestParsersAndExports(unittest.TestCase):
+    @staticmethod
+    def _insert_vn_text(page, pos, text):
+        font_path = r"C:\Windows\Fonts\arial.ttf"
+        if os.path.exists(font_path):
+            page.insert_text(pos, text, fontname="arialuni", fontfile=font_path, fontsize=10)
+        else:
+            page.insert_text(pos, text, fontsize=10)
+
+    def test_phien_service_plate_not_confused_with_error_code(self):
+        import fitz
+        doc = fitz.open()
+        page = doc.new_page()
+        self._insert_vn_text(page, (50, 50), "Mã học viên: 52001-20260101-000001\nTên học viên: NGUYEN VAN A\nTên khóa học: CD_238B\nSố phiên hợp lệ: 5\nSố phiên lỗi: 0")
+        page2 = doc.new_page()
+        # Vẽ bảng thống kê để kiểm tra find_tables() không nhận nhầm biển số 77A15036 thành mã lỗi 503
+        self._insert_vn_text(page2, (50, 40), "THỐNG KÊ CÁC PHIÊN BỊ LỖI")
+        # Draw 2x3 table grid
+        x_cols = [50, 150, 280, 420]
+        y_rows = [60, 85, 110]
+        for y in y_rows:
+            page2.draw_line((x_cols[0], y), (x_cols[-1], y))
+        for x in x_cols:
+            page2.draw_line((x, y_rows[0]), (x, y_rows[-1]))
+        self._insert_vn_text(page2, (55, 77), "Mã lỗi")
+        self._insert_vn_text(page2, (155, 77), "Biển số")
+        self._insert_vn_text(page2, (285, 77), "Trạng thái")
+        self._insert_vn_text(page2, (55, 102), "0")
+        self._insert_vn_text(page2, (155, 102), "77A15036")
+        self._insert_vn_text(page2, (285, 102), "Nhận diện 98.0%")
+        pdf_bytes = doc.tobytes()
+        doc.close()
+
+        res = phien_service.analyze_phien_pdf(pdf_bytes)
+        self.assertTrue(res["success"])
+        self.assertEqual(res["khoa"], "CD_238B")
+        # Biển số 77A15036 không được nhận nhầm thành mã lỗi 503
+        for e in res["error_sessions"]:
+            self.assertNotEqual(e["ma_loi"], "503")
+
+    def test_phien_service_detects_real_503_and_permanent_error(self):
+        import fitz
+        doc = fitz.open()
+        p1 = doc.new_page()
+        self._insert_vn_text(p1, (50, 50), "Mã học viên: 52001-1\nPhiên #1\nBiển số\n77A15036\nThời gian\n08:00 - 08:30\nQuãng đường\n10.0 km\nTỉ lệ nhận diện\n95.0%\nMã phản hồi TC: 503\nChưa lên TC")
+        self._insert_vn_text(p1, (50, 300), "Phiên #2\nBiển số: 81A10322\nThời gian: 09:00 - 09:03\nQuãng đường: 1.0 km\nMã phản hồi TC: B-0015\nY/C CHẠY BÙ\nKhông lên TC")
+        pdf_bytes = doc.tobytes()
+        doc.close()
+
+        res = phien_service.analyze_phien_pdf(pdf_bytes)
+        self.assertTrue(res["success"])
+        self.assertEqual(len(res["error_sessions"]), 2)
+        self.assertIn("77A15036", res["recoverable_cars"])
+        self.assertTrue(res["has_permanent_error"])
+
+    def test_totnghiep_none_thoigian_thieu_and_pdf_close(self):
+        st = {
+            "hoten": "TEST",
+            "quangduong": 100.0,
+            "target_km": 810.0,
+            "quangduong_dat": False,
+            "thoigian": 5.0,
+            "target_gio": 20.0,
+            "thoigian_dat": False,
+            "thoigian_thieu": None,
+            "thoigian_dem_dat": False,
+            "thoigian_tudong_dat": False,
+            "songay_dat": False,
+        }
+        out = totnghiep_service.evaluate_student(st, tempfile.gettempdir())
+        self.assertEqual(out["dieukien_totnghiep"], "Không")
+
+        import fitz
+        tmp_pdf = os.path.join(tempfile.gettempdir(), "test_lt_close.pdf")
+        doc = fitz.open()
+        doc.new_page().insert_text((50, 50), "Phân Xe: 77A-241.56\nKhóa: CD_15C1")
+        doc.save(tmp_pdf)
+        doc.close()
+        car = totnghiep_service.extract_car_from_lythuyet_pdf(tmp_pdf)
+        self.assertEqual(car, "77A24156")
+        os.remove(tmp_pdf)  # Verifies file handle was closed on Windows
+
+    def test_image_extractor_preserves_vietnamese_names(self):
+        self.assertEqual(image_extractor.clean_student_name("NGUYỄN VĂN SƠN"), "NGUYỄN VĂN SƠN")
+        self.assertEqual(image_extractor.clean_student_name("TRẦN THÁI TRUNG THẮNG"), "TRẦN THÁI TRUNG THẮNG")
+        self.assertEqual(image_extractor.clean_student_name("NGUYỄN ĐĂNG KHOA"), "NGUYỄN ĐĂNG KHOA")
+        self.assertEqual(image_extractor.clean_student_name("CỘNG HÒA XÃ HỘI"), "")
+        self.assertEqual(image_extractor.format_student_name("NGUYỄN VĂN THẮNG"), "NGUYỄN VĂN THẮNG")
+        self.assertEqual(image_extractor.format_student_name("PHAMDANGKHOI"), "PHẠM ĐĂNG KHÔI")
+
+    def test_export_excel_formula_injection_and_none_fields(self):
+        tmp_xlsx = os.path.join(tempfile.gettempdir(), "test_export_safe.xlsx")
+        students = [{
+            "mahv": "52001-1",
+            "hoten": "=CMD()",
+            "khoa": "KHOA_DAI_HON_BA_MUOI_KY_TU_SO_1",
+            "quangduong": None,
+            "thoigian": "",
+            "overall_pct": None,
+            "totnghiep_failing": None,
+            "note": "- thiếu học phí",
+        }, {
+            "mahv": "52001-2",
+            "hoten": "NGUYEN B",
+            "khoa": "KHOA_DAI_HON_BA_MUOI_KY_TU_SO_2",
+            "quangduong": 500,
+            "thoigian": 10,
+            "overall_pct": 50.0,
+        }]
+        out = export_excel.export_students_to_excel(students, output_path=tmp_xlsx)
+        wb = openpyxl.load_workbook(out)
+        ws = wb["Tất_Cả_Học_Viên"]
+        self.assertEqual(ws["C6"].value, "'=CMD()")
+        self.assertEqual(ws["T6"].value, "'- thiếu học phí")
+        wb.close()
+        os.remove(tmp_xlsx)
+
+
+class TestDiscordAndFlask(unittest.TestCase):
+    def test_discord_parsers_and_timeouts(self):
+        svc = discord_service.DiscordDATService(token="fake_token")
+        embed = {
+            "fields": [
+                {"name": "Họ tên", "value": "**NGUYỄN VĂN A**"},
+                {"name": "Khoá học", "value": "`CD_238B`"},
+                {"name": "Kết quả", "value": "Chưa Đạt"},
+            ]
+        }
+        parsed = svc.parse_embed_data(embed)
+        self.assertEqual(parsed["hoten"], "NGUYỄN VĂN A")
+        self.assertEqual(parsed["khoa"], "CD_238B")
+        self.assertEqual(parsed["ketqua"], "Chưa Đạt")
+
+        # Verify timeout returns success: False instead of false-positive True
+        ok_resp = MagicMock(status_code=204, text="")
+        empty_poll = MagicMock(status_code=200)
+        empty_poll.json.return_value = []
+        with patch.object(svc, "send_interaction", return_value=ok_resp), \
+             patch.object(svc.session, "get", return_value=empty_poll):
+            r_sync = svc.sync_course("CD_238B", timeout_sec=0.1)
+            self.assertFalse(r_sync["success"])
+            r_dk = svc.send_daykhoa("CD_238B", "77A24156", timeout_sec=0.1)
+            self.assertFalse(r_dk["success"])
+            r_db = svc.send_dongbo("52001-1", "77A24156", timeout_sec=0.1)
+            self.assertFalse(r_db["success"])
+            r_cab = svc.upload_cabin("52001-1", b"fakeimg", timeout_sec=0.1)
+            self.assertFalse(r_cab["success"])
+
+    def test_flask_daykhoa_no_unbound_local_error(self):
+        import app as dat_app
+        client = dat_app.app.test_client()
+        resp = client.get("/api/ping")
+        self.assertEqual(resp.status_code, 200)
+
+        resp_dk = client.post("/api/query", json={"query": "KHONG_TON_TAI_99999", "type": "daykhoa"})
+        self.assertEqual(resp_dk.status_code, 200)
+        payload = resp_dk.get_json()
+        self.assertFalse(payload["success"])
+
+    def test_job_manager_and_health_and_pin_auth(self):
+        import time as _time
+        import base64
+        import app as dat_app
+        import job_manager
+
+        jm = job_manager.JobManager()
+        def sample_task(progress):
+            progress(done=1, total=2, current="HV1", message="Step 1")
+            return {"success": True, "message": "Done all"}
+        jid = jm.start_job("test", sample_task, total=2)
+        for _ in range(30):
+            j = jm.get_job(jid)
+            if j and j["status"] == "completed":
+                break
+            _time.sleep(0.05)
+        self.assertEqual(jm.get_job(jid)["status"], "completed")
+
+        client = dat_app.app.test_client()
+        with patch.object(dat_app.ds, "is_connected", return_value=True):
+            h = client.get("/api/health")
+            self.assertEqual(h.status_code, 200)
+            hd = h.get_json()
+            self.assertEqual(hd["status"], "ok")
+            self.assertIn("over_1mb_blob_mode", hd)
+            self.assertIn("cloud_sync", hd)
+
+            # Test async /api/sync_course returns job_id immediately
+            with patch.object(dat_app.ds, "sync_course", return_value={"success": True, "message": "OK"}):
+                rs = client.post("/api/sync_course", json={"courses": ["CD_238B"], "async": True})
+                self.assertEqual(rs.status_code, 200)
+                rsd = rs.get_json()
+                self.assertTrue(rsd["async"])
+                self.assertTrue(rsd["job_id"])
+                for _ in range(30):
+                    jr = client.get(f"/api/jobs/{rsd['job_id']}").get_json()
+                    if jr["job"]["status"] == "completed":
+                        break
+                    _time.sleep(0.05)
+                self.assertEqual(jr["job"]["status"], "completed")
+
+        # Test optional APP_ACCESS_PIN protection
+        with patch.dict(os.environ, {"APP_ACCESS_PIN": "9876"}):
+            st0 = client.get("/api/auth/status").get_json()
+            self.assertTrue(st0["pin_enabled"])
+            self.assertFalse(st0["authenticated"])
+            denied = client.get("/api/students")
+            self.assertEqual(denied.status_code, 401)
+            bad = client.post("/api/auth/login", json={"pin": "0000"})
+            self.assertEqual(bad.status_code, 401)
+            ok = client.post("/api/auth/login", json={"pin": "9876"})
+            self.assertEqual(ok.status_code, 200)
+            allowed = client.get("/api/ping")
+            self.assertEqual(allowed.status_code, 200)
+            client.post("/api/auth/logout")
+
+        # Test >1MB GitHub Contents API empty content -> Git Blobs API fallback
+        b64_payload = base64.b64encode(json.dumps({"HV1": {"hoten": "A"}}).encode("utf-8")).decode("ascii")
+        resp_contents = MagicMock(status_code=200)
+        resp_contents.json.return_value = {"content": "", "sha": "abc123"}
+        resp_blob = MagicMock(status_code=200)
+        resp_blob.json.return_value = {"content": b64_payload}
+        with patch.object(dat_app.requests, "get", side_effect=[resp_contents, resp_blob]):
+            fetched = dat_app._fetch_github_json("data/students.json", {})
+            self.assertEqual(fetched, {"HV1": {"hoten": "A"}})
+
+    def test_teacher_sync_and_sync_service_and_13row_pdf(self):
+        import io
+        import fitz
+        from PIL import Image
+        import teacher_sync_service
+        import sync_service
+
+        # 1. Course filtering & hang detection
+        self.assertTrue(teacher_sync_service.is_course_allowed("CD_238B")[0])
+        self.assertFalse(teacher_sync_service.is_course_allowed("CD_236B")[0])
+        self.assertTrue(teacher_sync_service.is_course_allowed("CD_110B.01")[0])
+        self.assertFalse(teacher_sync_service.is_course_allowed("CD_108B.01")[0])
+        self.assertTrue(teacher_sync_service.is_course_allowed("CD_14C1")[0])
+        self.assertFalse(teacher_sync_service.is_course_allowed("CD_13C1")[0])
+        self.assertFalse(teacher_sync_service.is_course_allowed("CD_130C")[0])
+        self.assertFalse(teacher_sync_service.is_course_allowed("CD_05CE")[0])
+
+        self.assertEqual(teacher_sync_service.detect_hang_from_course("B LÊN CM"), "B-CM")
+        self.assertEqual(teacher_sync_service.detect_hang_from_course("C LÊN D"), "C-D")
+        self.assertEqual(teacher_sync_service.detect_hang_from_course("C LÊN E"), "C-E")
+        self.assertEqual(teacher_sync_service.detect_hang_from_course("CD_110B.01"), "B.01")
+        self.assertEqual(teacher_sync_service.detect_hang_from_course("CD_15C1"), "C1")
+
+        # 2. parse_course_students banner above header + phone not grabbed as CCCD
+        fake_rows = [
+            ["DANH SÁCH GV PHỤ TRÁCH", "", "", "", ""],
+            ["STT", "Họ và tên", "GV", "SĐT", "Ngày sinh", "Mã HV"],
+            ["1", "LÊ VĂN TEST", "Trần Thái Trung Thắng", "912345678", "01/01/2000", "52001-20260101-000099"],
+        ]
+        with patch.object(teacher_sync_service, "fetch_csv", return_value=fake_rows):
+            parsed_st = teacher_sync_service.parse_course_students({"course": "CD_238B", "sheet_id": "s1"}, "Trần Thái Trung Thắng")
+            self.assertEqual(len(parsed_st), 1)
+            self.assertEqual(parsed_st[0]["hoten"], "LÊ VĂN TEST")
+            self.assertEqual(parsed_st[0]["cccd"], "")  # 9-digit phone 912345678 not falsely grabbed as CCCD
+            self.assertEqual(parsed_st[0]["mahv"], "52001-20260101-000099")
+
+        # 3. sync_service recovers stuck 'syncing' task on load + clean_plate
+        self.assertEqual(sync_service.clean_plate("77A-241.56 (TĐ)"), "77A24156")
+        tmp_q = os.path.join(tempfile.gettempdir(), "test_sync_q.json")
+        orig_q = sync_service.QUEUE_FILE
+        sync_service.QUEUE_FILE = tmp_q
+        try:
+            with open(tmp_q, "w", encoding="utf-8") as f:
+                json.dump({"T1": {"task_id": "T1", "mahv": "52001-1", "biensoxe": "77A24156", "status": "syncing"}}, f)
+            mgr = sync_service.AutoSyncManager()
+            self.assertEqual(mgr.queue["T1"]["status"], "pending")
+        finally:
+            sync_service.QUEUE_FILE = orig_q
+            if os.path.exists(tmp_q):
+                os.remove(tmp_q)
+
+        # 4. totnghiep_service 13-row synthetic PDF (12 green checks + 1 exempt red X on hinh_cabin)
+        buf = io.BytesIO()
+        Image.new("RGB", (12, 12), (0, 200, 0)).save(buf, format="PNG")
+        img_bytes = buf.getvalue()
+        tmp_pdf = os.path.join(tempfile.gettempdir(), "test_13rows.pdf")
+        doc = fitz.open()
+        page = doc.new_page(width=595, height=842)
+        for idx, (key, name, y_pos, is_ex) in enumerate(totnghiep_service.ROW_DEFINITIONS):
+            x0 = 350 if key == "hinh_cabin" else 280
+            page.insert_image(fitz.Rect(x0, y_pos, x0 + 14, y_pos + 14), stream=img_bytes)
+        doc.save(tmp_pdf)
+        doc.close()
+        try:
+            ev = totnghiep_service.evaluate_pdf_file(tmp_pdf)
+            self.assertTrue(ev["is_dat"])
+            self.assertEqual(ev["ketqua_totnghiep"], "Đạt")
+            self.assertEqual(ev["details"]["hinh_cabin"]["status"], "FAIL")
+            self.assertTrue(ev["details"]["hinh_cabin"]["exempt"])
+        finally:
+            os.remove(tmp_pdf)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
