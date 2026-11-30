@@ -430,11 +430,14 @@ class DiscordDATService:
         if resp.status_code == 429:
             try:
                 r_429 = resp.json()
-                retry_wait = min(float(r_429.get('retry_after', 2.0)) + 0.5, 30.0)
-                time.sleep(retry_wait)
-                with self._interaction_lock:
-                    self._last_interaction_time = time.time()
-                    resp = self.session.post(interaction_url, json=payload, timeout=timeout)
+                retry_after = float(r_429.get('retry_after', 2.0))
+                is_global = bool(r_429.get('global')) or ('exceeding global' in resp.text.lower()) or ('blocked from accessing' in resp.text.lower())
+                # Không ngủ chờ 30s nếu bị chặn global IP trên Render hoặc retry_after > 4s -> trả lỗi nhanh để không treo app
+                if not is_global and retry_after <= 4.0:
+                    time.sleep(retry_after + 0.4)
+                    with self._interaction_lock:
+                        self._last_interaction_time = time.time()
+                        resp = self.session.post(interaction_url, json=payload, timeout=timeout)
             except Exception:
                 pass
         return resp
