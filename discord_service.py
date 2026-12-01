@@ -12,6 +12,9 @@ import urllib.parse
 import requests
 import threading
 import random
+import netrc
+import traceback
+from datetime import datetime, timezone
 
 def strip_vietnamese_accents(s):
     if not s: return ''
@@ -253,6 +256,7 @@ class DiscordDATService:
             max_retries=Retry(total=0)
         )
         self.session = requests.Session()
+        self.session.trust_env = False
         self.session.mount('https://', adapter)
         self.session.mount('http://', adapter)
         self.session.headers.update(self.headers)
@@ -291,6 +295,7 @@ class DiscordDATService:
             from urllib3.util.retry import Retry
             from requests.adapters import HTTPAdapter
             sess = requests.Session()
+            sess.trust_env = False
             adapter = HTTPAdapter(
                 pool_connections=8,
                 pool_maxsize=8,

@@ -332,6 +332,8 @@ class TestDiscordAndFlask(unittest.TestCase):
             res = svc.query_student("HV_STALE", command="dat", timeout_sec=5, force=True)
             self.assertLess(_time.time() - t0, 0.5)
             self.assertTrue(res["success"])
+        self.assertFalse(svc.session.trust_env)
+        self.assertFalse(svc._get_thread_session().trust_env)
 
     def test_flask_daykhoa_no_unbound_local_error(self):
         import app as dat_app
