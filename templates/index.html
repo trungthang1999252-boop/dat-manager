@@ -6730,6 +6730,8 @@ async function openDayKhoaModal(targetCourse = null) {
 
 
 
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 35000);
             try {
 
                 const res = await fetch('/api/query', {
@@ -6737,6 +6739,8 @@ async function openDayKhoaModal(targetCourse = null) {
                     method: 'POST',
 
                     headers: { 'Content-Type': 'application/json' },
+
+                    signal: ctrl.signal,
 
                     body: JSON.stringify({ query: identifier, type: 'dat', force: true })
 
@@ -6806,10 +6810,12 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 console.error("Lỗi quickRefreshDat:", err);
 
-                showToast('Lỗi kết nối khi cập nhật /dat ngầm.', false);
+                showToast(err && err.name === 'AbortError' ? 'Bot Discord phản hồi quá lâu (>35s). Vui lòng thử lại!' : 'Lỗi kết nối khi cập nhật /dat ngầm.', false);
 
                 if (btn) { btn.innerHTML = origHtml; btn.disabled = false; }
 
+            } finally {
+                clearTimeout(timer);
             }
 
         }
@@ -6844,6 +6850,8 @@ async function openDayKhoaModal(targetCourse = null) {
 
 
 
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 35000);
             try {
 
                 const res = await fetch('/api/query', {
@@ -6851,6 +6859,8 @@ async function openDayKhoaModal(targetCourse = null) {
                     method: 'POST',
 
                     headers: { 'Content-Type': 'application/json' },
+
+                    signal: ctrl.signal,
 
                     body: JSON.stringify({ query: identifier, type: 'phien', force: true })
 

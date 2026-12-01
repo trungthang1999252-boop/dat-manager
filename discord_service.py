@@ -892,10 +892,12 @@ class DiscordDATService:
         q_no_acc = strip_vietnamese_accents(q_lower)
         try:
             scan_limit = 15 if not force else 1
+            print(f"[DAT Trace] B1 GET messages limit={scan_limit} q={q_clean}", flush=True)
             r_l = self.session.get(
                 f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit={scan_limit}",
-                timeout=3.0
+                timeout=(3.0, 3.5)
             )
+            print(f"[DAT Trace] B1 status={r_l.status_code}", flush=True)
             if r_l.status_code == 200:
                 raw_recent = r_l.json()
                 if raw_recent and isinstance(raw_recent, list):
@@ -948,7 +950,9 @@ class DiscordDATService:
         payload = self.build_interaction_payload(command, options)
 
         try:
-            resp = self.send_interaction(payload, timeout=8)
+            print(f"[DAT Trace] B2 send_interaction /{command} q={q_clean}", flush=True)
+            resp = self.send_interaction(payload, timeout=(4.0, 7.0))
+            print(f"[DAT Trace] B2 resp={resp.status_code}", flush=True)
 
             # Nếu Bot vừa cập nhật schema lệnh (10005), đồng bộ lại index và tự động gửi lại 1 lần
             if resp.status_code not in (200, 204) and '10005' in resp.text:

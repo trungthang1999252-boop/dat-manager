@@ -819,7 +819,9 @@ def query_student():
 
     # 1. KHI BẤM /DAT: Chỉ tra cứu điều kiện DAT (km, giờ, đêm, tự động, số ngày) - KHÔNG tra cứu lý thuyết
     if cmd_type == 'dat':
+        print(f"[API /query] start /dat target={target_query} force={force}", flush=True)
         res_dat = ds.query_student(target_query, command='dat', timeout_sec=20, force=force)
+        print(f"[API /query] done /dat ok={res_dat.get('success')} err={res_dat.get('error')}", flush=True)
         if not res_dat.get('success'):
             return jsonify({'success': False, 'error': res_dat.get('error', 'Lỗi tra cứu DAT.')})
 
