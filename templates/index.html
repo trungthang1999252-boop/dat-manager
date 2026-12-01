@@ -3730,10 +3730,15 @@
             // 1. Kết nối Server-Sent Events (SSE)
             connectSSE();
 
-            // 2. Chỉ tạo 1 timer Poll duy nhất (tránh rò rỉ nhân đôi khi chuyển tab)
+            // 2. Chỉ tạo 1 timer Poll duy nhất (giãn nhịp 10s khi SSE đang mở, 3.5s khi SSE mất kết nối)
             if (!_livePollTimer) {
+                let _lastPollAt = 0;
                 _livePollTimer = setInterval(async () => {
                     if (document.hidden) return;
+                    const sseOpen = _sseSource && _sseSource.readyState === EventSource.OPEN;
+                    const minGapMs = sseOpen ? 10000 : 3500;
+                    if (Date.now() - _lastPollAt < minGapMs) return;
+                    _lastPollAt = Date.now();
                     try {
                         const res = await fetch(`/api/live_updates?version=${_lastServerVersion}`);
                         if (res.ok) {
@@ -3745,7 +3750,7 @@
                             }
                         }
                     } catch (_) {}
-                }, 2500);
+                }, 3500);
             }
 
             // 3. Chỉ gắn listener một lần duy nhất
@@ -5834,6 +5839,8 @@ let _loadStudentsAbortCtrl = null;
 
 
 
+            const queryCtrl = new AbortController();
+            const queryTimer = setTimeout(() => queryCtrl.abort(), 40000);
             try {
 
                 const res = await fetch('/api/query', {
@@ -5841,6 +5848,8 @@ let _loadStudentsAbortCtrl = null;
                     method: 'POST',
 
                     headers: { 'Content-Type': 'application/json' },
+
+                    signal: queryCtrl.signal,
 
                     body: JSON.stringify({ query: q, type: type, force: true })
 
@@ -5892,9 +5901,15 @@ let _loadStudentsAbortCtrl = null;
 
             } catch (err) {
 
-                showToast('Lỗi đường truyền hoặc máy chủ phản hồi chậm. Vui lòng bấm thử lại!', false);
+                if (err && err.name === 'AbortError') {
+                    showToast('Bot Discord phản hồi quá lâu (>40s). Vui lòng bấm thử lại!', false);
+                } else {
+                    showToast('Lỗi đường truyền hoặc máy chủ phản hồi chậm. Vui lòng bấm thử lại!', false);
+                }
 
             } finally {
+
+                clearTimeout(queryTimer);
 
                 loader.classList.add('hidden');
 

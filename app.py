@@ -85,24 +85,24 @@ else:
 auto_sync_enabled = False
 
 def start_self_ping_worker():
-    """Tự động đánh thức máy chủ ngầm để không bao giờ bị rơi vào chế độ ngủ đông (Keep-Alive)."""
+    """Tự động đánh thức máy chủ Render định kỳ (chỉ chạy trên Cloud, gộp làm 1 worker duy nhất)."""
     def _pinger():
-        time.sleep(20)
-        app_url = os.environ.get('RENDER_EXTERNAL_URL', 'https://dat-manager-pro.onrender.com')
+        time.sleep(25)
+        app_url = os.environ.get('RENDER_EXTERNAL_URL', 'https://dat-manager-pro.onrender.com').rstrip('/')
         ping_url = f"{app_url}/api/ping"
         while True:
             try:
-                req = urllib.request.Request(ping_url, headers={'User-Agent': 'KeepAlive/1.0'})
+                req = urllib.request.Request(ping_url, headers={'User-Agent': 'DAT-KeepWarm/2.0'})
                 with urllib.request.urlopen(req, timeout=10) as resp:
                     pass
             except Exception:
                 pass
-            time.sleep(12 * 60)  # Đánh thức định kỳ mỗi 12 phút
+            time.sleep(540)  # Mỗi 9 phút ping 1 lần (Render ngủ đông sau 15 phút)
 
-    t = threading.Thread(target=_pinger, daemon=True)
+    t = threading.Thread(target=_pinger, daemon=True, name="DAT-KeepWarm")
     t.start()
 
-if os.environ.get('DAT_TESTING') != '1':
+if os.environ.get('DAT_TESTING') != '1' and (os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_URL')):
     start_self_ping_worker()
 
 @app.route('/api/ping', methods=['GET', 'HEAD'])
@@ -655,7 +655,7 @@ def sse_events():
         q = queue.Queue(maxsize=100)
         with _sse_subscribers_lock:
             _sse_subscribers.append(q)
-        t_end = time.time() + 15
+        t_end = time.time() + 10
         try:
             yield ": keepalive\n\n"
             while time.time() < t_end:
@@ -793,7 +793,7 @@ def query_student():
                 'match_type': match_type
             }
             target_query = best_id
-    elif len(query_text) >= 3:
+    elif len(query_text) >= 3 and not any(c.isdigit() for c in query_text):
         # Nếu không tìm thấy học viên, kiểm tra xem có phải tên giáo viên không
         try:
             q_norm = _normalize_vietnamese(query_text)
@@ -819,7 +819,7 @@ def query_student():
 
     # 1. KHI BẤM /DAT: Chỉ tra cứu điều kiện DAT (km, giờ, đêm, tự động, số ngày) - KHÔNG tra cứu lý thuyết
     if cmd_type == 'dat':
-        res_dat = ds.query_student(target_query, command='dat', timeout_sec=16, force=force)
+        res_dat = ds.query_student(target_query, command='dat', timeout_sec=20, force=force)
         if not res_dat.get('success'):
             return jsonify({'success': False, 'error': res_dat.get('error', 'Lỗi tra cứu DAT.')})
 
@@ -856,7 +856,7 @@ def query_student():
 
     # 1b. KHI BẤM COMBO: Tra cứu liên hoàn DAT ➔ Tự động lấy Mã HV ➔ Tra cứu Lý thuyết (/lythuyet) ➔ Tự động tải PDF & Chấm điểm
     if cmd_type == 'combo':
-        res_dat = ds.query_student(target_query, command='dat', timeout_sec=16, force=force)
+        res_dat = ds.query_student(target_query, command='dat', timeout_sec=20, force=force)
         if not res_dat.get('success'):
             return jsonify({'success': False, 'error': res_dat.get('error', 'Lỗi tra cứu DAT.')})
 
@@ -3102,31 +3102,6 @@ def discord_teacher_tool_api():
     res = ds.execute_bot_command(cmd, opts, timeout_sec=16)
     return jsonify(res)
 
-
-def start_keep_warm_worker():
-    """
-    Giữ máy chủ Render luôn thức (100% Online, không bị ngủ đông sau 15 phút).
-    Ping định kỳ mỗi 9 phút để phản hồi tức thì cho điện thoại / máy tính mọi lúc.
-    """
-    def _worker():
-        time.sleep(30)
-        render_url = os.environ.get('RENDER_EXTERNAL_URL', 'https://dat-manager-pro.onrender.com')
-        ping_url = f"{render_url.rstrip('/')}/api/ping"
-        while True:
-            try:
-                req = urllib.request.Request(ping_url, headers={'User-Agent': 'DAT-KeepWarm/2.0'})
-                with urllib.request.urlopen(req, timeout=10) as resp:
-                    pass
-            except Exception:
-                pass
-            time.sleep(540) # Mỗi 9 phút ping 1 lần (Render ngủ đông sau 15 phút)
-
-    t = threading.Thread(target=_worker, daemon=True, name="DAT-KeepWarm")
-    t.start()
-
-# Tự động kích hoạt chống ngủ đông khi chạy trên môi trường Web / Cloud
-if os.environ.get('DAT_TESTING') != '1' and (os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_URL') or os.environ.get('PORT')):
-    start_keep_warm_worker()
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5050))

@@ -250,7 +250,14 @@ class DiscordDATService:
         adapter = HTTPAdapter(
             pool_connections=25,
             pool_maxsize=50,
-            max_retries=Retry(total=2, backoff_factor=0.2, status_forcelist=[500, 502, 503, 504], raise_on_status=False, respect_retry_after_header=False)
+            max_retries=Retry(
+                total=2,
+                backoff_factor=0.2,
+                status_forcelist=[500, 502, 503, 504],
+                allowed_methods=frozenset(['GET', 'HEAD', 'OPTIONS']),
+                raise_on_status=False,
+                respect_retry_after_header=False
+            )
         )
         self.session = requests.Session()
         self.session.mount('https://', adapter)
@@ -346,18 +353,23 @@ class DiscordDATService:
         return False
 
     def get_command_info(self, cmd_name):
-        """Lấy ID và Version của lệnh (ưu tiên bộ đệm động, tự động nạp đồng bộ lần đầu nếu rỗng)."""
-        if not self._command_registry:
-            self.refresh_command_index()
-        elif time.time() - self._last_cmd_refresh > 1800:
-            threading.Thread(target=self.refresh_command_index, daemon=True).start()
+        """Lấy ID và Version của lệnh (ưu tiên bộ đệm động, dùng fallback tức thì và làm mới ngầm)."""
+        if not self._command_registry or (time.time() - self._last_cmd_refresh > 1800):
+            if not getattr(self, '_refreshing_commands', False):
+                self._refreshing_commands = True
+                def _bg_refresh():
+                    try:
+                        self.refresh_command_index()
+                    finally:
+                        self._refreshing_commands = False
+                threading.Thread(target=_bg_refresh, daemon=True).start()
 
         with self._registry_lock:
             info = self._command_registry.get(cmd_name)
             if info:
                 return info['id'], info['version']
 
-        # Fallback constants
+        # Fallback constants (trả về tức thì 0ms, không block luồng tra cứu)
         defaults = {
             'dat': (CMD_DAT_ID, CMD_DAT_VER),
             'phien': (CMD_PHIEN_ID, CMD_PHIEN_VER),
@@ -373,13 +385,13 @@ class DiscordDATService:
     def build_interaction_payload(self, cmd_name, options, extra_data=None):
         """
         Xây dựng payload chuẩn xác 100% theo giao thức Discord Client interactions:
-        - Tự động sinh snowflake nonce từ timestamp hiện tại
+        - Tự động sinh snowflake nonce duy nhất từ timestamp hiện tại + random jitter
         - Bao gồm application_id, guild_id, channel_id, session_id
         - Bao gồm analytics_location và section_name
         - QUAN TRỌNG NHẤT: Bắt buộc nhúng 'guild_id' vào bên trong object 'data' (nếu thiếu, Discord trả về lỗi 400 - mã 10005 Tích Hợp Không Xác Định)
         """
         cmd_id, cmd_ver = self.get_command_info(cmd_name)
-        nonce = str(int(time.time() * 1000 - 1420070400000) << 22)
+        nonce = str((int(time.time() * 1000 - 1420070400000) << 22) | random.randint(0, 4194303))
         data = {
             'version': str(cmd_ver),
             'id': str(cmd_id),
@@ -404,24 +416,27 @@ class DiscordDATService:
         }
         return payload
 
-    def send_interaction(self, payload, timeout=6):
+    def send_interaction(self, payload, timeout=8):
         """
-        Gửi lệnh interaction tới Discord API kèm cơ chế điều tiết nhịp chống Bot Detection:
-        - Giãn cách ngẫu nhiên mô phỏng thao tác tay người thật: 1.8s - 2.8s giữa các thao tác
+        Gửi lệnh interaction tới Discord API kèm cơ chế điều tiết nhịp không giữ lock khi chờ I/O:
+        - Đặt slot thời gian dưới lock rồi nhả lock trước khi sleep/POST để tránh nghẽn đa luồng
         - Tự động xử lý retry an toàn khi gặp HTTP 429 Rate Limit
         """
         interaction_url = 'https://discord.com/api/v9/interactions'
         with self._interaction_lock:
             now_ts = time.time()
-            gap = now_ts - self._last_interaction_time
-            min_gap = 1.8 + random.uniform(0.3, 0.9)
-            if gap < min_gap:
-                time.sleep(min_gap - gap)
-            self._last_interaction_time = time.time()
-            resp = self.session.post(interaction_url, json=payload, timeout=timeout)
+            min_gap = 0.9 + random.uniform(0.15, 0.45)
+            target_ts = max(now_ts, self._last_interaction_time + min_gap)
+            self._last_interaction_time = target_ts
+        wait_sec = target_ts - time.time()
+        if wait_sec > 0:
+            time.sleep(wait_sec)
+
+        resp = self.session.post(interaction_url, json=payload, timeout=timeout)
 
         if resp.status_code == 401:
             self._cached_conn_status = False
+            self._cached_user_info = None
             self._last_conn_check = time.time()
         elif resp.status_code in (200, 204):
             self._cached_conn_status = True
@@ -432,12 +447,11 @@ class DiscordDATService:
                 r_429 = resp.json()
                 retry_after = float(r_429.get('retry_after', 2.0))
                 is_global = bool(r_429.get('global')) or ('exceeding global' in resp.text.lower()) or ('blocked from accessing' in resp.text.lower())
-                # Không ngủ chờ 30s nếu bị chặn global IP trên Render hoặc retry_after > 4s -> trả lỗi nhanh để không treo app
-                if not is_global and retry_after <= 4.0:
-                    time.sleep(retry_after + 0.4)
+                if not is_global and retry_after <= 4.5:
+                    time.sleep(retry_after + 0.3)
                     with self._interaction_lock:
-                        self._last_interaction_time = time.time()
-                        resp = self.session.post(interaction_url, json=payload, timeout=timeout)
+                        self._last_interaction_time = max(time.time(), self._last_interaction_time)
+                    resp = self.session.post(interaction_url, json=payload, timeout=timeout)
             except Exception:
                 pass
         return resp
@@ -865,27 +879,26 @@ class DiscordDATService:
 
     def _do_query_student(self, query_text, command='dat', timeout_sec=22, force=False):
         """
-        Gửi lệnh tra cứu (/dat, /phien, /lythuyet) với tốc độ tối ưu cao:
-        1. Quét nhanh kênh Discord (Fast Cache): Nếu bot vừa mới trả lời học viên này gần đây và không yêu cầu force,
-           lấy ngay kết quả trong 0.1s không cần gọi lại bot!
-        2. Tự động gửi Slash Command Interaction nếu chưa có trong kênh hoặc khi force=True.
-        3. Nhận diện thông minh phản hồi: Hỗ trợ cả trường hợp trùng tên nhiều khóa và tự động
-           bắt tiếp thông tin khi chọn khóa trên Discord.
+        Gửi lệnh tra cứu (/dat, /phien, /lythuyet) với độ tin cậy và tốc độ cao:
+        1. Quét nhanh kênh Discord (Fast Cache) khi force=False và tin nhắn mới <= 60s.
+        2. Gửi Slash Command Interaction (tự động refresh + retry 1 lần nếu gặp 10005).
+        3. Poll bằng `after={anchor_id}&limit=25` để không bao giờ bị tin nhắn khác đẩy trôi mất phản hồi.
         """
-        cmd_id, cmd_ver = self.get_command_info(command)
-
         q_clean = str(query_text).strip()
         q_lower = q_clean.lower()
 
-        # BƯỚC 1: FAST SCAN (Chỉ dùng khi force=False VÀ tin nhắn bot vừa mới trả lời trong 60 giây gần nhất)
+        # BƯỚC 1: FAST SCAN & lấy neo tin nhắn mới nhất (anchor_id)
         latest_id = self.latest_msg_id
         q_no_acc = strip_vietnamese_accents(q_lower)
         try:
             scan_limit = 15 if not force else 1
-            r_l = self.session.get(f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit={scan_limit}", timeout=3.5)
+            r_l = self.session.get(
+                f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit={scan_limit}",
+                timeout=3.0
+            )
             if r_l.status_code == 200:
                 raw_recent = r_l.json()
-                if raw_recent and isinstance(raw_recent, list) and len(raw_recent) > 0:
+                if raw_recent and isinstance(raw_recent, list):
                     latest_id = raw_recent[0].get('id')
                     self.latest_msg_id = latest_id
 
@@ -893,7 +906,6 @@ class DiscordDATService:
                         from datetime import datetime, timezone
                         now_utc = datetime.now(timezone.utc)
                         for m in raw_recent:
-                            # Chỉ chấp nhận cache nếu tin nhắn được tạo trong vòng 60 giây trở lại đây
                             ts_str = m.get('timestamp', '')
                             if ts_str:
                                 try:
@@ -927,17 +939,27 @@ class DiscordDATService:
         except Exception:
             pass
 
-        # BƯỚC 2: Gửi Slash Command Interaction tới Discord Bot (kèm giãn cách mô phỏng người thật)
-        payload = self.build_interaction_payload(command, [{'type': 3, 'name': 'mhv', 'value': q_clean}])
+        if not latest_id:
+            # Ước lượng snowflake mốc 3 giây trước nếu bước 1 bị lỗi mạng để vẫn dùng được ?after=
+            latest_id = str(int((time.time() - 3.0) * 1000 - 1420070400000) << 22)
+
+        # BƯỚC 2: Gửi Slash Command Interaction tới Discord Bot
+        options = [{'type': 3, 'name': 'mhv', 'value': q_clean}]
+        payload = self.build_interaction_payload(command, options)
 
         try:
             resp = self.send_interaction(payload, timeout=8)
 
+            # Nếu Bot vừa cập nhật schema lệnh (10005), đồng bộ lại index và tự động gửi lại 1 lần
+            if resp.status_code not in (200, 204) and '10005' in resp.text:
+                if self.refresh_command_index():
+                    payload = self.build_interaction_payload(command, options)
+                    resp = self.send_interaction(payload, timeout=8)
+
             if resp.status_code not in (200, 204):
                 print(f"[Discord Error {resp.status_code}] {resp.text}")
                 if '10005' in resp.text:
-                    self.refresh_command_index()
-                    return {'success': False, 'error': 'Hệ thống lệnh Bot Discord trường vừa cập nhật phiên bản mới. Đang tự động kết nối lại, vui lòng thử lại sau giây lát!'}
+                    return {'success': False, 'error': 'Hệ thống lệnh Bot Discord trường vừa cập nhật phiên bản mới. Vui lòng thử lại sau giây lát!'}
                 if resp.status_code == 401 or '401' in resp.text or 'Unauthorized' in resp.text:
                     return {'success': False, 'is_auth_error': True, 'error': 'Mã Token Discord đã hết hạn! Vui lòng mở cài đặt Bot Discord để dán mã Token mới.'}
                 if resp.status_code == 429:
@@ -946,13 +968,19 @@ class DiscordDATService:
         except Exception as e:
             return {'success': False, 'error': f'Không thể gửi lệnh: {str(e)}'}
 
-        # BƯỚC 3: Chờ và bóc tách phản hồi Bot (tính thời gian chờ sau khi đã gửi lệnh thành công)
+        # BƯỚC 3: Chờ và bóc tách phản hồi Bot (dùng ?after= để không bị tin nhắn khác đẩy trôi)
+        my_info = self.get_user_info()
+        my_uid = my_info.get('id') if my_info else None
         t_start = time.time()
-        time.sleep(0.6)
-        poll_url = f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=6"
+        time.sleep(0.35)
         multi_courses_detected = None
 
         while time.time() - t_start < timeout_sec:
+            poll_url = (
+                f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?after={latest_id}&limit=25"
+                if latest_id else
+                f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=15"
+            )
             try:
                 r_poll = self.session.get(poll_url, timeout=4.0)
                 if r_poll.status_code == 429:
@@ -963,82 +991,86 @@ class DiscordDATService:
             except Exception:
                 raw_msgs = []
 
+            if isinstance(raw_msgs, list) and raw_msgs:
+                try:
+                    raw_msgs.sort(key=lambda x: int(x.get('id') or 0))
+                except Exception:
+                    pass
+
             for m in raw_msgs:
                 mid = m.get('id')
-                # Chấp nhận tin nhắn mới hơn latest_id hoặc mới được tạo sau thời điểm gửi lệnh
-                if latest_id is None or int(mid) > int(latest_id):
-                    author_id = m.get('author', {}).get('id')
-                    author_name = m.get('author', {}).get('username', '')
-                    if author_id == APP_ID or author_name == 'NLTB_Bot':
-                        embeds = m.get('embeds', [])
-                        first_embed = embeds[0] if embeds else {}
-                        title = first_embed.get('title', '')
-                        desc = first_embed.get('description', '')
-                        content = m.get('content', '')
-                        text_check = (title + ' ' + desc + ' ' + content).lower()
+                if not self._is_newer_msg(mid, latest_id):
+                    continue
 
-                        # 1. Phát hiện bot yêu cầu chọn khóa vì trùng tên
-                        if 'chọn khóa' in text_check or 'nhiều học viên' in text_check:
-                            courses_found = re.findall(r'•\s*\*\*([A-Za-z0-9_\.]+)\*\*', desc)
-                            multi_courses_detected = courses_found
-                            # Không dừng ngay, đợi tiếp vài giây để người dùng bấm chọn khóa trên Discord
-                            continue
+                author_id = m.get('author', {}).get('id')
+                author_name = m.get('author', {}).get('username', '')
+                if author_id != APP_ID and author_name != 'NLTB_Bot':
+                    continue
 
-                        # 2. Phát hiện lỗi không tìm thấy
-                        if '❌' in text_check and ('không tìm thấy' in text_check or 'dữ liệu trống' in text_check or 'lỗi' in text_check):
-                            err_msg = re.sub(r'[\*`]', '', desc or content or title).strip()
+                embeds = m.get('embeds', [])
+                first_embed = embeds[0] if embeds else {}
+                title = first_embed.get('title', '')
+                desc = first_embed.get('description', '')
+                content = m.get('content', '')
+                text_check = (title + ' ' + desc + ' ' + content).lower()
+                i_uid = m.get('interaction', {}).get('user', {}).get('id', '')
+                is_my_interaction = bool(i_uid and (i_uid == my_uid or i_uid in ('1380376964304474173', '1380096710386384937', '1574670927948423262')))
+
+                # 1. Phát hiện bot yêu cầu chọn khóa vì trùng tên
+                if 'chọn khóa' in text_check or 'nhiều học viên' in text_check:
+                    if is_my_interaction or not i_uid or (q_lower and q_lower in text_check) or (q_no_acc and q_no_acc in strip_vietnamese_accents(text_check)):
+                        courses_found = re.findall(r'•\s*\*\*([A-Za-z0-9_\.]+)\*\*', desc)
+                        multi_courses_detected = courses_found
+                    continue
+
+                # 2. Phát hiện lỗi không tìm thấy (chỉ bắt nếu đúng của mình hoặc khớp truy vấn)
+                if '❌' in text_check and ('không tìm thấy' in text_check or 'dữ liệu trống' in text_check or 'lỗi' in text_check):
+                    if is_my_interaction or not i_uid or (q_lower and q_lower in text_check) or (q_no_acc and q_no_acc in strip_vietnamese_accents(text_check)):
+                        err_msg = re.sub(r'[\*`]', '', desc or content or title).strip()
+                        self.latest_msg_id = mid
+                        return {'success': False, 'error': err_msg or 'Không tìm thấy học viên này!'}
+                    continue
+
+                # 3. Bóc tách dữ liệu học viên hợp lệ (nếu bot đang defer/thinking chưa có embed thì tiếp tục đợi edit)
+                parsed_list = self.parse_discord_message(m)
+                matches = []
+                for st in parsed_list:
+                    st_mahv = st.get('mahv', '').lower()
+                    st_hoten = st.get('hoten', '').lower()
+                    st_cccd = st.get('cccd', '').lower()
+                    st_no_acc = strip_vietnamese_accents(st_hoten)
+
+                    is_query_match = (
+                        (q_lower and q_lower in st_mahv) or
+                        (q_lower and q_lower in st_hoten) or
+                        (q_lower and q_lower in st_cccd) or
+                        (q_no_acc and (q_no_acc in st_no_acc or st_no_acc in q_no_acc))
+                    )
+                    if is_query_match or is_my_interaction:
+                        matches.append(st)
+
+                if matches:
+                    if command == 'dat':
+                        dat_matches = [s for s in matches if not s.get('is_phien_embed') and (s.get('songay_str') or s.get('lich_trinh_ngay') or s.get('is_dat_embed') or s.get('quangduong', 0) > 0)]
+                        if dat_matches:
                             self.latest_msg_id = mid
-                            return {'success': False, 'error': err_msg or 'Không tìm thấy học viên này!'}
+                            return {'success': True, 'data': dat_matches}
+                    elif command == 'phien':
+                        phien_matches = [s for s in matches if s.get('is_phien_embed') or s.get('pdf_url')]
+                        if phien_matches:
+                            self.latest_msg_id = mid
+                            return {'success': True, 'data': phien_matches}
+                    elif command == 'lythuyet':
+                        lt_matches = [s for s in matches if s.get('has_lythuyet') or s.get('lythuyet_pdf_url')]
+                        if lt_matches:
+                            self.latest_msg_id = mid
+                            return {'success': True, 'data': lt_matches}
+                    else:
+                        self.latest_msg_id = mid
+                        return {'success': True, 'data': matches}
 
-                        # 3. Bóc tách dữ liệu học viên hợp lệ
-                        i_uid = m.get('interaction', {}).get('user', {}).get('id', '')
-                        parsed_list = self.parse_discord_message(m)
-                        matches = []
-                        for st in parsed_list:
-                            matched = False
-                            st_mahv = st.get('mahv', '').lower()
-                            st_hoten = st.get('hoten', '').lower()
-                            st_cccd = st.get('cccd', '').lower()
-                            st_no_acc = strip_vietnamese_accents(st_hoten)
-
-                            # Khớp nếu trùng tên, mã học viên, CCCD (có hoặc không dấu) hoặc do chính tài khoản này gửi lệnh
-                            is_query_match = (
-                                (q_lower and q_lower in st_mahv) or 
-                                (q_lower and q_lower in st_hoten) or 
-                                (q_lower and q_lower in st_cccd) or
-                                (q_no_acc and (q_no_acc in st_no_acc or st_no_acc in q_no_acc))
-                            )
-                            my_info = self.get_user_info()
-                            my_uid = my_info.get('id') if my_info else None
-                            is_my_interaction = bool(i_uid and (i_uid == my_uid or i_uid in ('1380376964304474173', '1380096710386384937', '1574670927948423262')))
-
-                            if is_query_match or is_my_interaction:
-                                matched = True
-
-                            if matched:
-                                matches.append(st)
-
-                        if matches:
-                            if command == 'dat':
-                                dat_matches = [s for s in matches if not s.get('is_phien_embed') and (s.get('songay_str') or s.get('lich_trinh_ngay') or s.get('is_dat_embed') or s.get('quangduong', 0) > 0)]
-                                if dat_matches:
-                                    self.latest_msg_id = mid
-                                    return {'success': True, 'data': dat_matches}
-                            elif command == 'phien':
-                                phien_matches = [s for s in matches if s.get('is_phien_embed') or s.get('pdf_url')]
-                                if phien_matches:
-                                    self.latest_msg_id = mid
-                                    return {'success': True, 'data': phien_matches}
-                            elif command == 'lythuyet':
-                                lt_matches = [s for s in matches if s.get('has_lythuyet') or s.get('lythuyet_pdf_url')]
-                                if lt_matches:
-                                    self.latest_msg_id = mid
-                                    return {'success': True, 'data': lt_matches}
-                            else:
-                                self.latest_msg_id = mid
-                                return {'success': True, 'data': matches}
-
-            time.sleep(0.75)
+            elapsed = time.time() - t_start
+            time.sleep(0.45 if elapsed < 5.0 else 0.7)
 
         if multi_courses_detected:
             c_str = ", ".join(multi_courses_detected)
