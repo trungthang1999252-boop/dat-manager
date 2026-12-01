@@ -6,6 +6,7 @@ import unicodedata
 import threading
 import time
 from datetime import datetime
+from functools import lru_cache
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
 BACKUP_DIR = os.path.join(DATA_DIR, 'backups')
@@ -30,12 +31,18 @@ def notify_data_changed():
         except Exception as e:
             pass
 
+@lru_cache(maxsize=4096)
+def _strip_vietnamese_accents_cached(s):
+    s = s.replace('Đ', 'D').replace('đ', 'd')
+    nfkd = unicodedata.normalize('NFKD', s)
+    return ''.join(c for c in nfkd if not unicodedata.combining(c)).lower().strip()
+
+
 def strip_vietnamese_accents(s):
     """Xóa bỏ toàn bộ dấu tiếng Việt và chuẩn hóa chữ thường để tìm kiếm thông minh."""
-    if not s: return ''
-    s = str(s).replace('Đ', 'D').replace('đ', 'd')
-    nfkd = unicodedata.normalize('NFKD', s)
-    return ''.join([c for c in nfkd if not unicodedata.combining(c)]).lower().strip()
+    if not s:
+        return ''
+    return _strip_vietnamese_accents_cached(str(s))
 
 # Định mức chuẩn theo cấu hình yêu cầu của giáo viên & quy chuẩn Đào tạo lái xe
 # Hạng B.01: Tổng giờ 12h, Bỏ qua giờ xe tự động
@@ -58,6 +65,7 @@ BENCHMARKS = {
 BENCHMARKS_UPPER = {k.upper(): v for k, v in BENCHMARKS.items()}
 
 
+@lru_cache(maxsize=2048)
 def _parse_dt_sort_key(dt_str):
     """Chuyển chuỗi 'DD/MM/YYYY HH:MM:SS' thành tuple sắp xếp chuẩn thời gian."""
     if not dt_str:
@@ -80,11 +88,17 @@ def _atomic_write_json(filepath, data):
     os.replace(tmp_file, filepath)
 
 
+_ROTATED_BACKUP_DATES = {}
+
+
 def _rotate_daily_backup(source_file, prefix, keep_days=30):
     """Tạo backup theo ngày và tự dọn các bản cũ vượt quá keep_days."""
     if not os.path.exists(source_file):
         return
     today_str = datetime.now().strftime('%Y%m%d')
+    cache_key = (BACKUP_DIR, prefix)
+    if _ROTATED_BACKUP_DATES.get(cache_key) == today_str:
+        return
     backup_file = os.path.join(BACKUP_DIR, f'{prefix}_{today_str}.json')
     if not os.path.exists(backup_file):
         shutil.copyfile(source_file, backup_file)
@@ -101,6 +115,7 @@ def _rotate_daily_backup(source_file, prefix, keep_days=30):
                     pass
     except Exception:
         pass
+    _ROTATED_BACKUP_DATES[cache_key] = today_str
 
 class StudentDatabase:
     def __init__(self):
@@ -837,16 +852,19 @@ class StudentDatabase:
         with self._lock:
             results = list(self.students.values())
 
-        # Lọc theo từ khóa (Tên, CCCD, Mã HV, Khóa, Ghi chú)
+        # Lọc theo từ khóa (Tên có dấu hoặc không dấu, CCCD, Mã HV, Khóa, Ghi chú)
         if keyword:
             kw = keyword.lower().strip()
+            kw_norm = strip_vietnamese_accents(kw)
             results = [
                 s for s in results
-                if (kw in s.get('hoten', '').lower() or
-                    kw in s.get('mahv', '').lower() or
-                    kw in s.get('cccd', '').lower() or
-                    kw in s.get('khoa', '').lower() or
-                    kw in s.get('note', '').lower())
+                if (kw in (s.get('hoten') or '').lower() or
+                    (kw_norm and kw_norm in strip_vietnamese_accents(s.get('hoten') or '')) or
+                    kw in (s.get('mahv') or '').lower() or
+                    kw in (s.get('cccd') or '').lower() or
+                    kw in (s.get('khoa') or '').lower() or
+                    kw in (s.get('note') or '').lower() or
+                    (kw_norm and kw_norm in strip_vietnamese_accents(s.get('note') or '')))
             ]
 
         # Lọc theo khóa học
@@ -1177,6 +1195,10 @@ class StudentDatabase:
         with self._lock:
             self._stats_cache = res
         return res
+
+    def get_courses(self):
+        """Trả về danh sách khóa học đã sắp xếp (tận dụng cache thống kê, thread-safe)."""
+        return list(self.get_statistics().get('courses', []))
 
     # =========================================================================
     # QUẢN LÝ DANH SÁCH HỌC VIÊN BAN ĐẦU (MASTER ROSTER & SMART RESOLUTION)
