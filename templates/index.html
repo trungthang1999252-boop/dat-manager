@@ -5840,7 +5840,8 @@ let _loadStudentsAbortCtrl = null;
 
 
             const queryCtrl = new AbortController();
-            const queryTimer = setTimeout(() => queryCtrl.abort(), 40000);
+            const queryTimeoutMs = type === 'combo' ? 60000 : 40000;
+            const queryTimer = setTimeout(() => queryCtrl.abort(), queryTimeoutMs);
             try {
 
                 const res = await fetch('/api/query', {
@@ -6938,9 +6939,13 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 console.error("Lỗi quickRefreshPhien:", err);
 
-                showToast('Lỗi kết nối khi tra cứu phiên học.', false);
+                showToast(err && err.name === 'AbortError' ? 'Bot Discord phản hồi quá lâu (>35s). Vui lòng thử lại!' : 'Lỗi kết nối khi tra cứu phiên học.', false);
 
                 if (btn) { btn.innerHTML = origHtml; btn.disabled = false; }
+
+            } finally {
+
+                clearTimeout(timer);
 
             }
 

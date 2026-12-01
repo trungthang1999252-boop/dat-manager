@@ -307,6 +307,32 @@ class TestDiscordAndFlask(unittest.TestCase):
             r_cab = svc.upload_cabin("52001-1", b"fakeimg", timeout_sec=0.1)
             self.assertFalse(r_cab["success"])
 
+    def test_http_request_wall_timeout_unblocks_and_resets_session(self):
+        import time as _time
+        import requests
+        svc = discord_service.DiscordDATService(token="fake_token_12345678901234567890")
+        sess = svc._get_thread_session()
+        def _hang(*args, **kwargs):
+            _time.sleep(2.0)
+            return MagicMock(status_code=200)
+        with patch.object(sess, "request", side_effect=_hang):
+            t0 = _time.time()
+            with self.assertRaises(requests.exceptions.Timeout):
+                svc._http_request("GET", "https://discord.com/api/v9/users/@me", wall_timeout=0.15)
+            self.assertLess(_time.time() - t0, 0.8)
+            self.assertIsNone(getattr(svc._thread_local, "session", None))
+
+    def test_query_student_force_does_not_hang_behind_stale_inflight(self):
+        import time as _time
+        svc = discord_service.DiscordDATService(token="fake_token_12345678901234567890")
+        stale_ev = threading.Event()
+        svc._in_flight_queries["dat:hv_stale"] = (stale_ev, [None], _time.time() - 5.0)
+        with patch.object(svc, "_do_query_student", return_value={"success": True, "data": [{"mahv": "HV_STALE"}]}):
+            t0 = _time.time()
+            res = svc.query_student("HV_STALE", command="dat", timeout_sec=5, force=True)
+            self.assertLess(_time.time() - t0, 0.5)
+            self.assertTrue(res["success"])
+
     def test_flask_daykhoa_no_unbound_local_error(self):
         import app as dat_app
         client = dat_app.app.test_client()

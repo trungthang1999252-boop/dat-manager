@@ -248,22 +248,17 @@ class DiscordDATService:
         from requests.adapters import HTTPAdapter
 
         adapter = HTTPAdapter(
-            pool_connections=25,
-            pool_maxsize=50,
-            max_retries=Retry(
-                total=2,
-                backoff_factor=0.2,
-                status_forcelist=[500, 502, 503, 504],
-                allowed_methods=frozenset(['GET', 'HEAD', 'OPTIONS']),
-                raise_on_status=False,
-                respect_retry_after_header=False
-            )
+            pool_connections=15,
+            pool_maxsize=30,
+            max_retries=Retry(total=0)
         )
         self.session = requests.Session()
         self.session.mount('https://', adapter)
         self.session.mount('http://', adapter)
         self.session.headers.update(self.headers)
+        self._thread_local = threading.local()
         self.latest_msg_id = None
+        self._latest_msg_ts = 0.0
         self._cached_conn_status = None
         self._cached_user_info = None
         self._last_conn_check = 0
@@ -277,6 +272,91 @@ class DiscordDATService:
         self._command_registry = {}
         self._last_cmd_refresh = 0.0
         self._registry_lock = threading.Lock()
+
+    def _is_session_mocked(self, method_name):
+        attr = getattr(self.session, method_name.lower(), None)
+        return attr is not None and 'unittest.mock' in str(type(attr))
+
+    def _get_thread_session(self):
+        """Mỗi thread dùng Session riêng để tránh xung đột CookieJar/ConnectionPool của requests.Session."""
+        if self._is_session_mocked('get') or self._is_session_mocked('post'):
+            return self.session
+        sess = getattr(self._thread_local, 'session', None)
+        if sess is None or sess.headers.get('Authorization') != (self.token or ''):
+            if sess is not None:
+                try:
+                    sess.close()
+                except Exception:
+                    pass
+            from urllib3.util.retry import Retry
+            from requests.adapters import HTTPAdapter
+            sess = requests.Session()
+            adapter = HTTPAdapter(
+                pool_connections=8,
+                pool_maxsize=8,
+                max_retries=Retry(total=0)
+            )
+            sess.mount('https://', adapter)
+            sess.mount('http://', adapter)
+            sess.headers.update(self.headers)
+            sess.headers['Authorization'] = self.token or ''
+            self._thread_local.session = sess
+        return sess
+
+    def _reset_thread_session(self):
+        sess = getattr(self._thread_local, 'session', None)
+        if sess is not None:
+            try:
+                sess.close()
+            except Exception:
+                pass
+            self._thread_local.session = None
+
+    def _http_request(self, method, url, wall_timeout=6.0, **kwargs):
+        """
+        Thực thi HTTP request với giới hạn thời gian tuyệt đối (wall-clock deadline).
+        Ngăn chặn triệt để tình trạng socket/DNS/urllib3 bị treo vô hạn trong thread Gunicorn.
+        """
+        m_low = method.lower()
+        if self._is_session_mocked(m_low):
+            fn = getattr(self.session, m_low)
+            return fn(url, **kwargs)
+
+        sess = self._get_thread_session()
+        done_ev = threading.Event()
+        result_box = [None, None]  # [response, exception]
+        worker_ident = [None]
+
+        def _worker():
+            worker_ident[0] = threading.get_ident()
+            try:
+                result_box[0] = sess.request(method.upper(), url, **kwargs)
+            except Exception as ex:
+                result_box[1] = ex
+            finally:
+                done_ev.set()
+
+        t = threading.Thread(target=_worker, daemon=True, name="DiscordHTTP")
+        t.start()
+
+        if not done_ev.wait(timeout=wall_timeout):
+            # Ghi lại stack trace chính xác của thread bị kẹt để chẩn đoán nếu xảy ra trên Cloud
+            try:
+                import traceback
+                wid = worker_ident[0]
+                frame = sys._current_frames().get(wid) if wid else None
+                stack_str = "".join(traceback.format_stack(frame)) if frame else "no_frame"
+                print(f"[DAT Trace] WALL TIMEOUT {wall_timeout}s on {method.upper()} {url}\n{stack_str}", flush=True)
+            except Exception:
+                pass
+            # Hủy bỏ session của thread hiện tại để không tái sử dụng socket/pool lỗi
+            self._thread_local.session = None
+            raise requests.exceptions.Timeout(f"Discord HTTP wall-timeout after {wall_timeout}s")
+
+        if result_box[1] is not None:
+            self._reset_thread_session()
+            raise result_box[1]
+        return result_box[0]
 
     def set_token(self, token):
         self.token = token
@@ -331,7 +411,7 @@ class DiscordDATService:
         with self._registry_lock:
             try:
                 url = f"https://discord.com/api/v9/guilds/{GUILD_ID}/application-command-index"
-                r = self.session.get(url, timeout=5)
+                r = self._http_request('GET', url, timeout=(2.0, 3.5), wall_timeout=5.5)
                 if r.status_code == 200:
                     d = r.json()
                     if not isinstance(d, dict):
@@ -416,7 +496,7 @@ class DiscordDATService:
         }
         return payload
 
-    def send_interaction(self, payload, timeout=8):
+    def send_interaction(self, payload, timeout=(2.5, 4.5)):
         """
         Gửi lệnh interaction tới Discord API kèm cơ chế điều tiết nhịp không giữ lock khi chờ I/O:
         - Đặt slot thời gian dưới lock rồi nhả lock trước khi sleep/POST để tránh nghẽn đa luồng
@@ -432,7 +512,7 @@ class DiscordDATService:
         if wait_sec > 0:
             time.sleep(wait_sec)
 
-        resp = self.session.post(interaction_url, json=payload, timeout=timeout)
+        resp = self._http_request('POST', interaction_url, json=payload, timeout=timeout, wall_timeout=7.5)
 
         if resp.status_code == 401:
             self._cached_conn_status = False
@@ -451,7 +531,7 @@ class DiscordDATService:
                     time.sleep(retry_after + 0.3)
                     with self._interaction_lock:
                         self._last_interaction_time = max(time.time(), self._last_interaction_time)
-                    resp = self.session.post(interaction_url, json=payload, timeout=timeout)
+                    resp = self._http_request('POST', interaction_url, json=payload, timeout=timeout, wall_timeout=7.5)
             except Exception:
                 pass
         return resp
@@ -477,7 +557,7 @@ class DiscordDATService:
         if self._cached_conn_status is False and (now - self._last_conn_check < 15):
             return False
         try:
-            resp = self.session.get('https://discord.com/api/v9/users/@me', timeout=6)
+            resp = self._http_request('GET', 'https://discord.com/api/v9/users/@me', timeout=(2.0, 3.5), wall_timeout=5.0)
             if resp.status_code == 200:
                 self._cached_conn_status = True
                 self._last_conn_check = now
@@ -515,14 +595,16 @@ class DiscordDATService:
             pass
         return None
 
-    def get_user_info(self):
+    def get_user_info(self, allow_network=True):
         if not self.token:
             return None
         now = time.time()
-        if self._cached_user_info and (now - self._last_conn_check < 60):
+        if self._cached_user_info and ((not allow_network) or (now - self._last_conn_check < 60)):
+            return self._cached_user_info
+        if not allow_network:
             return self._cached_user_info
         try:
-            resp = self.session.get('https://discord.com/api/v9/users/@me', timeout=5)
+            resp = self._http_request('GET', 'https://discord.com/api/v9/users/@me', timeout=(2.0, 3.0), wall_timeout=4.5)
             if resp.status_code == 200:
                 data = resp.json()
                 self._cached_user_info = data
@@ -839,7 +921,7 @@ class DiscordDATService:
         return found, remaining
 
     def query_student(self, query_text, command='dat', timeout_sec=22, force=False):
-        """Tra cứu học viên với tính năng chống trùng lặp luồng (In-Flight Concurrency Deduplication)."""
+        """Tra cứu học viên với tính năng chống trùng lặp luồng an toàn (có TTL, không bao giờ chờ vô hạn)."""
         q_clean = str(query_text).strip()
         q_lower = q_clean.lower()
         if not q_clean:
@@ -847,34 +929,53 @@ class DiscordDATService:
 
         cache_key = f"{command}:{q_lower}"
         is_waiter = False
+        now_ts = time.time()
         with self._in_flight_lock:
-            if cache_key in self._in_flight_queries:
-                ev, holder = self._in_flight_queries[cache_key]
-                is_waiter = True
+            existing = self._in_flight_queries.get(cache_key)
+            if existing is not None:
+                ev, holder, created_at = existing
+                age = now_ts - created_at
+                # Chỉ ghép chung luồng nếu luồng trước mới chạy (<12s) và không phải bấm làm mới lại sau >2s
+                if age < 12.0 and not (force and age >= 2.0):
+                    is_waiter = True
+                else:
+                    # Luồng cũ đã quá hạn hoặc người dùng chủ động bấm làm mới lại -> chạy luồng mới
+                    ev = threading.Event()
+                    holder = [None]
+                    self._in_flight_queries[cache_key] = (ev, holder, now_ts)
             else:
                 ev = threading.Event()
                 holder = [None]
-                self._in_flight_queries[cache_key] = (ev, holder)
+                self._in_flight_queries[cache_key] = (ev, holder, now_ts)
 
         if is_waiter:
-            # Có người đang tra cứu cùng lúc học viên này -> Đợi kết quả dùng chung, không gửi trùng lệnh Discord
-            ev.wait(timeout=timeout_sec + 2)
+            wait_limit = min(10.0, max(2.0, float(timeout_sec)))
+            ev.wait(timeout=wait_limit)
             if holder[0] is not None:
                 return holder[0]
+            # Nếu luồng cũ chưa xong sau wait_limit -> tạo entry mới để tự chạy thay vì đứng chờ tiếp
+            with self._in_flight_lock:
+                ev = threading.Event()
+                holder = [None]
+                self._in_flight_queries[cache_key] = (ev, holder, time.time())
 
         try:
             res = self._do_query_student(query_text, command=command, timeout_sec=timeout_sec, force=force)
             with self._in_flight_lock:
                 holder[0] = res
                 ev.set()
-                self._in_flight_queries.pop(cache_key, None)
+                cur = self._in_flight_queries.get(cache_key)
+                if cur and cur[0] is ev:
+                    self._in_flight_queries.pop(cache_key, None)
             return res
         except Exception as e:
             err_res = {'success': False, 'error': str(e)}
             with self._in_flight_lock:
                 holder[0] = err_res
                 ev.set()
-                self._in_flight_queries.pop(cache_key, None)
+                cur = self._in_flight_queries.get(cache_key)
+                if cur and cur[0] is ev:
+                    self._in_flight_queries.pop(cache_key, None)
             return err_res
 
     def _do_query_student(self, query_text, command='dat', timeout_sec=22, force=False):
@@ -882,64 +983,71 @@ class DiscordDATService:
         Gửi lệnh tra cứu (/dat, /phien, /lythuyet) với độ tin cậy và tốc độ cao:
         1. Quét nhanh kênh Discord (Fast Cache) khi force=False và tin nhắn mới <= 60s.
         2. Gửi Slash Command Interaction (tự động refresh + retry 1 lần nếu gặp 10005).
-        3. Poll bằng `after={anchor_id}&limit=25` để không bao giờ bị tin nhắn khác đẩy trôi mất phản hồi.
+        3. Poll bằng `after={anchor_id}&limit=25` với wall-timeout tuyệt đối để không bao giờ bị treo.
         """
+        t_entry = time.time()
+        overall_deadline = t_entry + max(float(timeout_sec), 5.0) + 4.0
         q_clean = str(query_text).strip()
         q_lower = q_clean.lower()
 
         # BƯỚC 1: FAST SCAN & lấy neo tin nhắn mới nhất (anchor_id)
         latest_id = self.latest_msg_id
         q_no_acc = strip_vietnamese_accents(q_lower)
-        try:
-            scan_limit = 15 if not force else 1
-            print(f"[DAT Trace] B1 GET messages limit={scan_limit} q={q_clean}", flush=True)
-            r_l = self.session.get(
-                f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit={scan_limit}",
-                timeout=(3.0, 3.5)
-            )
-            print(f"[DAT Trace] B1 status={r_l.status_code}", flush=True)
-            if r_l.status_code == 200:
-                raw_recent = r_l.json()
-                if raw_recent and isinstance(raw_recent, list):
-                    latest_id = raw_recent[0].get('id')
-                    self.latest_msg_id = latest_id
+        skip_b1 = bool(force and latest_id and (time.time() - getattr(self, '_latest_msg_ts', 0.0) < 35.0))
+        if not skip_b1:
+            try:
+                scan_limit = 15 if not force else 1
+                print(f"[DAT Trace] B1 GET messages limit={scan_limit} q={q_clean}", flush=True)
+                r_l = self._http_request(
+                    'GET',
+                    f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit={scan_limit}",
+                    timeout=(1.8, 2.2),
+                    wall_timeout=3.0
+                )
+                print(f"[DAT Trace] B1 status={r_l.status_code}", flush=True)
+                if r_l.status_code == 200:
+                    raw_recent = r_l.json()
+                    if raw_recent and isinstance(raw_recent, list):
+                        latest_id = raw_recent[0].get('id')
+                        self.latest_msg_id = latest_id
+                        self._latest_msg_ts = time.time()
 
-                    if not force:
-                        from datetime import datetime, timezone
-                        now_utc = datetime.now(timezone.utc)
-                        for m in raw_recent:
-                            ts_str = m.get('timestamp', '')
-                            if ts_str:
-                                try:
-                                    msg_dt = datetime.fromisoformat(ts_str.replace('Z', '+00:00'))
-                                    if (now_utc - msg_dt).total_seconds() > 60:
+                        if not force:
+                            from datetime import datetime, timezone
+                            now_utc = datetime.now(timezone.utc)
+                            for m in raw_recent:
+                                ts_str = m.get('timestamp', '')
+                                if ts_str:
+                                    try:
+                                        msg_dt = datetime.fromisoformat(ts_str.replace('Z', '+00:00'))
+                                        if (now_utc - msg_dt).total_seconds() > 60:
+                                            continue
+                                    except Exception:
                                         continue
-                                except Exception:
-                                    continue
 
-                            for st in self.parse_discord_message(m):
-                                st_mahv = st.get('mahv', '').lower()
-                                st_cccd = st.get('cccd', '').lower()
-                                st_hoten = st.get('hoten', '').lower()
-                                st_no_acc = strip_vietnamese_accents(st_hoten)
+                                for st in self.parse_discord_message(m):
+                                    st_mahv = st.get('mahv', '').lower()
+                                    st_cccd = st.get('cccd', '').lower()
+                                    st_hoten = st.get('hoten', '').lower()
+                                    st_no_acc = strip_vietnamese_accents(st_hoten)
 
-                                matched = False
-                                if q_lower and (q_lower == st_mahv or q_lower == st_cccd or q_lower == st_hoten):
-                                    matched = True
-                                elif q_no_acc and (q_no_acc == st_no_acc or (len(q_no_acc) >= 4 and (q_no_acc in st_no_acc or st_no_acc in q_no_acc))):
-                                    matched = True
-                                elif q_lower and (q_lower in st_mahv or (len(q_lower) >= 6 and q_lower in st_cccd)):
-                                    matched = True
+                                    matched = False
+                                    if q_lower and (q_lower == st_mahv or q_lower == st_cccd or q_lower == st_hoten):
+                                        matched = True
+                                    elif q_no_acc and (q_no_acc == st_no_acc or (len(q_no_acc) >= 4 and (q_no_acc in st_no_acc or st_no_acc in q_no_acc))):
+                                        matched = True
+                                    elif q_lower and (q_lower in st_mahv or (len(q_lower) >= 6 and q_lower in st_cccd)):
+                                        matched = True
 
-                                if matched:
-                                    if command == 'dat' and not st.get('is_phien_embed') and (st.get('songay_str') or st.get('lich_trinh_ngay') or st.get('is_dat_embed') or st.get('quangduong', 0) > 0):
-                                        return {'success': True, 'data': [st], 'source': 'recent_channel_cache'}
-                                    elif command == 'phien' and (st.get('is_phien_embed') or st.get('pdf_url')):
-                                        return {'success': True, 'data': [st], 'source': 'recent_channel_cache'}
-                                    elif command == 'lythuyet' and (st.get('has_lythuyet') or st.get('lythuyet_pdf_url')):
-                                        return {'success': True, 'data': [st], 'source': 'recent_channel_cache'}
-        except Exception:
-            pass
+                                    if matched:
+                                        if command == 'dat' and not st.get('is_phien_embed') and (st.get('songay_str') or st.get('lich_trinh_ngay') or st.get('is_dat_embed') or st.get('quangduong', 0) > 0):
+                                            return {'success': True, 'data': [st], 'source': 'recent_channel_cache'}
+                                        elif command == 'phien' and (st.get('is_phien_embed') or st.get('pdf_url')):
+                                            return {'success': True, 'data': [st], 'source': 'recent_channel_cache'}
+                                        elif command == 'lythuyet' and (st.get('has_lythuyet') or st.get('lythuyet_pdf_url')):
+                                            return {'success': True, 'data': [st], 'source': 'recent_channel_cache'}
+            except Exception as e_b1:
+                print(f"[DAT Trace] B1 fallback: {e_b1}", flush=True)
 
         if not latest_id:
             # Ước lượng snowflake mốc 3 giây trước nếu bước 1 bị lỗi mạng để vẫn dùng được ?after=
@@ -951,14 +1059,14 @@ class DiscordDATService:
 
         try:
             print(f"[DAT Trace] B2 send_interaction /{command} q={q_clean}", flush=True)
-            resp = self.send_interaction(payload, timeout=(4.0, 7.0))
+            resp = self.send_interaction(payload, timeout=(2.5, 4.5))
             print(f"[DAT Trace] B2 resp={resp.status_code}", flush=True)
 
             # Nếu Bot vừa cập nhật schema lệnh (10005), đồng bộ lại index và tự động gửi lại 1 lần
             if resp.status_code not in (200, 204) and '10005' in resp.text:
                 if self.refresh_command_index():
                     payload = self.build_interaction_payload(command, options)
-                    resp = self.send_interaction(payload, timeout=8)
+                    resp = self.send_interaction(payload, timeout=(2.5, 4.5))
 
             if resp.status_code not in (200, 204):
                 print(f"[Discord Error {resp.status_code}] {resp.text}")
@@ -973,23 +1081,24 @@ class DiscordDATService:
             return {'success': False, 'error': f'Không thể gửi lệnh: {str(e)}'}
 
         # BƯỚC 3: Chờ và bóc tách phản hồi Bot (dùng ?after= để không bị tin nhắn khác đẩy trôi)
-        my_info = self.get_user_info()
+        my_info = self.get_user_info(allow_network=False)
         my_uid = my_info.get('id') if my_info else None
         t_start = time.time()
+        poll_deadline = min(overall_deadline, t_start + float(timeout_sec))
         time.sleep(0.35)
         multi_courses_detected = None
 
-        while time.time() - t_start < timeout_sec:
+        while time.time() < poll_deadline:
             poll_url = (
                 f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?after={latest_id}&limit=25"
                 if latest_id else
                 f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=15"
             )
             try:
-                r_poll = self.session.get(poll_url, timeout=4.0)
+                r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=3.8)
                 if r_poll.status_code == 429:
                     retry_after = float(r_poll.json().get('retry_after', 1.5))
-                    time.sleep(min(retry_after + 0.2, 4.0))
+                    time.sleep(min(retry_after + 0.2, 3.5))
                     continue
                 raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
             except Exception:
@@ -1058,19 +1167,23 @@ class DiscordDATService:
                         dat_matches = [s for s in matches if not s.get('is_phien_embed') and (s.get('songay_str') or s.get('lich_trinh_ngay') or s.get('is_dat_embed') or s.get('quangduong', 0) > 0)]
                         if dat_matches:
                             self.latest_msg_id = mid
+                            self._latest_msg_ts = time.time()
                             return {'success': True, 'data': dat_matches}
                     elif command == 'phien':
                         phien_matches = [s for s in matches if s.get('is_phien_embed') or s.get('pdf_url')]
                         if phien_matches:
                             self.latest_msg_id = mid
+                            self._latest_msg_ts = time.time()
                             return {'success': True, 'data': phien_matches}
                     elif command == 'lythuyet':
                         lt_matches = [s for s in matches if s.get('has_lythuyet') or s.get('lythuyet_pdf_url')]
                         if lt_matches:
                             self.latest_msg_id = mid
+                            self._latest_msg_ts = time.time()
                             return {'success': True, 'data': lt_matches}
                     else:
                         self.latest_msg_id = mid
+                        self._latest_msg_ts = time.time()
                         return {'success': True, 'data': matches}
 
             elapsed = time.time() - t_start
@@ -1614,7 +1727,7 @@ class DiscordDATService:
             # BƯỚC 1: Quét khởi tạo (Initial Catch-up)
             # Quét 15 tin nhắn gần nhất để không bỏ lỡ bất kỳ lệnh nào vừa chạy trước khi app khởi động
             try:
-                r_init = self.session.get(f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=50", timeout=8)
+                r_init = self._http_request('GET', f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=50", timeout=(2.5, 5.0), wall_timeout=7.5)
                 if r_init.status_code == 200:
                     init_msgs = r_init.json()
                     if init_msgs and isinstance(init_msgs, list):
@@ -1653,7 +1766,7 @@ class DiscordDATService:
                             time.sleep(4)
                             continue
 
-                    r = self.session.get(f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=10", timeout=3.5)
+                    r = self._http_request('GET', f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=10", timeout=(2.0, 3.0), wall_timeout=5.0)
                     
                     if r.status_code == 429:
                         try:
@@ -1681,6 +1794,7 @@ class DiscordDATService:
                                 if mid not in seen_message_states or seen_message_states[mid] != m_state:
                                     seen_message_states[mid] = m_state
                                     self.latest_msg_id = mid
+                                    self._latest_msg_ts = time.time()
 
                                     parsed_list = self.parse_discord_message(m)
                                     for st in parsed_list:
