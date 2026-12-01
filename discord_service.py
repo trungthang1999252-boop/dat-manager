@@ -119,7 +119,7 @@ def is_valid_discord_token(tok):
             'https://discord.com/api/v9/users/@me',
             headers=get_discord_desktop_headers(tok, content_type=None)
         )
-        with urllib.request.urlopen(req, timeout=6.0) as resp:
+        with urllib.request.urlopen(req, timeout=3.5) as resp:
             return resp.status == 200
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
@@ -268,6 +268,7 @@ class DiscordDATService:
         self._last_conn_check = 0
         self._interaction_lock = threading.Lock()
         self._last_interaction_time = 0.0
+        self._last_429_ts = 0.0
         self._in_flight_queries = {}
         self._in_flight_lock = threading.Lock()
         self._channel_cache = None
@@ -397,7 +398,7 @@ class DiscordDATService:
             if self._channel_cache and (now - self._channel_cache_ts < max_age) and len(self._channel_cache) >= limit:
                 return self._channel_cache[:limit]
         try:
-            r = self.session.get(f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit={limit}", timeout=3.5)
+            r = self._http_request('GET', f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit={limit}", timeout=(2.0, 3.5), wall_timeout=5.0)
             if r.status_code == 200:
                 msgs = r.json()
                 if isinstance(msgs, list):
@@ -501,16 +502,50 @@ class DiscordDATService:
         }
         return payload
 
+    def _get_anchor_msg_id(self, max_age_sec=15.0):
+        """Lấy ID tin nhắn mới nhất làm mốc ?after=, ưu tiên dùng cache nếu còn mới để tiết kiệm 1 HTTP GET."""
+        now_ts = time.time()
+        if self.latest_msg_id and (now_ts - getattr(self, '_latest_msg_ts', 0.0) < max_age_sec):
+            return self.latest_msg_id
+        try:
+            r_l = self._http_request(
+                'GET',
+                f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=1",
+                timeout=(1.8, 2.5),
+                wall_timeout=3.5
+            )
+            if r_l.status_code == 200 and r_l.json():
+                mid = r_l.json()[0].get('id')
+                if mid:
+                    self.latest_msg_id = mid
+                    self._latest_msg_ts = time.time()
+                    return mid
+        except Exception:
+            pass
+        return self.latest_msg_id
+
+    @staticmethod
+    def _adaptive_poll_sleep(elapsed):
+        """Nhịp chờ poll thích ứng: nhanh trong 3s đầu để bắt phản hồi tức thì, giãn dần để bảo vệ tài khoản."""
+        if elapsed < 3.0:
+            time.sleep(0.26 + random.uniform(0.02, 0.08))
+        elif elapsed < 8.0:
+            time.sleep(0.45 + random.uniform(0.03, 0.10))
+        else:
+            time.sleep(0.70 + random.uniform(0.05, 0.15))
+
     def send_interaction(self, payload, timeout=(2.5, 4.5)):
         """
         Gửi lệnh interaction tới Discord API kèm cơ chế điều tiết nhịp không giữ lock khi chờ I/O:
         - Đặt slot thời gian dưới lock rồi nhả lock trước khi sleep/POST để tránh nghẽn đa luồng
-        - Tự động xử lý retry an toàn khi gặp HTTP 429 Rate Limit
+        - Tự động giãn nhịp an toàn nếu gần đây gặp HTTP 429 Rate Limit
         """
         interaction_url = 'https://discord.com/api/v9/interactions'
         with self._interaction_lock:
             now_ts = time.time()
-            min_gap = 0.9 + random.uniform(0.15, 0.45)
+            # Nhịp chuẩn 0.65-0.80s (nhanh hơn ~40% nhưng vẫn an toàn); tự động +0.5s nếu mới gặp 429 trong 60s
+            safety_extra = 0.5 if (now_ts - getattr(self, '_last_429_ts', 0.0) < 60.0) else 0.0
+            min_gap = 0.55 + safety_extra + random.uniform(0.10, 0.25)
             target_ts = max(now_ts, self._last_interaction_time + min_gap)
             self._last_interaction_time = target_ts
         wait_sec = target_ts - time.time()
@@ -528,6 +563,7 @@ class DiscordDATService:
             self._last_conn_check = time.time()
 
         if resp.status_code == 429:
+            self._last_429_ts = time.time()
             try:
                 r_429 = resp.json()
                 retry_after = float(r_429.get('retry_after', 2.0))
@@ -881,7 +917,7 @@ class DiscordDATService:
     def fetch_recent_messages(self, limit=50):
         url = f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit={limit}"
         try:
-            resp = self.session.get(url, timeout=6)
+            resp = self._http_request('GET', url, timeout=(2.0, 5.0), wall_timeout=7.0)
             if resp.status_code != 200:
                 return []
             messages = resp.json()
@@ -1090,7 +1126,7 @@ class DiscordDATService:
         my_uid = my_info.get('id') if my_info else None
         t_start = time.time()
         poll_deadline = min(overall_deadline, t_start + float(timeout_sec))
-        time.sleep(0.35)
+        time.sleep(0.22)
         multi_courses_detected = None
 
         while time.time() < poll_deadline:
@@ -1192,7 +1228,7 @@ class DiscordDATService:
                         return {'success': True, 'data': matches}
 
             elapsed = time.time() - t_start
-            time.sleep(0.45 if elapsed < 5.0 else 0.7)
+            self._adaptive_poll_sleep(elapsed)
 
         if multi_courses_detected:
             c_str = ", ".join(multi_courses_detected)
@@ -1209,15 +1245,8 @@ class DiscordDATService:
         if not c_name:
             return {'success': False, 'error': 'Tên khóa học không được để trống.'}
 
-        # Lấy mốc ID tin nhắn mới nhất trước khi gửi lệnh
-        latest_id = self.latest_msg_id
-        try:
-            r_l = self.session.get(f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=1", timeout=4)
-            if r_l.status_code == 200 and r_l.json():
-                latest_id = r_l.json()[0]['id']
-                self.latest_msg_id = latest_id
-        except Exception:
-            pass
+        # Lấy mốc ID tin nhắn mới nhất trước khi gửi lệnh (tận dụng cache nếu còn mới)
+        latest_id = self._get_anchor_msg_id(max_age_sec=15.0)
 
         payload = self.build_interaction_payload('capnhatkhoa', [{'type': 3, 'name': 'khoa', 'value': c_name}])
 
@@ -1232,11 +1261,15 @@ class DiscordDATService:
         except Exception as e:
             return {'success': False, 'error': f'Không thể gửi lệnh: {str(e)}'}
 
-        time.sleep(0.5)
-        poll_url = f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=5"
+        time.sleep(0.25)
+        poll_url = (
+            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?after={latest_id}&limit=10"
+            if latest_id else
+            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=5"
+        )
         while time.time() - t_start < timeout_sec:
             try:
-                r_poll = self.session.get(poll_url, timeout=4)
+                r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=4.0)
                 raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
             except Exception:
                 raw_msgs = []
@@ -1250,12 +1283,14 @@ class DiscordDATService:
                         full_text = (content + ' ' + desc).strip()
                         if 'cập nhật khóa' in full_text.lower() or 'thành công' in full_text.lower() or '✅' in full_text:
                             self.latest_msg_id = mid
+                            self._latest_msg_ts = time.time()
                             return {'success': True, 'message': full_text or f'Đã cập nhật khóa {c_name} thành công!'}
                         elif '❌' in full_text or 'không tìm thấy' in full_text.lower():
                             self.latest_msg_id = mid
+                            self._latest_msg_ts = time.time()
                             return {'success': False, 'error': full_text}
 
-            time.sleep(0.65)
+            self._adaptive_poll_sleep(time.time() - t_start)
 
         return {'success': False, 'error': f'Bot chưa phản hồi lệnh /capnhatkhoa cho khóa {c_name} trong {timeout_sec}s.'}
 
@@ -1269,14 +1304,7 @@ class DiscordDATService:
         if not c_name or not c_plate:
             return {'success': False, 'error': 'Thiếu tên khóa học hoặc biển số xe.'}
 
-        latest_id = self.latest_msg_id
-        try:
-            r_l = self.session.get(f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=1", timeout=3.5)
-            if r_l.status_code == 200 and r_l.json():
-                latest_id = r_l.json()[0]['id']
-                self.latest_msg_id = latest_id
-        except Exception:
-            pass
+        latest_id = self._get_anchor_msg_id(max_age_sec=15.0)
 
         payload = self.build_interaction_payload('daykhoa', [
             {'type': 3, 'name': 'khoa', 'value': c_name},
@@ -1294,11 +1322,15 @@ class DiscordDATService:
         except Exception as e:
             return {'success': False, 'error': f'Không thể gửi lệnh /daykhoa: {str(e)}'}
 
-        time.sleep(0.65)
-        poll_url = f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=5"
+        time.sleep(0.25)
+        poll_url = (
+            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?after={latest_id}&limit=10"
+            if latest_id else
+            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=5"
+        )
         while time.time() - t_start < timeout_sec:
             try:
-                r_poll = self.session.get(poll_url, timeout=3.5)
+                r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=4.0)
                 raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
             except Exception:
                 raw_msgs = []
@@ -1319,6 +1351,7 @@ class DiscordDATService:
 
                         if iname == 'daykhoa' or 'đẩy' in full_txt.lower() or 'khóa' in full_txt.lower() or c_plate.lower() in full_txt.lower():
                             self.latest_msg_id = mid
+                            self._latest_msg_ts = time.time()
                             f_low = full_txt.lower()
                             has_err_word = ('lỗi' in f_low) and not re.search(r'(?:0|không)\s*(?:phiên\s*)?lỗi', f_low)
                             if '❌' in full_txt or has_err_word or 'không tìm thấy' in f_low or '⚠️' in full_txt:
@@ -1326,7 +1359,7 @@ class DiscordDATService:
                                 return {'success': False, 'error': clean_err}
                             return {'success': True, 'message': full_txt or f'Đã đẩy khóa {c_name} xuống xe {c_plate} thành công!'}
 
-            time.sleep(0.25)
+            self._adaptive_poll_sleep(time.time() - t_start)
 
         return {'success': False, 'error': f'Bot chưa phản hồi lệnh /daykhoa khóa {c_name} xuống xe {c_plate} trong {timeout_sec}s.'}
 
@@ -1335,7 +1368,7 @@ class DiscordDATService:
         if not url:
             return url
         try:
-            r = self.session.post('https://discord.com/api/v9/attachments/refresh-urls', json={'attachment_urls': [url]}, timeout=5)
+            r = self._http_request('POST', 'https://discord.com/api/v9/attachments/refresh-urls', json={'attachment_urls': [url]}, timeout=(2.0, 4.5), wall_timeout=6.5)
             if r.status_code == 200:
                 data = r.json()
                 refreshed = data.get('refreshed_urls', [])
@@ -1369,14 +1402,7 @@ class DiscordDATService:
         if not c_plate:
             return {'online': False, 'details': 'Biển số không hợp lệ'}
 
-        latest_id = self.latest_msg_id
-        try:
-            r_l = self.session.get(f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=1", timeout=3.5)
-            if r_l.status_code == 200 and r_l.json():
-                latest_id = r_l.json()[0]['id']
-                self.latest_msg_id = latest_id
-        except Exception:
-            pass
+        latest_id = self._get_anchor_msg_id(max_age_sec=15.0)
 
         payload = self.build_interaction_payload('xeonline', [{'type': 3, 'name': 'biensoxe', 'value': c_plate}])
 
@@ -1388,11 +1414,15 @@ class DiscordDATService:
         except Exception as e:
             return {'online': False, 'details': f'Không thể gửi lệnh /xeonline: {e}'}
 
-        time.sleep(1.0)
-        poll_url = f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=4"
+        time.sleep(0.35)
+        poll_url = (
+            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?after={latest_id}&limit=10"
+            if latest_id else
+            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=4"
+        )
         while time.time() - t_start < timeout_sec:
             try:
-                r_poll = self.session.get(poll_url, timeout=3.5)
+                r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=4.0)
                 raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
             except Exception:
                 raw_msgs = []
@@ -1411,13 +1441,15 @@ class DiscordDATService:
 
                         if 'KHÔNG KẾT NỐI' in combined or '🔴' in combined or 'KHÔNG TÌM THẤY' in combined or '❌' in combined:
                             self.latest_msg_id = mid
+                            self._latest_msg_ts = time.time()
                             return {'online': False, 'details': f'Xe {c_plate} đang tắt máy / mất kết nối GPS'}
 
                         if 'XE ĐANG KẾT NỐI' in combined or '🟢' in combined or 'ĐANG ONLINE' in combined:
                             self.latest_msg_id = mid
+                            self._latest_msg_ts = time.time()
                             return {'online': True, 'details': f'Xe {c_plate} đang online máy chủ'}
 
-            time.sleep(0.65)
+            self._adaptive_poll_sleep(time.time() - t_start)
 
         return {'online': False, 'details': f'Chưa xác nhận kết nối xe {c_plate}'}
 
@@ -1433,14 +1465,7 @@ class DiscordDATService:
         if not c_mhv or not c_plate:
             return {'success': False, 'error': 'Thiếu mã học viên hoặc biển số xe.'}
 
-        latest_id = self.latest_msg_id
-        try:
-            r_l = self.session.get(f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=1", timeout=3.5)
-            if r_l.status_code == 200 and r_l.json():
-                latest_id = r_l.json()[0]['id']
-                self.latest_msg_id = latest_id
-        except Exception:
-            pass
+        latest_id = self._get_anchor_msg_id(max_age_sec=15.0)
 
         # Bước 1: Gửi /dongbo
         payload_dongbo = self.build_interaction_payload('dongbo', [
@@ -1458,14 +1483,18 @@ class DiscordDATService:
         except Exception as e:
             return {'success': False, 'error': f'Không thể gửi lệnh /dongbo: {e}'}
 
-        time.sleep(1.2)
-        poll_url = f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=4"
+        time.sleep(0.55)
+        poll_url = (
+            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?after={latest_id}&limit=10"
+            if latest_id else
+            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=4"
+        )
         admin_blocked = False
         bot_message = ""
 
         while time.time() - t_start < timeout_sec:
             try:
-                r_poll = self.session.get(poll_url, timeout=3.5)
+                r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=4.0)
                 raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
             except Exception:
                 raw_msgs = []
@@ -1483,15 +1512,17 @@ class DiscordDATService:
                         if 'chỉ dành cho admin' in text_all.lower():
                             admin_blocked = True
                             self.latest_msg_id = mid
+                            self._latest_msg_ts = time.time()
                             break
                         elif text_all:
                             bot_message = text_all
                             self.latest_msg_id = mid
+                            self._latest_msg_ts = time.time()
                             break
 
             if admin_blocked or bot_message:
                 break
-            time.sleep(0.65)
+            self._adaptive_poll_sleep(time.time() - t_start)
 
         # Bước 2: Fallback sang /dongbotc nếu bị chặn Admin
         if admin_blocked:
@@ -1504,7 +1535,7 @@ class DiscordDATService:
                 if resp_fb.status_code not in (200, 204):
                     return {'success': False, 'error': f'Lỗi gửi lệnh dự phòng /dongbotc: {resp_fb.status_code}'}
                 time.sleep(1.8)
-                r_poll2 = self.session.get(poll_url, timeout=3.5)
+                r_poll2 = self._http_request('GET', poll_url, timeout=(2.0, 3.5), wall_timeout=5.0)
                 if r_poll2.status_code == 200:
                     for m in r_poll2.json():
                         mid2 = m.get('id')
@@ -1548,7 +1579,7 @@ class DiscordDATService:
 
         latest_id = self.latest_msg_id
         try:
-            r_l = self.session.get(f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=1", timeout=3.5)
+            r_l = self._http_request('GET', f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=1", timeout=(2.0, 3.5), wall_timeout=5.0)
             if r_l.status_code == 200 and r_l.json():
                 latest_id = r_l.json()[0]['id']
                 self.latest_msg_id = latest_id
@@ -1592,7 +1623,7 @@ class DiscordDATService:
 
         t_start = time.time()
         try:
-            resp = requests.post('https://discord.com/api/v9/interactions', data=post_data, headers=headers, timeout=8)
+            resp = self._http_request('POST', 'https://discord.com/api/v9/interactions', data=post_data, headers=headers, timeout=(3.0, 7.0), wall_timeout=10.0)
             if resp.status_code not in (200, 204):
                 return {'success': False, 'error': f'Discord API lỗi: {resp.status_code} ({resp.text[:120]})'}
         except Exception as e:
@@ -1602,7 +1633,7 @@ class DiscordDATService:
         poll_url = f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=4"
         while time.time() - t_start < timeout_sec:
             try:
-                r_poll = self.session.get(poll_url, timeout=3.5)
+                r_poll = self._http_request('GET', poll_url, timeout=(2.0, 3.5), wall_timeout=5.0)
                 raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
             except Exception:
                 raw_msgs = []
@@ -1636,14 +1667,7 @@ class DiscordDATService:
         if not self.token:
             return {'success': False, 'is_auth_error': True, 'error': 'Chưa cấu hình Token Discord.'}
 
-        latest_id = self.latest_msg_id
-        try:
-            r_l = self.session.get(f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=1", timeout=3.5)
-            if r_l.status_code == 200 and r_l.json():
-                latest_id = r_l.json()[0]['id']
-                self.latest_msg_id = latest_id
-        except Exception:
-            pass
+        latest_id = self._get_anchor_msg_id(max_age_sec=15.0)
 
         payload = self.build_interaction_payload(cmd_name, options_list or [])
         t_start = time.time()
@@ -1656,13 +1680,17 @@ class DiscordDATService:
         except Exception as e:
             return {'success': False, 'error': f'Không thể gửi lệnh /{cmd_name}: {str(e)}'}
 
-        my_uid = str((self.get_user_info() or {}).get('id') or '')
-        time.sleep(0.8)
-        poll_url = f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=6"
+        my_uid = str((self.get_user_info(allow_network=False) or {}).get('id') or '')
+        time.sleep(0.3)
+        poll_url = (
+            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?after={latest_id}&limit=10"
+            if latest_id else
+            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=6"
+        )
 
         while time.time() - t_start < timeout_sec:
             try:
-                r_poll = self.session.get(poll_url, timeout=4.0)
+                r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=4.0)
                 raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
             except Exception:
                 raw_msgs = []
@@ -1696,6 +1724,7 @@ class DiscordDATService:
                             continue
 
                         self.latest_msg_id = mid
+                        self._latest_msg_ts = time.time()
                         is_err = ('❌' in combined or 'chỉ dành cho admin' in combined.lower() or 'không tìm thấy' in combined.lower())
                         return {
                             'success': not is_err,
@@ -1709,7 +1738,7 @@ class DiscordDATService:
                             'error': combined if is_err else None
                         }
 
-            time.sleep(0.75)
+            self._adaptive_poll_sleep(time.time() - t_start)
 
         return {'success': False, 'error': f'Bot chưa phản hồi lệnh /{cmd_name} trong {timeout_sec}s (hoặc phản hồi riêng tư trên Discord).'}
 
@@ -1774,11 +1803,12 @@ class DiscordDATService:
                     r = self._http_request('GET', f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=10", timeout=(2.0, 3.0), wall_timeout=5.0)
                     
                     if r.status_code == 429:
+                        self._last_429_ts = time.time()
                         try:
                             retry_after = float(r.json().get('retry_after', 2.0))
-                            time.sleep(min(retry_after + 0.2, 5.0))
+                            time.sleep(min(retry_after + 0.5, 8.0))
                         except Exception:
-                            time.sleep(2)
+                            time.sleep(3)
                         continue
 
                     if r.status_code == 200:
@@ -1839,7 +1869,9 @@ class DiscordDATService:
                 if is_active_cb is not None and not is_active_cb():
                     time.sleep(random.uniform(45.0, 60.0))
                 else:
-                    time.sleep(interval_sec + random.uniform(0.3, 0.9))
+                    # Nếu vừa gặp 429 trong 60s gần đây, tạm giãn thêm 2.5s để bảo vệ tài khoản
+                    extra_guard = 2.5 if (time.time() - getattr(self, '_last_429_ts', 0.0) < 60.0) else 0.0
+                    time.sleep(interval_sec + extra_guard + random.uniform(0.15, 0.45))
 
         t = threading.Thread(target=_watcher_loop, daemon=True, name="DiscordLiveWatcher")
         self._watcher_thread = t
