@@ -226,13 +226,13 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "01/12/2026 09:39:32",
+    "updated_at": "01/12/2026 07:25:51",
     "xe_phan": "81A78293",
     "is_dat_embed": true,
     "_force_unmark_deleted": true
   },
   "52001-20261016-000088": {
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577293919266414612/avatar.jpg?ex=6b1008ef&is=6b0eb76f&hm=75a7c40138f0dbfbd23ea36139e182349a67d3f5361e7da8fced836a30a1c216&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577280314718552155/avatar.jpg?ex=6b0ffc43&is=6b0eaac3&hm=3d856599ed27cfa167e75559c76dc756e5eee181e15def53d1c6c8269dd2bb40&",
     "cccd": "051099012088",
     "created_at": "16/11/2026 20:13:46",
     "dieukien_totnghiep": "Không",
@@ -240,8 +240,8 @@
     "has_lythuyet": true,
     "has_phien_pdf": false,
     "hoten": "DƯƠNG VĂN VŨ",
-    "interaction_user_id": "1547866401178517606",
-    "interaction_username": "nguyenvansy66913",
+    "interaction_user_id": "1574670927948423262",
+    "interaction_username": "tranthang0234",
     "is_my_query": true,
     "ketqua": "Chưa Đạt",
     "khoa": "CD_15C1",
@@ -260,9 +260,9 @@
       },
       {
         "ngay": "01/12/2026",
-        "km": 127.9,
-        "gio": 3.98,
-        "phien": 3
+        "km": 92.4,
+        "gio": 2.89,
+        "phien": 2
       }
     ],
     "lythuyet_dat": true,
@@ -271,19 +271,19 @@
     "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
     "lythuyet_status": "Đạt",
     "mahv": "52001-20261016-000088",
-    "msg_id": "1577293892368343190",
-    "msg_time": "2026-12-01T12:02:48.644000+00:00",
+    "msg_id": "1577280297794535624",
+    "msg_time": "2026-12-01T11:08:47.445000+00:00",
     "ngaysinh": "28/02/1999",
     "note": "",
-    "overall_pct": 35.4,
-    "pct_gio": 36.1,
-    "pct_km": 35.0,
+    "overall_pct": 31.1,
+    "pct_gio": 31.6,
+    "pct_km": 30.7,
     "pdf_filename": null,
     "pdf_url": null,
     "phien_status": "Chưa tra phiên",
-    "quangduong": 288.64,
+    "quangduong": 253.18,
     "quangduong_dat": false,
-    "quangduong_thieu": 536.4,
+    "quangduong_thieu": 571.8,
     "so_phien_hople": 0,
     "so_phien_loi": 0,
     "songay_dat": false,
@@ -291,13 +291,13 @@
     "suckhoe": "Chưa có dữ liệu",
     "target_gio": 24.0,
     "target_km": 825.0,
-    "thoigian": 8.67,
+    "thoigian": 7.58,
     "thoigian_dat": false,
-    "thoigian_dem": 1.0,
+    "thoigian_dem": 0.0,
     "thoigian_dem_dat": false,
-    "thoigian_dem_thieu": 1.0,
+    "thoigian_dem_thieu": 2.0,
     "thoigian_dem_toithieu": 2.0,
-    "thoigian_thieu": 15.3,
+    "thoigian_thieu": 16.4,
     "thoigian_tudong": 1.73,
     "thoigian_tudong_dat": false,
     "thoigian_tudong_thieu": 0.3,
@@ -307,8 +307,8 @@
         "name": "Số Km thực hành DAT",
         "group": "DAT",
         "status": "FAIL",
-        "value": "288.6 / 825 km",
-        "detail": "Thiếu 536.4 km",
+        "value": "253.2 / 825 km",
+        "detail": "Thiếu 571.8 km",
         "rule": "Định mức tối thiểu 825 km",
         "exempt": false
       },
@@ -316,8 +316,8 @@
         "name": "Thời gian thực hành DAT",
         "group": "DAT",
         "status": "FAIL",
-        "value": "8.7 / 24h (Đêm: 1.0h, TĐ: 1.7h)",
-        "detail": "Chưa đạt thời gian (thiếu 15.3h, thiếu đêm (1.0/2.0h), thiếu TĐ (1.7/2.0h))",
+        "value": "7.6 / 24h (Đêm: 0.0h, TĐ: 1.7h)",
+        "detail": "Chưa đạt thời gian (thiếu 16.4h, thiếu đêm (0.0/2.0h), thiếu TĐ (1.7/2.0h))",
         "rule": "Tối thiểu 24h (gồm đêm; tự động 2.0h)",
         "exempt": false
       },
@@ -423,13 +423,13 @@
       }
     },
     "totnghiep_failing": [
-      "Số Km DAT (288.6/825 km)",
-      "Thời gian DAT (thiếu 15.3h, thiếu đêm (1.0/2.0h), thiếu TĐ (1.7/2.0h))",
+      "Số Km DAT (253.2/825 km)",
+      "Thời gian DAT (thiếu 16.4h, thiếu đêm (0.0/2.0h), thiếu TĐ (1.7/2.0h))",
       "Số ngày đường (3/5 ngày)"
     ],
     "totnghiep_has_pdf": true,
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (288.6/825 km), Thời gian DAT (thiếu 15.3h, thiếu đêm (1.0/2.0h), thiếu TĐ (1.7/2.0h)), Số ngày đường (3/5 ngày)",
-    "updated_at": "01/12/2026 12:03:40",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (253.2/825 km), Thời gian DAT (thiếu 16.4h, thiếu đêm (0.0/2.0h), thiếu TĐ (1.7/2.0h)), Số ngày đường (3/5 ngày)",
+    "updated_at": "01/12/2026 11:08:52",
     "xe_phan": "81A78293",
     "is_dat_embed": true,
     "_force_unmark_deleted": true
@@ -625,7 +625,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (501.4/710 km), Thời gian DAT (thiếu đêm (2.2/2.5h)), Số ngày đường (3/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "01/12/2026 09:39:32",
+    "updated_at": "01/12/2026 07:25:51",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -843,7 +843,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "01/12/2026 09:39:32",
+    "updated_at": "01/12/2026 07:25:51",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -894,16 +894,16 @@
     "created_at": "23/11/2026 08:49:13",
     "dieukien_totnghiep": "Không",
     "hang": "B",
-    "has_lythuyet": false,
+    "has_lythuyet": true,
     "has_phien_pdf": true,
     "hoten": "PHẠM THỊ HY",
     "is_my_query": true,
     "ketqua": "Chưa Đạt",
     "khoa": "CD_238B",
-    "lythuyet_dat": false,
-    "lythuyet_pdf_url": null,
-    "lythuyet_reason": "Chưa tra cứu lý thuyết (/lythuyet)",
-    "lythuyet_status": "Chưa tra",
+    "lythuyet_dat": true,
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577317657420636252/52001-20260920-000069_lythuyet.pdf?ex=6b101f0a&is=6b0ecd8a&hm=46ea6aa9d9c07243a4849f6325b3664aa5520b9dac6fc29d791df84166a152ec&",
+    "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
+    "lythuyet_status": "Đạt",
     "mahv": "52001-20260920-000069",
     "ngaysinh": "02/09/1979",
     "note": "GV: Trần Thái Trung Thắng",
@@ -966,118 +966,104 @@
       },
       "phap_luat": {
         "name": "Pháp luật TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "ktlx": {
         "name": "Kỹ thuật lái xe TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "cau_tao": {
         "name": "Cấu tạo TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "dao_duc": {
         "name": "Đạo đức + PCCC TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "mo_phong": {
         "name": "Mô phỏng (LT)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "note_cabin": {
         "name": "Note Cabin (Bài cabin)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "da_nop_hd": {
         "name": "Đã nộp HĐ",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "gio_cao_toc": {
         "name": "Giờ Cao Tốc",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "van_toc_tb": {
         "name": "Vận tốc TB",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "FAIL",
         "exempt": true,
-        "rule": "Miễn trừ (Bỏ qua)",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Miễn trừ (Bỏ qua)"
       }
     },
     "totnghiep_failing": [
       "Số Km DAT (665.9/810 km)",
       "Thời gian DAT (thiếu 2.6h)",
-      "Số ngày đường (4/5 ngày)",
-      "Chưa tra cứu lý thuyết (/lythuyet)"
+      "Số ngày đường (4/5 ngày)"
     ],
-    "totnghiep_has_pdf": false,
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (665.9/810 km), Thời gian DAT (thiếu 2.6h), Số ngày đường (4/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "01/12/2026 09:39:32",
+    "totnghiep_has_pdf": true,
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (665.9/810 km), Thời gian DAT (thiếu 2.6h), Số ngày đường (4/5 ngày)",
+    "updated_at": "01/12/2026 13:37:16",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -1107,12 +1093,14 @@
     ],
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576611949246943312/avatar.jpg?ex=6b0d8dcc&is=6b0c3c4c&hm=d58dd62e6b5b15073f63143c08c1d210091ddd23234c5dfe469b64bd248c10a2&",
     "is_dat_embed": true,
-    "msg_id": "1576611926027411479",
-    "msg_time": "2026-11-29T14:52:55.198000+00:00",
+    "msg_id": "1577317637833101313",
+    "msg_time": "2026-12-01T13:37:10.004000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "pdf_filename": "PHAM_THI_HY_CD_238B_phienhoc.pdf",
-    "is_phien_embed": true
+    "is_phien_embed": true,
+    "lythuyet_pdf_filename": "52001-20260920-000069_lythuyet.pdf",
+    "xe_phan": "77A43613"
   },
   "52001-20260920-000004": {
     "cabin_image_url": "",
@@ -1303,7 +1291,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Thời gian DAT (thiếu 1.0h), Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "01/12/2026 09:39:32",
+    "updated_at": "01/12/2026 07:25:51",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -1534,7 +1522,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "01/12/2026 09:39:32",
+    "updated_at": "01/12/2026 07:25:51",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -1597,16 +1585,16 @@
     "created_at": "23/11/2026 08:49:13",
     "dieukien_totnghiep": "Không",
     "hang": "B",
-    "has_lythuyet": false,
+    "has_lythuyet": true,
     "has_phien_pdf": false,
     "hoten": "BÙI VĂN NHI",
     "is_my_query": true,
     "ketqua": "Chưa Đạt",
     "khoa": "CD_238B",
-    "lythuyet_dat": false,
-    "lythuyet_pdf_url": null,
-    "lythuyet_reason": "Chưa tra cứu lý thuyết (/lythuyet)",
-    "lythuyet_status": "Chưa tra",
+    "lythuyet_dat": true,
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577317713863376937/52001-20260920-000041_lythuyet.pdf?ex=6b101f18&is=6b0ecd98&hm=2e3740be9fd446a6c452a4c6a199ee4282901c54e23a0a56c7dd2f41ea065399&",
+    "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
+    "lythuyet_status": "Đạt",
     "mahv": "52001-20260920-000041",
     "ngaysinh": "19/04/1992",
     "note": "GV: Trần Thái Trung Thắng",
@@ -1669,116 +1657,102 @@
       },
       "phap_luat": {
         "name": "Pháp luật TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "ktlx": {
         "name": "Kỹ thuật lái xe TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "cau_tao": {
         "name": "Cấu tạo TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "dao_duc": {
         "name": "Đạo đức + PCCC TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "mo_phong": {
         "name": "Mô phỏng (LT)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "note_cabin": {
         "name": "Note Cabin (Bài cabin)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "da_nop_hd": {
         "name": "Đã nộp HĐ",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "gio_cao_toc": {
         "name": "Giờ Cao Tốc",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "van_toc_tb": {
         "name": "Vận tốc TB",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "FAIL",
         "exempt": true,
-        "rule": "Miễn trừ (Bỏ qua)",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Miễn trừ (Bỏ qua)"
       }
     },
     "totnghiep_failing": [
-      "Số ngày đường (4/5 ngày)",
-      "Chưa tra cứu lý thuyết (/lythuyet)"
+      "Số ngày đường (4/5 ngày)"
     ],
-    "totnghiep_has_pdf": false,
-    "totnghiep_reason": "Chưa đạt: Số ngày đường (4/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "01/12/2026 09:39:32",
+    "totnghiep_has_pdf": true,
+    "totnghiep_reason": "Chưa đạt: Số ngày đường (4/5 ngày)",
+    "updated_at": "01/12/2026 13:37:29",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -1808,10 +1782,12 @@
     ],
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576609676110467132/avatar.jpg?ex=6b0d8bae&is=6b0c3a2e&hm=8e0783975fb68c3da99bd79bf1f1d4d58de2a311615c52da10f04c9624f4abf4&",
     "is_dat_embed": true,
-    "msg_id": "1576609675934310562",
-    "msg_time": "2026-11-29T14:43:58.734000+00:00",
+    "msg_id": "1577317686403272848",
+    "msg_time": "2026-12-01T13:37:21.584000+00:00",
     "interaction_user_id": "1574670927948423262",
-    "interaction_username": "tranthang0234"
+    "interaction_username": "tranthang0234",
+    "lythuyet_pdf_filename": "52001-20260920-000041_lythuyet.pdf",
+    "xe_phan": "77A17692"
   },
   "52001-20260920-000070": {
     "cabin_image_url": "",
@@ -1819,18 +1795,18 @@
     "cabin_uploaded": false,
     "cccd": "051081002168",
     "created_at": "23/11/2026 08:49:13",
-    "dieukien_totnghiep": "Không",
+    "dieukien_totnghiep": "Đạt",
     "hang": "B",
-    "has_lythuyet": false,
+    "has_lythuyet": true,
     "has_phien_pdf": true,
     "hoten": "PHẠM VĂN THANH",
     "is_my_query": true,
     "ketqua": "Đạt",
     "khoa": "CD_238B",
-    "lythuyet_dat": false,
-    "lythuyet_pdf_url": null,
-    "lythuyet_reason": "Chưa tra cứu lý thuyết (/lythuyet)",
-    "lythuyet_status": "Chưa tra",
+    "lythuyet_dat": true,
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577317752174157996/52001-20260920-000070_lythuyet.pdf?ex=6b101f21&is=6b0ecda1&hm=10022d9d81c3f61cc55c493b3e9355e4e6e199f0c7eb4dd90c7f7d75068ef653&",
+    "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
+    "lythuyet_status": "Đạt",
     "mahv": "52001-20260920-000070",
     "ngaysinh": "13/02/1981",
     "note": "GV: Trần Thái Trung Thắng",
@@ -1893,115 +1869,100 @@
       },
       "phap_luat": {
         "name": "Pháp luật TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "ktlx": {
         "name": "Kỹ thuật lái xe TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "cau_tao": {
         "name": "Cấu tạo TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "dao_duc": {
         "name": "Đạo đức + PCCC TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "mo_phong": {
         "name": "Mô phỏng (LT)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "note_cabin": {
         "name": "Note Cabin (Bài cabin)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "da_nop_hd": {
         "name": "Đã nộp HĐ",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "gio_cao_toc": {
         "name": "Giờ Cao Tốc",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "van_toc_tb": {
         "name": "Vận tốc TB",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "FAIL",
         "exempt": true,
-        "rule": "Miễn trừ (Bỏ qua)",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Miễn trừ (Bỏ qua)"
       }
     },
-    "totnghiep_failing": [
-      "Chưa tra cứu lý thuyết (/lythuyet)"
-    ],
-    "totnghiep_has_pdf": false,
-    "totnghiep_reason": "Chưa đạt: Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "01/12/2026 09:39:32",
+    "totnghiep_failing": [],
+    "totnghiep_has_pdf": true,
+    "totnghiep_reason": "Đủ điều kiện thi tốt nghiệp: Đủ Km, Giờ, Ngày đường thực hành DAT và các môn Lý thuyết (Miễn trừ hình cabin)",
+    "updated_at": "01/12/2026 13:37:43",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -2037,12 +1998,14 @@
     ],
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576610762300854392/avatar.jpg?ex=6b0d8cb1&is=6b0c3b31&hm=700061a536c33239d235447700e9e765cb16eea87f46b1f5e73aa765d5079155&",
     "is_dat_embed": true,
-    "msg_id": "1576610701693288489",
-    "msg_time": "2026-11-29T14:48:03.294000+00:00",
+    "msg_id": "1577317731835846820",
+    "msg_time": "2026-12-01T13:37:32.416000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "pdf_filename": "PHAM_VAN_THANH_CD_238B_phienhoc.pdf",
-    "is_phien_embed": true
+    "is_phien_embed": true,
+    "lythuyet_pdf_filename": "52001-20260920-000070_lythuyet.pdf",
+    "xe_phan": "77A17692"
   },
   "52001-20260920-000049": {
     "cabin_image_url": "",
@@ -2052,16 +2015,16 @@
     "created_at": "23/11/2026 08:49:13",
     "dieukien_totnghiep": "Không",
     "hang": "B",
-    "has_lythuyet": false,
+    "has_lythuyet": true,
     "has_phien_pdf": false,
     "hoten": "PHAN VĂN THỦY",
     "is_my_query": true,
     "ketqua": "Chưa Đạt",
     "khoa": "CD_238B",
-    "lythuyet_dat": false,
-    "lythuyet_pdf_url": null,
-    "lythuyet_reason": "Chưa tra cứu lý thuyết (/lythuyet)",
-    "lythuyet_status": "Chưa tra",
+    "lythuyet_dat": true,
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577317800773427291/52001-20260920-000049_lythuyet.pdf?ex=6b101f2c&is=6b0ecdac&hm=689eeee657140fe4ad0f9c00ed8c96740e7b6aa653cd5b41f4868df4d93ac322&",
+    "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
+    "lythuyet_status": "Đạt",
     "mahv": "52001-20260920-000049",
     "ngaysinh": "01/10/1977",
     "note": "GV: Trần Thái Trung Thắng",
@@ -2124,118 +2087,104 @@
       },
       "phap_luat": {
         "name": "Pháp luật TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "ktlx": {
         "name": "Kỹ thuật lái xe TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "cau_tao": {
         "name": "Cấu tạo TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "dao_duc": {
         "name": "Đạo đức + PCCC TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "mo_phong": {
         "name": "Mô phỏng (LT)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "note_cabin": {
         "name": "Note Cabin (Bài cabin)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "da_nop_hd": {
         "name": "Đã nộp HĐ",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "gio_cao_toc": {
         "name": "Giờ Cao Tốc",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "van_toc_tb": {
         "name": "Vận tốc TB",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "FAIL",
         "exempt": true,
-        "rule": "Miễn trừ (Bỏ qua)",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Miễn trừ (Bỏ qua)"
       }
     },
     "totnghiep_failing": [
       "Số Km DAT (597.8/810 km)",
       "Thời gian DAT (thiếu 5.0h, thiếu đêm (2.7/3.0h))",
-      "Số ngày đường (4/5 ngày)",
-      "Chưa tra cứu lý thuyết (/lythuyet)"
+      "Số ngày đường (4/5 ngày)"
     ],
-    "totnghiep_has_pdf": false,
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (597.8/810 km), Thời gian DAT (thiếu 5.0h, thiếu đêm (2.7/3.0h)), Số ngày đường (4/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "01/12/2026 09:39:32",
+    "totnghiep_has_pdf": true,
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (597.8/810 km), Thời gian DAT (thiếu 5.0h, thiếu đêm (2.7/3.0h)), Số ngày đường (4/5 ngày)",
+    "updated_at": "01/12/2026 13:37:50",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -2265,10 +2214,12 @@
     ],
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576435151020368052/avatar.jpg?ex=6b0ce924&is=6b0b97a4&hm=4fcc4f8ea39a20776e3eb4f93d92cc30ec22f198563f655b82b04c0bc8d5891e&",
     "is_dat_embed": true,
-    "msg_id": "1576435133161152607",
-    "msg_time": "2026-11-29T03:10:24.494000+00:00",
+    "msg_id": "1577317778686218350",
+    "msg_time": "2026-12-01T13:37:43.586000+00:00",
     "interaction_user_id": "1574670927948423262",
-    "interaction_username": "tranthang0234"
+    "interaction_username": "tranthang0234",
+    "lythuyet_pdf_filename": "52001-20260920-000049_lythuyet.pdf",
+    "xe_phan": "77A43613"
   },
   "52001-20261007-000003": {
     "cabin_image_url": "",
@@ -2458,7 +2409,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "01/12/2026 09:39:32",
+    "updated_at": "01/12/2026 07:25:51",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -2691,7 +2642,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000114": {
     "cabin_image_url": "",
@@ -2884,7 +2835,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000031": {
     "cabin_image_url": "",
@@ -3077,7 +3028,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000096": {
     "cabin_image_url": "",
@@ -3270,7 +3221,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000026": {
     "cabin_image_url": "",
@@ -3463,7 +3414,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000028": {
     "cabin_image_url": "",
@@ -3656,7 +3607,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000018": {
     "cabin_image_url": "",
@@ -3849,7 +3800,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000049": {
     "cabin_image_url": "",
@@ -4042,7 +3993,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000113": {
     "cabin_image_url": "",
@@ -4235,7 +4186,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000029": {
     "cabin_image_url": "",
@@ -4428,7 +4379,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000075": {
     "cabin_image_url": "",
@@ -4621,7 +4572,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000109": {
     "cabin_image_url": "",
@@ -4814,7 +4765,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000115": {
     "cabin_image_url": "",
@@ -5007,7 +4958,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000108": {
     "cabin_image_url": "",
@@ -5200,7 +5151,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000071": {
     "cabin_image_url": "",
@@ -5393,7 +5344,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000111": {
     "cabin_image_url": "",
@@ -5586,7 +5537,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000110": {
     "cabin_image_url": "",
@@ -5779,7 +5730,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000107": {
     "cabin_image_url": "",
@@ -5972,7 +5923,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000043": {
     "cabin_image_url": "",
@@ -6165,7 +6116,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261105-000027": {
     "cabin_image_url": "",
@@ -6358,7 +6309,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261007-000024": {
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1574185110650101931/avatar.jpg?ex=6b04b9a1&is=6b036821&hm=51f9a4fb4c98486d0ffe4af718efbd4235a89acd784316dc2618d980c487b3fe&",
@@ -6559,7 +6510,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (194.8/825 km), Thời gian DAT (thiếu 18.8h, thiếu đêm (0.0/2.0h), thiếu TĐ (1.7/2.0h)), Số ngày đường (1/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261007-000023": {
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1574185102542512128/avatar.jpg?ex=6b04b99f&is=6b03681f&hm=566fbfe88a76fd3c7b0070850cd0d91c98cac72a8cd9295757fdd62a174b89c1&",
@@ -6772,7 +6723,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (601.0/825 km), Thời gian DAT (thiếu 8.0h, thiếu đêm (0.0/2.0h)), Số ngày đường (3/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261016-000041": {
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576090502871388271/avatar.jpg?ex=6b0ba82a&is=6b0a56aa&hm=a2cddc0aa32983d239f421a388523219b2f6398ac3d6202be615d7c1eb9ab6d3&",
@@ -7001,7 +6952,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "01/12/2026 09:39:32",
+    "updated_at": "01/12/2026 07:25:51",
     "xe_phan": "81A78293",
     "is_dat_embed": true,
     "_force_unmark_deleted": true
@@ -7233,7 +7184,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "01/12/2026 09:39:32",
+    "updated_at": "01/12/2026 07:25:51",
     "xe_phan": "81A78293",
     "is_dat_embed": true,
     "_force_unmark_deleted": true
@@ -7450,7 +7401,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (601.6/825 km), Thời gian DAT (thiếu 9.6h, thiếu đêm (0.0/2.0h)), Số ngày đường (3/5 ngày), Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "01/12/2026 09:39:32",
+    "updated_at": "01/12/2026 07:25:51",
     "xe_phan": "81A78293",
     "is_dat_embed": true,
     "_force_unmark_deleted": true
@@ -7682,7 +7633,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "01/12/2026 09:39:32",
+    "updated_at": "01/12/2026 07:25:51",
     "xe_phan": "81A78293",
     "is_dat_embed": true,
     "_force_unmark_deleted": true
@@ -7856,7 +7807,7 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (468.6/825 km), Thời gian DAT (thiếu 11.8h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (2/5 ngày)",
-    "updated_at": "01/12/2026 11:09:27",
+    "updated_at": "01/12/2026 11:08:43",
     "suckhoe": "Chưa có dữ liệu",
     "so_phien_hople": 0,
     "so_phien_loi": 0,
@@ -8105,7 +8056,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "01/12/2026 09:39:32",
+    "updated_at": "01/12/2026 07:25:51",
     "_force_unmark_deleted": true
   },
   "52001-20261004-000074": {
@@ -8331,7 +8282,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "01/12/2026 09:39:32",
+    "updated_at": "01/12/2026 07:25:51",
     "xe_phan": "77A31059"
   },
   "52001-20261007-000022": {
@@ -8559,7 +8510,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (521.6/825 km), Thời gian DAT (thiếu 12.0h), Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "01/12/2026 09:39:32",
+    "updated_at": "01/12/2026 07:25:51",
     "_force_unmark_deleted": true
   },
   "52001-20261004-000028": {
@@ -8773,7 +8724,7 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (687.1/710 km), Thời gian DAT (thiếu đêm (2.3/2.5h))",
-    "updated_at": "01/12/2026 13:16:34",
+    "updated_at": "01/12/2026 13:16:18",
     "xe_phan": "77A31059"
   },
   "52001-20261004-000018": {
@@ -8967,7 +8918,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261004-000073": {
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576460656658350140/avatar.jpg?ex=6b0d00e5&is=6b0baf65&hm=3c0bfa52ce97cf0d6d68b83fd953cbfb4cad85a0b1f144b37dc53dfacfdb9609&",
@@ -9196,7 +9147,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "01/12/2026 09:39:32"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261004-000017": {
     "cabin_image_url": "",
@@ -9388,7 +9339,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (545.3/710 km), Số ngày đường (4/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "01/12/2026 11:08:35",
+    "updated_at": "01/12/2026 11:08:07",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -9622,7 +9573,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (226.8/710 km), Thời gian DAT (thiếu 6.1h, thiếu đêm (0.0/2.5h)), Số ngày đường (2/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "01/12/2026 09:39:32",
+    "updated_at": "01/12/2026 07:25:51",
     "xe": "76A33872",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
@@ -9869,11 +9820,11 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (802.6/825 km), Thời gian DAT (thiếu 0.8h), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "01/12/2026 09:39:32",
+    "updated_at": "01/12/2026 07:25:51",
     "_force_unmark_deleted": true
   },
   "52001-20261016-000102": {
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577227357004238848/avatar.jpg?ex=6b0fcaf1&is=6b0e7971&hm=d8cd551147469bc3861182565c2bf1caf4416a0bbc7192aff35f064afa189da5&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577244092704890890/avatar.jpg?ex=6b0fda87&is=6b0e8907&hm=d9ba0265a9d1ae009c82a837b426cbe6d73c5db121484edbd4721321099c4118&",
     "cccd": "051204002881",
     "created_at": "16/11/2026 20:13:32",
     "dieukien_totnghiep": "Không",
@@ -9906,8 +9857,8 @@
     "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
     "lythuyet_status": "Đạt",
     "mahv": "52001-20261016-000102",
-    "msg_id": "1577227340373827664",
-    "msg_time": "2026-12-01T07:38:21.412000+00:00",
+    "msg_id": "1577244075394998272",
+    "msg_time": "2026-12-01T08:44:51.352000+00:00",
     "ngaysinh": "28/06/2004",
     "note": "",
     "overall_pct": 27.2,
@@ -9922,7 +9873,7 @@
     "so_phien_hople": 0,
     "so_phien_loi": 0,
     "songay_dat": false,
-    "songay_str": "1/5 ngày",
+    "songay_str": "2/5 ngày",
     "suckhoe": "Chưa có dữ liệu",
     "target_gio": 24.0,
     "target_km": 825.0,
@@ -9960,8 +9911,8 @@
         "name": "Số ngày chạy đường DAT",
         "group": "DAT",
         "status": "FAIL",
-        "value": "1/5 ngày",
-        "detail": "Chưa đủ số ngày đường (1/5 ngày)",
+        "value": "2/5 ngày",
+        "detail": "Chưa đủ số ngày đường (2/5 ngày)",
         "rule": "Tối thiểu 4 hoặc 5 ngày đường",
         "exempt": false
       },
@@ -10060,11 +10011,11 @@
     "totnghiep_failing": [
       "Số Km DAT (240.9/825 km)",
       "Thời gian DAT (thiếu 18.2h, thiếu đêm (0.0/2.0h))",
-      "Số ngày đường (1/5 ngày)"
+      "Số ngày đường (2/5 ngày)"
     ],
     "totnghiep_has_pdf": true,
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (240.9/825 km), Thời gian DAT (thiếu 18.2h, thiếu đêm (0.0/2.0h)), Số ngày đường (1/5 ngày)",
-    "updated_at": "01/12/2026 09:39:32",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (240.9/825 km), Thời gian DAT (thiếu 18.2h, thiếu đêm (0.0/2.0h)), Số ngày đường (2/5 ngày)",
+    "updated_at": "01/12/2026 08:44:56",
     "xe_phan": "81A78293",
     "is_dat_embed": true
   },
@@ -10269,12 +10220,12 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (108.4/710 km), Thời gian DAT (thiếu 8.8h, thiếu đêm (0.0/2.5h)), Số ngày đường (1/5 ngày), Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "01/12/2026 09:39:33",
+    "updated_at": "01/12/2026 07:25:51",
     "xe_phan": "76A33872",
     "_force_unmark_deleted": true
   },
   "52001-20261016-000100": {
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577297113895804939/avatar.jpg?ex=6b100be8&is=6b0eba68&hm=1aeff7ef1eca495d6f399630bf8dad30538de0535adbf426f851ba694ae77859&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577280228332408926/avatar.jpg?ex=6b0ffc2e&is=6b0eaaae&hm=8b9afea8414905153299633d534c996ec98b7dafa3b643aa88a29d5f83fc7118&",
     "cccd": "051205004748",
     "created_at": "16/11/2026 20:13:15",
     "dieukien_totnghiep": "Không",
@@ -10282,8 +10233,8 @@
     "has_lythuyet": true,
     "has_phien_pdf": false,
     "hoten": "PHẠM ĐĂNG KHÔI",
-    "interaction_user_id": "1547866401178517606",
-    "interaction_username": "nguyenvansy66913",
+    "interaction_user_id": "1574670927948423262",
+    "interaction_username": "tranthang0234",
     "is_my_query": true,
     "ketqua": "Chưa Đạt",
     "khoa": "CD_15C1",
@@ -10312,8 +10263,8 @@
     "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
     "lythuyet_status": "Đạt",
     "mahv": "52001-20261016-000100",
-    "msg_id": "1577297096866795550",
-    "msg_time": "2026-12-01T12:15:32.656000+00:00",
+    "msg_id": "1577280212033339404",
+    "msg_time": "2026-12-01T11:08:26.998000+00:00",
     "ngaysinh": "04/04/2005",
     "note": "",
     "overall_pct": 31.4,
@@ -10470,7 +10421,7 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (262.3/825 km), Thời gian DAT (thiếu 16.6h, thiếu đêm (0.3/2.0h)), Số ngày đường (2/5 ngày)",
-    "updated_at": "01/12/2026 12:15:51",
+    "updated_at": "01/12/2026 11:08:31",
     "xe_phan": "81A78293",
     "is_dat_embed": true
   },
@@ -10507,7 +10458,7 @@
     "ketqua": "Chưa Đạt",
     "is_my_query": true,
     "created_at": "27/11/2026 08:49:17",
-    "updated_at": "01/12/2026 09:39:33",
+    "updated_at": "01/12/2026 07:25:51",
     "note": "GV: Nguyễn Văn Hiến",
     "target_km": 810.0,
     "target_gio": 20.0,
@@ -10719,14 +10670,14 @@
     "khoa": "CD_238B",
     "hang": "B",
     "sdt": "",
-    "quangduong": 811.83,
-    "thoigian": 20.13,
+    "quangduong": 664.42,
+    "thoigian": 16.28,
     "thoigian_dem": 3.52,
     "thoigian_tudong": 3.07,
-    "songay_str": "5/5 ngày",
-    "songay_dat": true,
-    "quangduong_dat": true,
-    "thoigian_dat": true,
+    "songay_str": "4/5 ngày",
+    "songay_dat": false,
+    "quangduong_dat": false,
+    "thoigian_dat": false,
     "thoigian_dem_dat": true,
     "thoigian_tudong_dat": true,
     "cabin_uploaded": false,
@@ -10741,20 +10692,20 @@
     "has_lythuyet": false,
     "lythuyet_pdf_url": null,
     "pdf_url": null,
-    "ketqua": "Đạt",
+    "ketqua": "Chưa Đạt",
     "is_my_query": true,
     "created_at": "27/11/2026 08:49:17",
-    "updated_at": "01/12/2026 11:20:12",
+    "updated_at": "01/12/2026 07:25:51",
     "note": "GV: Nguyễn Văn Hiến",
     "target_km": 810.0,
     "target_gio": 20.0,
     "thoigian_dem_toithieu": 3.0,
     "thoigian_tudong_toithieu": 2.0,
-    "pct_km": 100.0,
-    "pct_gio": 100.0,
-    "overall_pct": 100.0,
-    "quangduong_thieu": 0.0,
-    "thoigian_thieu": 0.0,
+    "pct_km": 82.0,
+    "pct_gio": 81.4,
+    "overall_pct": 81.8,
+    "quangduong_thieu": 145.6,
+    "thoigian_thieu": 3.7,
     "thoigian_dem_thieu": 0.0,
     "thoigian_tudong_thieu": 0.0,
     "has_phien_pdf": false,
@@ -10765,27 +10716,27 @@
       "dat_quangduong": {
         "name": "Số Km thực hành DAT",
         "group": "DAT",
-        "status": "PASS",
-        "value": "811.8 / 810 km",
-        "detail": "Đã hoàn thành 811.8 / 810 km",
+        "status": "FAIL",
+        "value": "664.4 / 810 km",
+        "detail": "Thiếu 145.6 km",
         "rule": "Định mức tối thiểu 810 km",
         "exempt": false
       },
       "dat_thoigian": {
         "name": "Thời gian thực hành DAT",
         "group": "DAT",
-        "status": "PASS",
-        "value": "20.1 / 20h (Đêm: 3.5h, TĐ: 3.1h)",
-        "detail": "Đã hoàn thành 20.1 / 20h",
+        "status": "FAIL",
+        "value": "16.3 / 20h (Đêm: 3.5h, TĐ: 3.1h)",
+        "detail": "Chưa đạt thời gian (thiếu 3.7h)",
         "rule": "Tối thiểu 20h (gồm đêm; tự động 2.0h)",
         "exempt": false
       },
       "dat_songay": {
         "name": "Số ngày chạy đường DAT",
         "group": "DAT",
-        "status": "PASS",
-        "value": "5/5 ngày",
-        "detail": "Đã hoàn thành 5/5 ngày",
+        "status": "FAIL",
+        "value": "4/5 ngày",
+        "detail": "Chưa đủ số ngày đường (4/5 ngày)",
         "rule": "Tối thiểu 4 hoặc 5 ngày đường",
         "exempt": false
       },
@@ -10895,11 +10846,14 @@
       }
     },
     "totnghiep_failing": [
+      "Số Km DAT (664.4/810 km)",
+      "Thời gian DAT (thiếu 3.7h)",
+      "Số ngày đường (4/5 ngày)",
       "Chưa tra cứu lý thuyết (/lythuyet)"
     ],
     "totnghiep_has_pdf": false,
     "dieukien_totnghiep": "Không",
-    "totnghiep_reason": "Chưa đạt: Chưa tra cứu lý thuyết (/lythuyet)",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (664.4/810 km), Thời gian DAT (thiếu 3.7h), Số ngày đường (4/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -10925,18 +10879,12 @@
         "km": 133.9,
         "gio": 3.06,
         "phien": 1
-      },
-      {
-        "ngay": "01/12/2026",
-        "km": 147.4,
-        "gio": 3.85,
-        "phien": 2
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577283143726014564/avatar.jpg?ex=6b0ffee5&is=6b0ead65&hm=a49855badf1def145d7d2cbe74ec1c45ea151c69a02774164f9faefc056dc3a8&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577200697735385110/avatar.jpg?ex=6b0fb21d&is=6b0e609d&hm=2ac67e198abf6f1256f3fa807b0f6eca71baa75b5ed1f07db012e3e2d6e79601&",
     "is_dat_embed": true,
-    "msg_id": "1577283116203253923",
-    "msg_time": "2026-12-01T11:19:59.406000+00:00",
+    "msg_id": "1577200680085495808",
+    "msg_time": "2026-12-01T05:52:25.104000+00:00",
     "interaction_user_id": "1476601908847317097",
     "interaction_username": "duytrung15203"
   },
@@ -11131,7 +11079,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
-    "updated_at": "01/12/2026 09:39:33"
+    "updated_at": "01/12/2026 07:25:51"
   },
   "52001-20261022-000008": {
     "mahv": "52001-20261022-000008",
@@ -11291,7 +11239,7 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/810 km), Thời gian DAT (thiếu 20.0h, thiếu đêm (0.0/3.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày), Đang chờ tải báo cáo lý thuyết",
     "created_at": "29/11/2026 03:12:22",
-    "updated_at": "01/12/2026 09:39:33",
+    "updated_at": "01/12/2026 07:25:51",
     "note": "",
     "target_km": 810.0,
     "target_gio": 20.0,
@@ -11471,7 +11419,7 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/810 km), Thời gian DAT (thiếu 20.0h, thiếu đêm (0.0/3.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày), Đang chờ tải báo cáo lý thuyết",
     "created_at": "29/11/2026 03:12:23",
-    "updated_at": "01/12/2026 09:39:33",
+    "updated_at": "01/12/2026 07:25:51",
     "note": "",
     "target_km": 810.0,
     "target_gio": 20.0,
@@ -11651,7 +11599,7 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/810 km), Thời gian DAT (thiếu 20.0h, thiếu đêm (0.0/3.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày), Đang chờ tải báo cáo lý thuyết",
     "created_at": "29/11/2026 03:12:24",
-    "updated_at": "01/12/2026 09:39:33",
+    "updated_at": "01/12/2026 07:25:51",
     "note": "",
     "target_km": 810.0,
     "target_gio": 20.0,
@@ -11831,7 +11779,7 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/810 km), Thời gian DAT (thiếu 20.0h, thiếu đêm (0.0/3.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày), Đang chờ tải báo cáo lý thuyết",
     "created_at": "29/11/2026 03:12:25",
-    "updated_at": "01/12/2026 09:39:33",
+    "updated_at": "01/12/2026 07:25:51",
     "note": "",
     "target_km": 810.0,
     "target_gio": 20.0,
@@ -11885,7 +11833,7 @@
     "pdf_url": null,
     "ketqua": "Chưa tra DAT",
     "created_at": "29/11/2026 23:10:41",
-    "updated_at": "01/12/2026 09:39:33",
+    "updated_at": "01/12/2026 07:25:51",
     "note": "",
     "target_km": 810.0,
     "target_gio": 20.0,
@@ -12047,614 +11995,448 @@
     "totnghiep_reason": "Chưa tra cứu DAT và Lý thuyết",
     "is_my_query": true
   },
-  "52001-20261116-000109": {
-    "mahv": "52001-20261116-000109",
-    "hoten": "VÕ MINH THẢO",
-    "ngaysinh": "01/06/1993",
-    "cccd": "056093003136",
-    "hang": "Cm-CE",
-    "khoa": "CD_30CE",
-    "quangduong": 211.1,
-    "quangduong_dat": true,
-    "quangduong_thieu": 0.0,
-    "thoigian": 5.06,
-    "thoigian_dat": true,
-    "thoigian_thieu": 0.0,
-    "thoigian_dem": 1.53,
-    "thoigian_dem_dat": true,
-    "thoigian_dem_toithieu": 1.0,
-    "thoigian_tudong": 0.0,
-    "thoigian_tudong_dat": true,
-    "suckhoe": "Chưa có dữ liệu",
-    "songay_str": "2/2 ngày",
+  "52001-20260920-000113": {
+    "hoten": "TRẦN THỊ THANH NHÀN",
+    "cccd": "052306001691",
+    "mahv": "52001-20260920-000113",
+    "ngaysinh": "30/10/2006",
+    "khoa": "CD_238B",
+    "hang": "B",
+    "sdt": "",
+    "quangduong": 871.17,
+    "thoigian": 20.23,
+    "thoigian_dem": 6.6,
+    "thoigian_tudong": 2.0,
+    "songay_str": "6/5 ngày",
     "songay_dat": true,
-    "lich_trinh_ngay": [
-      {
-        "ngay": "30/11/2026",
-        "km": 190.2,
-        "gio": 4.51,
-        "phien": 4
-      },
-      {
-        "ngay": "01/12/2026",
-        "km": 20.9,
-        "gio": 0.55,
-        "phien": 1
-      }
-    ],
+    "quangduong_dat": true,
+    "thoigian_dat": true,
+    "thoigian_dem_dat": true,
+    "thoigian_tudong_dat": true,
+    "cabin_uploaded": false,
+    "cabin_status": "",
+    "cabin_image_url": "",
     "so_phien_hople": 0,
     "so_phien_loi": 0,
-    "ketqua": "Đạt",
+    "phien_status": "Chưa tra phiên",
+    "phien_loi_detail": [],
+    "phien_recoverable_cars": [],
+    "phien_permanent_reasons": [],
+    "has_lythuyet": true,
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577317609009971220/52001-20260920-000113_lythuyet.pdf?ex=6b101eff&is=6b0ecd7f&hm=cbed68c46c7df07aa92edd8b3b0299b0157d18d06c4d6d5404d4329b44542e19&",
     "pdf_url": null,
-    "pdf_filename": null,
-    "note": "",
-    "is_dat_embed": true,
-    "msg_id": "1577016815245074523",
-    "msg_time": "2026-11-30T17:41:48.310000+00:00",
-    "interaction_user_id": "1380096710386384937",
-    "interaction_username": "trongnhan0000",
+    "ketqua": "Đạt",
     "is_my_query": true,
-    "created_at": "30/11/2026 09:17:19",
-    "updated_at": "01/12/2026 09:39:33",
-    "target_km": 210.0,
-    "target_gio": 5.0,
-    "thoigian_tudong_toithieu": 0.0,
+    "created_at": "01/12/2026 13:35:07",
+    "updated_at": "01/12/2026 13:37:04",
+    "note": "GV: Nguyễn Văn Hiến",
+    "target_km": 810.0,
+    "target_gio": 20.0,
+    "thoigian_dem_toithieu": 3.0,
+    "thoigian_tudong_toithieu": 2.0,
     "pct_km": 100.0,
     "pct_gio": 100.0,
     "overall_pct": 100.0,
+    "quangduong_thieu": 0.0,
+    "thoigian_thieu": 0.0,
     "thoigian_dem_thieu": 0.0,
     "thoigian_tudong_thieu": 0.0,
-    "has_lythuyet": false,
     "has_phien_pdf": false,
-    "phien_status": "Chưa tra phiên",
-    "lythuyet_dat": false,
-    "lythuyet_status": "Chưa tra",
-    "lythuyet_reason": "Chưa tra cứu lý thuyết (/lythuyet)",
+    "lythuyet_dat": true,
+    "lythuyet_status": "Đạt",
+    "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
     "totnghiep_details": {
       "dat_quangduong": {
         "name": "Số Km thực hành DAT",
         "group": "DAT",
         "status": "PASS",
-        "value": "211.1 / 210 km",
-        "detail": "Đã hoàn thành 211.1 / 210 km",
-        "rule": "Định mức tối thiểu 210 km",
+        "value": "871.2 / 810 km",
+        "detail": "Đã hoàn thành 871.2 / 810 km",
+        "rule": "Định mức tối thiểu 810 km",
         "exempt": false
       },
       "dat_thoigian": {
         "name": "Thời gian thực hành DAT",
         "group": "DAT",
         "status": "PASS",
-        "value": "5.1 / 5h (Đêm: 1.5h, TĐ: Bỏ qua)",
-        "detail": "Đã hoàn thành 5.1 / 5h",
-        "rule": "Tối thiểu 5h (gồm đêm; miễn trừ xe tự động)",
+        "value": "20.2 / 20h (Đêm: 6.6h, TĐ: 2.0h)",
+        "detail": "Đã hoàn thành 20.2 / 20h",
+        "rule": "Tối thiểu 20h (gồm đêm; tự động 2.0h)",
         "exempt": false
       },
       "dat_songay": {
         "name": "Số ngày chạy đường DAT",
         "group": "DAT",
         "status": "PASS",
-        "value": "2/2 ngày",
-        "detail": "Đã hoàn thành 2/2 ngày",
+        "value": "6/5 ngày",
+        "detail": "Đã hoàn thành 6/5 ngày",
         "rule": "Tối thiểu 4 hoặc 5 ngày đường",
         "exempt": false
       },
       "phap_luat": {
         "name": "Pháp luật TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "ktlx": {
         "name": "Kỹ thuật lái xe TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "cau_tao": {
         "name": "Cấu tạo TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "dao_duc": {
         "name": "Đạo đức + PCCC TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "mo_phong": {
         "name": "Mô phỏng (LT)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "note_cabin": {
         "name": "Note Cabin (Bài cabin)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "da_nop_hd": {
         "name": "Đã nộp HĐ",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "gio_cao_toc": {
         "name": "Giờ Cao Tốc",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "van_toc_tb": {
         "name": "Vận tốc TB",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "FAIL",
         "exempt": true,
-        "rule": "Miễn trừ (Bỏ qua)",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Miễn trừ (Bỏ qua)"
       }
     },
-    "totnghiep_failing": [
-      "Chưa tra cứu lý thuyết (/lythuyet)"
-    ],
-    "totnghiep_has_pdf": false,
-    "dieukien_totnghiep": "Không",
-    "totnghiep_reason": "Chưa đạt: Chưa tra cứu lý thuyết (/lythuyet)"
-  },
-  "52001-20261116-000103": {
-    "mahv": "52001-20261116-000103",
-    "hoten": "NGUYỄN PHÚC THIỆN",
-    "ngaysinh": "26/11/1990",
-    "cccd": "056090004685",
-    "hang": "Cm-CE",
-    "khoa": "CD_30CE",
-    "quangduong": 211.79,
-    "quangduong_dat": true,
-    "quangduong_thieu": 0.0,
-    "thoigian": 5.05,
-    "thoigian_dat": true,
-    "thoigian_thieu": 0.0,
-    "thoigian_dem": 4.38,
-    "thoigian_dem_dat": true,
-    "thoigian_dem_toithieu": 1.0,
-    "thoigian_tudong": 0.0,
-    "thoigian_tudong_dat": true,
+    "totnghiep_failing": [],
+    "totnghiep_has_pdf": true,
+    "dieukien_totnghiep": "Đạt",
+    "totnghiep_reason": "Đủ điều kiện thi tốt nghiệp: Đủ Km, Giờ, Ngày đường thực hành DAT và các môn Lý thuyết (Miễn trừ hình cabin)",
     "suckhoe": "Chưa có dữ liệu",
-    "songay_str": "2/2 ngày",
-    "songay_dat": true,
     "lich_trinh_ngay": [
       {
-        "ngay": "30/11/2026",
-        "km": 174.3,
-        "gio": 4.04,
+        "ngay": "06/11/2026",
+        "km": 196.6,
+        "gio": 4.48,
         "phien": 3
       },
       {
-        "ngay": "01/12/2026",
-        "km": 37.5,
-        "gio": 1.01,
+        "ngay": "08/11/2026",
+        "km": 263.8,
+        "gio": 5.49,
+        "phien": 3
+      },
+      {
+        "ngay": "16/11/2026",
+        "km": 136.6,
+        "gio": 3.41,
+        "phien": 2
+      },
+      {
+        "ngay": "19/11/2026",
+        "km": 80.7,
+        "gio": 2.11,
         "phien": 1
+      },
+      {
+        "ngay": "25/11/2026",
+        "km": 56.8,
+        "gio": 1.63,
+        "phien": 1
+      },
+      {
+        "ngay": "28/11/2026",
+        "km": 136.7,
+        "gio": 3.11,
+        "phien": 3
       }
     ],
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577317223645585588/avatar.jpg?ex=6b101ea3&is=6b0ecd23&hm=a7c09ca05b2c363e8fe7fe2ad62a3abe3fe98cc95c2c9954e0382e4d381c67b6&",
+    "is_dat_embed": true,
+    "msg_id": "1577317589921570938",
+    "msg_time": "2026-12-01T13:36:58.581000+00:00",
+    "interaction_user_id": "1574670927948423262",
+    "interaction_username": "tranthang0234",
+    "lythuyet_pdf_filename": "52001-20260920-000113_lythuyet.pdf",
+    "xe_phan": "77A02125"
+  },
+  "52001-20260920-000112": {
+    "hoten": "TRẦN THỊ NHUNG",
+    "cccd": "052199001701",
+    "mahv": "52001-20260920-000112",
+    "ngaysinh": "06/01/1999",
+    "khoa": "CD_238B",
+    "hang": "B",
+    "sdt": "",
+    "quangduong": 811.39,
+    "thoigian": 20.07,
+    "thoigian_dem": 12.52,
+    "thoigian_tudong": 2.0,
+    "songay_str": "6/5 ngày",
+    "songay_dat": true,
+    "quangduong_dat": true,
+    "thoigian_dat": true,
+    "thoigian_dem_dat": true,
+    "thoigian_tudong_dat": true,
+    "cabin_uploaded": false,
+    "cabin_status": "",
+    "cabin_image_url": "",
     "so_phien_hople": 0,
     "so_phien_loi": 0,
-    "ketqua": "Đạt",
+    "phien_status": "Chưa tra phiên",
+    "phien_loi_detail": [],
+    "phien_recoverable_cars": [],
+    "phien_permanent_reasons": [],
+    "has_lythuyet": true,
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577317571357704263/52001-20260920-000112_lythuyet.pdf?ex=6b101ef6&is=6b0ecd76&hm=f8fa6e0e9696dab75c42837ab9b7e251e030dd6e3073256d907f6a99035a6247&",
     "pdf_url": null,
-    "pdf_filename": null,
-    "note": "",
-    "is_dat_embed": true,
-    "msg_id": "1577039983380799702",
-    "msg_time": "2026-11-30T19:13:52.024000+00:00",
-    "interaction_user_id": "1380096710386384937",
-    "interaction_username": "trongnhan0000",
+    "ketqua": "Đạt",
     "is_my_query": true,
-    "created_at": "30/11/2026 16:57:00",
-    "updated_at": "01/12/2026 09:39:33",
-    "target_km": 210.0,
-    "target_gio": 5.0,
-    "thoigian_tudong_toithieu": 0.0,
+    "created_at": "01/12/2026 13:35:07",
+    "updated_at": "01/12/2026 13:36:55",
+    "note": "GV: Nguyễn Văn Hiến",
+    "target_km": 810.0,
+    "target_gio": 20.0,
+    "thoigian_dem_toithieu": 3.0,
+    "thoigian_tudong_toithieu": 2.0,
     "pct_km": 100.0,
     "pct_gio": 100.0,
     "overall_pct": 100.0,
+    "quangduong_thieu": 0.0,
+    "thoigian_thieu": 0.0,
     "thoigian_dem_thieu": 0.0,
     "thoigian_tudong_thieu": 0.0,
-    "has_lythuyet": false,
     "has_phien_pdf": false,
-    "phien_status": "Chưa tra phiên",
-    "lythuyet_dat": false,
-    "lythuyet_status": "Chưa tra",
-    "lythuyet_reason": "Chưa tra cứu lý thuyết (/lythuyet)",
+    "lythuyet_dat": true,
+    "lythuyet_status": "Đạt",
+    "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
     "totnghiep_details": {
       "dat_quangduong": {
         "name": "Số Km thực hành DAT",
         "group": "DAT",
         "status": "PASS",
-        "value": "211.8 / 210 km",
-        "detail": "Đã hoàn thành 211.8 / 210 km",
-        "rule": "Định mức tối thiểu 210 km",
+        "value": "811.4 / 810 km",
+        "detail": "Đã hoàn thành 811.4 / 810 km",
+        "rule": "Định mức tối thiểu 810 km",
         "exempt": false
       },
       "dat_thoigian": {
         "name": "Thời gian thực hành DAT",
         "group": "DAT",
         "status": "PASS",
-        "value": "5.0 / 5h (Đêm: 4.4h, TĐ: Bỏ qua)",
-        "detail": "Đã hoàn thành 5.0 / 5h",
-        "rule": "Tối thiểu 5h (gồm đêm; miễn trừ xe tự động)",
+        "value": "20.1 / 20h (Đêm: 12.5h, TĐ: 2.0h)",
+        "detail": "Đã hoàn thành 20.1 / 20h",
+        "rule": "Tối thiểu 20h (gồm đêm; tự động 2.0h)",
         "exempt": false
       },
       "dat_songay": {
         "name": "Số ngày chạy đường DAT",
         "group": "DAT",
         "status": "PASS",
-        "value": "2/2 ngày",
-        "detail": "Đã hoàn thành 2/2 ngày",
+        "value": "6/5 ngày",
+        "detail": "Đã hoàn thành 6/5 ngày",
         "rule": "Tối thiểu 4 hoặc 5 ngày đường",
         "exempt": false
       },
       "phap_luat": {
         "name": "Pháp luật TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "ktlx": {
         "name": "Kỹ thuật lái xe TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "cau_tao": {
         "name": "Cấu tạo TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "dao_duc": {
         "name": "Đạo đức + PCCC TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "mo_phong": {
         "name": "Mô phỏng (LT)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "note_cabin": {
         "name": "Note Cabin (Bài cabin)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "da_nop_hd": {
         "name": "Đã nộp HĐ",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "gio_cao_toc": {
         "name": "Giờ Cao Tốc",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "van_toc_tb": {
         "name": "Vận tốc TB",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "FAIL",
         "exempt": true,
-        "rule": "Miễn trừ (Bỏ qua)",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Miễn trừ (Bỏ qua)"
       }
     },
-    "totnghiep_failing": [
-      "Chưa tra cứu lý thuyết (/lythuyet)"
-    ],
-    "totnghiep_has_pdf": false,
-    "dieukien_totnghiep": "Không",
-    "totnghiep_reason": "Chưa đạt: Chưa tra cứu lý thuyết (/lythuyet)"
-  },
-  "52001-20261116-000104": {
-    "mahv": "52001-20261116-000104",
-    "hoten": "TRƯƠNG NHẬT PHI",
-    "ngaysinh": "12/10/1991",
-    "cccd": "052091021621",
-    "hang": "Cm-CE",
-    "khoa": "CD_30CE",
-    "quangduong": 211.51,
-    "quangduong_dat": true,
-    "quangduong_thieu": 0.0,
-    "thoigian": 5.03,
-    "thoigian_dat": true,
-    "thoigian_thieu": 0.0,
-    "thoigian_dem": 1.1,
-    "thoigian_dem_dat": true,
-    "thoigian_dem_toithieu": 1.0,
-    "thoigian_tudong": 0.0,
-    "thoigian_tudong_dat": true,
+    "totnghiep_failing": [],
+    "totnghiep_has_pdf": true,
+    "dieukien_totnghiep": "Đạt",
+    "totnghiep_reason": "Đủ điều kiện thi tốt nghiệp: Đủ Km, Giờ, Ngày đường thực hành DAT và các môn Lý thuyết (Miễn trừ hình cabin)",
     "suckhoe": "Chưa có dữ liệu",
-    "songay_str": "1/2 ngày",
-    "songay_dat": true,
     "lich_trinh_ngay": [
       {
-        "ngay": "30/11/2026",
-        "km": 178.1,
-        "gio": 4.04,
-        "phien": 4
+        "ngay": "04/11/2026",
+        "km": 92.0,
+        "gio": 2.76,
+        "phien": 1
+      },
+      {
+        "ngay": "05/11/2026",
+        "km": 228.1,
+        "gio": 5.28,
+        "phien": 3
+      },
+      {
+        "ngay": "19/11/2026",
+        "km": 171.6,
+        "gio": 3.78,
+        "phien": 2
+      },
+      {
+        "ngay": "26/11/2026",
+        "km": 116.8,
+        "gio": 3.15,
+        "phien": 1
+      },
+      {
+        "ngay": "28/11/2026",
+        "km": 146.8,
+        "gio": 3.56,
+        "phien": 2
       },
       {
         "ngay": "01/12/2026",
-        "km": 33.4,
-        "gio": 0.99,
+        "km": 56.0,
+        "gio": 1.54,
         "phien": 1
       }
     ],
-    "so_phien_hople": 0,
-    "so_phien_loi": 0,
-    "ketqua": "Đạt",
-    "pdf_url": null,
-    "pdf_filename": null,
-    "note": "",
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577195560132280443/avatar.jpg?ex=6b0fad54&is=6b0e5bd4&hm=a6f10ff2ed1ae180a17ac14c42112e81d7577aefc6c57bdc934761c9bccdd88f&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577317282571493387/avatar.jpg?ex=6b101eb1&is=6b0ecd31&hm=d03ec44c28449c26fba87a70d6cf150864af271ea2120ce7bc30831afe28b57c&",
     "is_dat_embed": true,
-    "msg_id": "1577195541501050952",
-    "msg_time": "2026-12-01T05:31:59.970000+00:00",
-    "interaction_user_id": "1380096710386384937",
-    "interaction_username": "trongnhan0000",
-    "is_my_query": true,
-    "created_at": "01/12/2026 13:06:34",
-    "updated_at": "01/12/2026 09:39:33",
-    "target_km": 210.0,
-    "target_gio": 5.0,
-    "thoigian_tudong_toithieu": 0.0,
-    "pct_km": 100.0,
-    "pct_gio": 100.0,
-    "overall_pct": 100.0,
-    "thoigian_dem_thieu": 0.0,
-    "thoigian_tudong_thieu": 0.0,
-    "has_lythuyet": false,
-    "has_phien_pdf": false,
-    "phien_status": "Chưa tra phiên",
-    "lythuyet_dat": false,
-    "lythuyet_status": "Chưa tra",
-    "lythuyet_reason": "Chưa tra cứu lý thuyết (/lythuyet)",
-    "totnghiep_details": {
-      "dat_quangduong": {
-        "name": "Số Km thực hành DAT",
-        "group": "DAT",
-        "status": "PASS",
-        "value": "211.5 / 210 km",
-        "detail": "Đã hoàn thành 211.5 / 210 km",
-        "rule": "Định mức tối thiểu 210 km",
-        "exempt": false
-      },
-      "dat_thoigian": {
-        "name": "Thời gian thực hành DAT",
-        "group": "DAT",
-        "status": "PASS",
-        "value": "5.0 / 5h (Đêm: 1.1h, TĐ: Bỏ qua)",
-        "detail": "Đã hoàn thành 5.0 / 5h",
-        "rule": "Tối thiểu 5h (gồm đêm; miễn trừ xe tự động)",
-        "exempt": false
-      },
-      "dat_songay": {
-        "name": "Số ngày chạy đường DAT",
-        "group": "DAT",
-        "status": "PASS",
-        "value": "1/2 ngày",
-        "detail": "Đã hoàn thành 1/2 ngày",
-        "rule": "Tối thiểu 4 hoặc 5 ngày đường",
-        "exempt": false
-      },
-      "phap_luat": {
-        "name": "Pháp luật TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
-        "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
-      },
-      "ktlx": {
-        "name": "Kỹ thuật lái xe TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
-        "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
-      },
-      "cau_tao": {
-        "name": "Cấu tạo TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
-        "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
-      },
-      "dao_duc": {
-        "name": "Đạo đức + PCCC TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
-        "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
-      },
-      "mo_phong": {
-        "name": "Mô phỏng (LT)",
-        "group": "LY_THUYET",
-        "status": "NONE",
-        "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
-      },
-      "note_cabin": {
-        "name": "Note Cabin (Bài cabin)",
-        "group": "LY_THUYET",
-        "status": "NONE",
-        "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
-      },
-      "gio_cabin": {
-        "name": "Giờ Cabin",
-        "group": "LY_THUYET",
-        "status": "NONE",
-        "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
-      },
-      "da_nop_sk": {
-        "name": "Đã nộp SK",
-        "group": "LY_THUYET",
-        "status": "NONE",
-        "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
-      },
-      "da_nop_hd": {
-        "name": "Đã nộp HĐ",
-        "group": "LY_THUYET",
-        "status": "NONE",
-        "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
-      },
-      "gio_cao_toc": {
-        "name": "Giờ Cao Tốc",
-        "group": "LY_THUYET",
-        "status": "NONE",
-        "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
-      },
-      "km_cao_toc": {
-        "name": "Km Cao Tốc",
-        "group": "LY_THUYET",
-        "status": "NONE",
-        "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
-      },
-      "van_toc_tb": {
-        "name": "Vận tốc TB",
-        "group": "LY_THUYET",
-        "status": "NONE",
-        "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
-      },
-      "hinh_cabin": {
-        "name": "Nhận diện Cabin (Hình cabin)",
-        "group": "LY_THUYET",
-        "status": "NONE",
-        "exempt": true,
-        "rule": "Miễn trừ (Bỏ qua)",
-        "detail": "Chưa tải báo cáo lý thuyết"
-      }
-    },
-    "totnghiep_failing": [
-      "Chưa tra cứu lý thuyết (/lythuyet)"
-    ],
-    "totnghiep_has_pdf": false,
-    "dieukien_totnghiep": "Không",
-    "totnghiep_reason": "Chưa đạt: Chưa tra cứu lý thuyết (/lythuyet)"
+    "msg_id": "1577317536586932314",
+    "msg_time": "2026-12-01T13:36:45.865000+00:00",
+    "interaction_user_id": "1574670927948423262",
+    "interaction_username": "tranthang0234",
+    "lythuyet_pdf_filename": "52001-20260920-000112_lythuyet.pdf",
+    "xe_phan": "77A02125"
   }
 }
