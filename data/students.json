@@ -8514,10 +8514,10 @@
     "_force_unmark_deleted": true
   },
   "52001-20261004-000028": {
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577312383049666632/avatar.jpg?ex=6b101a21&is=6b0ec8a1&hm=d879e226a0632dd57621dc3a724387fad7577e5e10018ee5e4720344d795be06&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577324884848279653/avatar.jpg?ex=6b1025c5&is=6b0ed445&hm=60d828ce33de2e58537d934773880196c66f9c0d5873e83528bb01512c14fcfa&",
     "cccd": "051197000321",
     "created_at": "20/11/2026 07:49:21",
-    "dieukien_totnghiep": "Không",
+    "dieukien_totnghiep": "Đạt",
     "hang": "B.01",
     "has_lythuyet": true,
     "has_phien_pdf": true,
@@ -8527,7 +8527,7 @@
     "is_dat_embed": true,
     "is_my_query": true,
     "is_phien_embed": true,
-    "ketqua": "Chưa Đạt",
+    "ketqua": "Đạt",
     "khoa": "CD_111B.01",
     "lich_trinh_ngay": [
       {
@@ -8556,9 +8556,9 @@
       },
       {
         "ngay": "01/12/2026",
-        "km": 76.2,
-        "gio": 1.95,
-        "phien": 3
+        "km": 100.9,
+        "gio": 2.54,
+        "phien": 4
       }
     ],
     "lythuyet_dat": true,
@@ -8567,19 +8567,19 @@
     "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
     "lythuyet_status": "Đạt",
     "mahv": "52001-20261004-000028",
-    "msg_id": "1577312364947312680",
-    "msg_time": "2026-12-01T13:16:12.850000+00:00",
+    "msg_id": "1577324865893961939",
+    "msg_time": "2026-12-01T14:05:53.308000+00:00",
     "ngaysinh": "08/08/1997",
     "note": "",
-    "overall_pct": 98.1,
+    "overall_pct": 100.0,
     "pct_gio": 100.0,
-    "pct_km": 96.8,
+    "pct_km": 100.0,
     "pdf_filename": "TRAN_MINH_NHAT_LE_CD_111B.01_phienhoc.pdf",
     "pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1573119044528115722/TRAN_MINH_NHAT_LE_CD_111B.01_phienhoc.pdf?ex=6b00d8c7&is=6aff8747&hm=73ac6eb6379b71563ad15ff50dec31b1502f0cf3a0fc07c4a9e60b2e36615cc7&",
     "phien_status": "Chưa tra phiên",
-    "quangduong": 687.11,
-    "quangduong_dat": false,
-    "quangduong_thieu": 22.9,
+    "quangduong": 711.83,
+    "quangduong_dat": true,
+    "quangduong_thieu": 0.0,
     "so_phien_hople": 0,
     "so_phien_loi": 0,
     "songay_dat": true,
@@ -8587,14 +8587,14 @@
     "suckhoe": "Chưa có dữ liệu",
     "target_gio": 12.0,
     "target_km": 710.0,
-    "thoigian": 16.17,
+    "thoigian": 16.76,
     "thoigian_dat": true,
-    "thoigian_dem": 2.28,
-    "thoigian_dem_dat": false,
-    "thoigian_dem_thieu": 0.2,
+    "thoigian_dem": 2.87,
+    "thoigian_dem_dat": true,
+    "thoigian_dem_thieu": 0.0,
     "thoigian_dem_toithieu": 2.5,
     "thoigian_thieu": 0.0,
-    "thoigian_tudong": 16.13,
+    "thoigian_tudong": 16.72,
     "thoigian_tudong_dat": true,
     "thoigian_tudong_thieu": 0.0,
     "thoigian_tudong_toithieu": 0.0,
@@ -8602,18 +8602,18 @@
       "dat_quangduong": {
         "name": "Số Km thực hành DAT",
         "group": "DAT",
-        "status": "FAIL",
-        "value": "687.1 / 710 km",
-        "detail": "Thiếu 22.9 km",
+        "status": "PASS",
+        "value": "711.8 / 710 km",
+        "detail": "Đã hoàn thành 711.8 / 710 km",
         "rule": "Định mức tối thiểu 710 km",
         "exempt": false
       },
       "dat_thoigian": {
         "name": "Thời gian thực hành DAT",
         "group": "DAT",
-        "status": "FAIL",
-        "value": "16.2 / 12h (Đêm: 2.3h, TĐ: Bỏ qua)",
-        "detail": "Chưa đạt thời gian (thiếu đêm (2.3/2.5h))",
+        "status": "PASS",
+        "value": "16.8 / 12h (Đêm: 2.9h, TĐ: Bỏ qua)",
+        "detail": "Đã hoàn thành 16.8 / 12h",
         "rule": "Tối thiểu 12h (gồm đêm; miễn trừ xe tự động)",
         "exempt": false
       },
@@ -8718,13 +8718,10 @@
         "rule": "Miễn trừ (Bỏ qua)"
       }
     },
-    "totnghiep_failing": [
-      "Số Km DAT (687.1/710 km)",
-      "Thời gian DAT (thiếu đêm (2.3/2.5h))"
-    ],
+    "totnghiep_failing": [],
     "totnghiep_has_pdf": true,
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (687.1/710 km), Thời gian DAT (thiếu đêm (2.3/2.5h))",
-    "updated_at": "01/12/2026 13:16:34",
+    "totnghiep_reason": "Đủ điều kiện thi tốt nghiệp: Đủ Km, Giờ, Ngày đường thực hành DAT và các môn Lý thuyết (Miễn trừ hình cabin)",
+    "updated_at": "01/12/2026 14:06:49",
     "xe_phan": "77A31059"
   },
   "52001-20261004-000018": {
