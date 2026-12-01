@@ -10575,6 +10575,22 @@ Hành động này không thể hoàn tác!`;
 
 
 
+        async function clearSwCacheAndReload() {
+            try {
+                if ('caches' in window) {
+                    const keys = await caches.keys();
+                    await Promise.all(keys.map(k => caches.delete(k)));
+                }
+                if ('serviceWorker' in navigator) {
+                    const registrations = await navigator.serviceWorker.getRegistrations();
+                    for (let r of registrations) {
+                        await r.unregister();
+                    }
+                }
+            } catch (e) {}
+            window.location.href = '/?update=' + Date.now();
+        }
+
         async function handleAppReset(mode = 'soft') {
 
             const loading = document.getElementById('reset-loading');
@@ -10583,7 +10599,7 @@ Hành động này không thể hoàn tác!`;
 
             loading.classList.remove('hidden');
 
-            loadingText.innerText = mode === 'reset_to_roster' ? 'Đang đặt lại dữ liệu về Hồ Sơ Gốc...' : 'Đang làm mới và kết nối lại hệ thống...';
+            loadingText.innerText = mode === 'reset_to_roster' ? 'Đang đặt lại dữ liệu về Hồ Sơ Gốc & cập nhật...' : 'Đang làm mới, đồng bộ và cập nhật bản mới nhất...';
 
 
 
@@ -10617,23 +10633,11 @@ Hành động này không thể hoàn tác!`;
 
                     if (statusFilter) statusFilter.value = 'all';
 
-
-
-                    await loadRosterBadge();
-
-                    await loadRoster();
-
-                    await loadStudents();
-
-                    await loadStats();
-
-                    checkDiscordStatus();
-
-
-
                     closeModal('reset-modal');
 
-                    showToast(`✨ ${data.message || 'Đã làm mới ứng dụng thành công!'}`);
+                    showToast(`✨ ${data.message || 'Đã làm mới!'} Đang nạp phiên bản mới nhất...`);
+
+                    await clearSwCacheAndReload();
 
                 } else {
 
@@ -10711,35 +10715,17 @@ Hành động này không thể hoàn tác!`;
 
         async function forceAppUpdate() {
 
-            showToast('Đang làm mới ứng dụng và tải phiên bản mới nhất...');
+            showToast('Đang đồng bộ dữ liệu và nạp phiên bản mới nhất...');
 
             try {
-
-                if ('caches' in window) {
-
-                    const keys = await caches.keys();
-
-                    await Promise.all(keys.map(k => caches.delete(k)));
-
-                }
-
-                if ('serviceWorker' in navigator) {
-
-                    const registrations = await navigator.serviceWorker.getRegistrations();
-
-                    for (let r of registrations) {
-
-                        await r.unregister();
-
-                    }
-
-                }
-
+                await fetch('/api/reset_app', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mode: 'soft' })
+                });
             } catch (e) {}
 
-            // Chuyển hướng với tham số ngẫu nhiên ép điện thoại tải mới từ máy chủ
-
-            window.location.href = '/?update=' + Date.now();
+            await clearSwCacheAndReload();
 
         }
 

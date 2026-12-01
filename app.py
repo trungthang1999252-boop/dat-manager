@@ -2448,10 +2448,19 @@ def reset_app():
                 db._sync_students_from_roster()
             db.recalculate_all()
 
-        # 2. Phát hiện và kết nối lại Discord token
+        # 2. Phát hiện và kết nối lại Discord token + làm mới danh mục lệnh Bot
         token = discord_service.auto_detect_discord_token()
         if token:
             ds.set_token(token)
+        try:
+            ds.refresh_command_index()
+        except Exception:
+            pass
+        if mode != 'reset_to_roster':
+            try:
+                restore_database_from_github()
+            except Exception:
+                pass
 
         return jsonify({
             'success': True,
