@@ -326,8 +326,10 @@ def add_cache_headers(response):
         response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate, max-age=0'
         response.headers['Pragma'] = 'no-cache'
         response.headers['Expires'] = '0'
+    elif request.path.startswith('/static/') or request.path in ('/app_icon.ico', '/apple-touch-icon.png'):
+        response.headers['Cache-Control'] = 'public, max-age=86400'
 
-    # Nén Gzip tự động cho HTML, JSON, JS (giảm dung lượng truyền tải từ 230KB xuống ~35KB trên điện thoại)
+    # Nén Gzip tự động mức cân bằng (level 4: nhanh gấp ~4 lần level 9, vẫn giảm 75-85% dung lượng)
     try:
         accept_encoding = request.headers.get('Accept-Encoding', '').lower()
         if (
@@ -339,12 +341,12 @@ def add_cache_headers(response):
         ):
             ctype = response.headers.get('Content-Type', '').lower()
             if 'text/' in ctype or 'application/json' in ctype or 'javascript' in ctype:
-                import gzip
-                compressed = gzip.compress(response.data)
+                compressed = gzip.compress(response.data, compresslevel=4)
                 if len(compressed) < len(response.data):
                     response.data = compressed
                     response.headers['Content-Encoding'] = 'gzip'
                     response.headers['Content-Length'] = len(compressed)
+                    response.headers['Vary'] = 'Accept-Encoding'
     except Exception:
         pass
 
@@ -634,12 +636,12 @@ def handle_live_discord_student(st, cmd):
         print(f"[Discord Live Sync] ⚡ Cập nhật tức thì: {saved_st.get('hoten')} ({saved_st.get('mahv')}) [{cmd}]")
         broadcast_live_event('student_updated', saved_st)
 
-# Khởi chạy Discord Live Watcher ngầm (trì hoãn 2s để Gunicorn bind cổng siêu tốc)
+# Khởi chạy Discord Live Watcher ngầm (trì hoãn 0.8s để Gunicorn bind cổng siêu tốc)
 def _start_watcher_bg():
-    time.sleep(2.0)
+    time.sleep(0.8)
     try:
-        # Trên Render (IP dùng chung), giãn nhịp 30s để tiết kiệm quota IP, tránh bị Discord chặn 429
-        watcher_interval = 30.0 if os.environ.get('RENDER') else 6.0
+        # Trên Render (IP dùng chung), giãn nhịp 12s để tiết kiệm quota IP, tránh bị Discord chặn 429; Local dùng 2.2s
+        watcher_interval = 12.0 if os.environ.get('RENDER') else 2.2
         ds.start_live_watcher(
             on_student_parsed_cb=handle_live_discord_student,
             interval_sec=watcher_interval,
@@ -658,9 +660,10 @@ def sse_events():
         q = queue.Queue(maxsize=100)
         with _sse_subscribers_lock:
             _sse_subscribers.append(q)
-        t_end = time.time() + 10
+        stream_ttl = 20 if os.environ.get('RENDER') else 35
+        t_end = time.time() + stream_ttl
         try:
-            yield ": keepalive\n\n"
+            yield "retry: 500\n: keepalive\n\n"
             while time.time() < t_end:
                 try:
                     data = q.get(timeout=2.0)
@@ -732,14 +735,13 @@ def get_students():
     course_filter = request.args.get('course', 'all')
     sort_by = request.args.get('sort', 'updated')
 
-    import hashlib
     param_hash = hashlib.md5(f"{keyword}:{status_filter}:{course_filter}:{sort_by}".encode('utf-8')).hexdigest()[:8]
     etag = f"st-{db.version}-{param_hash}"
     if request.if_none_match and request.if_none_match.contains_weak(etag):
         return Response(status=304)
 
     students = db.get_all(keyword=keyword, status_filter=status_filter, course_filter=course_filter, sort_by=sort_by)
-    courses = sorted(list(set(s.get('khoa') for s in list(db.students.values()) if s.get('khoa'))))
+    courses = db.get_courses()
     resp = jsonify({
         'success': True,
         'version': db.version,
@@ -876,9 +878,9 @@ def query_student():
         lt_target = mahv if mahv else ((saved_st or {}).get('cccd') or (saved_st or {}).get('hoten') or target_query)
 
         # TỰ ĐỘNG TRA CỨU TIẾP LÝ THUYẾT (/lythuyet) BẰNG MÃ HỌC VIÊN
+        # (ds.send_interaction đã tự điều tiết nhịp an toàn dưới _interaction_lock)
         if lt_target:
             try:
-                time.sleep(0.4)  # Giãn cách nhẹ tránh rate limit
                 res_lt = ds.query_student(lt_target, command='lythuyet', timeout_sec=15, force=force)
                 if res_lt.get('success'):
                     raw_lt = res_lt.get('data')
@@ -1624,7 +1626,6 @@ def query_batch():
                     saved_st = db.upsert_student(st_dat)
                     mahv = (saved_st or {}).get('mahv') or st_dat.get('mahv')
                     lt_target = mahv if mahv else t_id
-                    time.sleep(0.6)
                     res_lt = ds.query_student(lt_target, command='lythuyet', timeout_sec=18)
                     if res_lt.get('success'):
                         raw_lt = res_lt.get('data')
@@ -1662,7 +1663,7 @@ def query_batch():
                 else:
                     results.append({'query': item_str, 'resolved_to': hoten_match, 'success': False, 'error': res.get('error'), 'source': 'bot'})
 
-            time.sleep(0.4)
+            time.sleep(0.1)
 
         return {
             'success': True,
