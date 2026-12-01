@@ -10,9 +10,7 @@
 
     <title>DAT Manager Pro - Hệ Thống Quản Lý & Kiểm Tra DAT</title>
 
-    
-
-    <!-- PWA & Apple iOS Support -->
+<!-- PWA & Apple iOS Support -->
 
     <meta name="apple-mobile-web-app-capable" content="yes">
 
@@ -26,9 +24,7 @@
 
     <meta name="format-detection" content="telephone=no">
 
-
-
-    <link rel="icon" type="image/x-icon" href="/app_icon.ico">
+<link rel="icon" type="image/x-icon" href="/app_icon.ico">
 
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
@@ -40,7 +36,10 @@
 
     <link rel="manifest" href="/manifest.json">
 
-
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
     <!-- Tailwind CSS CDN -->
 
@@ -78,9 +77,7 @@
 
         .badge-warn { background-color: #fef3c7; color: #b45309; border: 1px solid #fde047; }
 
-        
-
-        /* Tối ưu trải nghiệm iPhone (iOS Safe Areas) */
+/* Tối ưu trải nghiệm iPhone (iOS Safe Areas) */
 
         @supports (padding-top: env(safe-area-inset-top)) {
 
@@ -98,17 +95,13 @@
 
         }
 
-
-
-        @media (max-width: 768px) {
+@media (max-width: 768px) {
 
             body { padding-bottom: 75px; } /* Khoảng trống cho thanh điều hướng đáy trên iPhone */
 
         }
 
-        
-
-        @media print {
+@media print {
 
             header, .no-print, #query-section, #kpi-section, .action-col, #mobile-bottom-bar { display: none !important; }
 
@@ -130,9 +123,7 @@
 
 <body class="bg-slate-50 min-h-screen text-slate-800 flex flex-col">
 
-
-
-    <!-- Header Navigation -->
+<!-- Header Navigation -->
 
     <header class="gradient-header text-white shadow-md">
 
@@ -200,9 +191,7 @@
 
                 </div>
 
-
-
-                <!-- Primary Action Hub & Quick Tools -->
+<!-- Primary Action Hub & Quick Tools -->
 
                 <div class="flex items-center gap-2 flex-wrap">
 
@@ -218,9 +207,7 @@
                         <span>Xóa Khóa</span>
                     </button>
 
-
-
-                    <!-- Nút Sao Lưu Dữ Liệu -->
+<!-- Nút Sao Lưu Dữ Liệu -->
 
                     <button onclick="openBackupModal()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-2.5 py-2 rounded-xl transition flex items-center space-x-1.5 border border-white/20" title="Sao lưu hoặc Khôi phục dữ liệu học viên">
 
@@ -230,9 +217,7 @@
 
                     </button>
 
-
-
-                    <!-- Nút In Báo Cáo -->
+<!-- Nút In Báo Cáo -->
 
                     <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-2.5 py-2 rounded-xl transition flex items-center space-x-1.5 shadow-sm" title="In báo cáo danh sách kiểm tra DAT">
 
@@ -242,9 +227,7 @@
 
                     </button>
 
-
-
-                    <!-- Nút Cài Cho iPhone -->
+<!-- Nút Cài Cho iPhone -->
 
                     <button onclick="openIphoneModal()" class="bg-indigo-600/80 hover:bg-indigo-600 text-white text-xs font-semibold px-2.5 py-2 rounded-xl transition flex items-center space-x-1.5 shadow-sm border border-indigo-400/30" title="Hướng dẫn cài đặt và sử dụng riêng biệt trên iPhone">
 
@@ -254,9 +237,7 @@
 
                     </button>
 
-
-
-                    <!-- Nút Reset App -->
+<!-- Nút Reset App -->
 
                     <button onclick="openResetModal()" class="bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-semibold px-2.5 py-2 rounded-xl transition flex items-center space-x-1.5 shadow-sm border border-rose-400/30" title="Đặt lại, làm mới kết nối hoặc khởi động lại ứng dụng">
 
@@ -274,15 +255,11 @@
 
     </header>
 
-
-
-    <!-- Main Container -->
+<!-- Main Container -->
 
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
 
-
-
-        <!-- Print Header Only -->
+<!-- Print Header Only -->
 
         <div class="print-only text-center mb-6">
 
@@ -294,9 +271,7 @@
 
         </div>
 
-
-
-        <!-- Query Section (Tabs: Đơn Lẻ, Nhập Danh Sách, Tra Cứu Bằng Ảnh) -->
+<!-- Query Section (Tabs: Đơn Lẻ, Nhập Danh Sách, Tra Cứu Bằng Ảnh) -->
 
         <section id="query-section" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden no-print">
 
@@ -336,13 +311,9 @@
 
                 </div>
 
-                
+</div>
 
-            </div>
-
-
-
-            <!-- Tab 1: Single Query -->
+<!-- Tab 1: Single Query -->
 
             <div id="tab-content-single" class="p-5 sm:p-6 space-y-3">
 
@@ -378,9 +349,7 @@
 
                     </div>
 
-
-
-                    <div class="flex items-center justify-center gap-2.5 flex-wrap">
+<div class="flex items-center justify-center gap-2.5 flex-wrap">
 
                         <button onclick="handleQuery('dat')" id="btn-query-dat" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl font-semibold text-xs transition flex items-center space-x-2 shadow-sm">
 
@@ -390,9 +359,7 @@
 
                         </button>
 
-
-
-                        <button onclick="handleQuery('phien')" id="btn-query-phien" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl font-semibold text-xs transition flex items-center space-x-2 shadow-sm">
+<button onclick="handleQuery('phien')" id="btn-query-phien" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl font-semibold text-xs transition flex items-center space-x-2 shadow-sm">
 
                             <i class="fa-solid fa-file-pdf"></i>
 
@@ -400,9 +367,7 @@
 
                         </button>
 
-
-
-                        <button onclick="handleQuery('lythuyet')" id="btn-query-lt" class="bg-slate-700 hover:bg-slate-800 text-white px-4 py-2 rounded-xl font-semibold text-xs transition flex items-center space-x-2 shadow-sm">
+<button onclick="handleQuery('lythuyet')" id="btn-query-lt" class="bg-slate-700 hover:bg-slate-800 text-white px-4 py-2 rounded-xl font-semibold text-xs transition flex items-center space-x-2 shadow-sm">
 
                             <i class="fa-solid fa-book-open"></i>
 
@@ -410,9 +375,7 @@
 
                         </button>
 
-
-
-                        <button onclick="handleQuery('combo')" id="btn-query-combo" class="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white px-4 py-2 rounded-xl font-semibold text-xs transition flex items-center space-x-2 shadow-md hover:shadow-lg border border-purple-400">
+<button onclick="handleQuery('combo')" id="btn-query-combo" class="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white px-4 py-2 rounded-xl font-semibold text-xs transition flex items-center space-x-2 shadow-md hover:shadow-lg border border-purple-400">
 
                             <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
 
@@ -442,9 +405,7 @@
 
             </div>
 
-
-
-            <!-- Tab 2: Quét Ảnh & Tra Cứu Hàng (Tải Ảnh Hoặc Nhập Tay) -->
+<!-- Tab 2: Quét Ảnh & Tra Cứu Hàng (Tải Ảnh Hoặc Nhập Tay) -->
 
             <div id="tab-content-image" class="p-5 sm:p-6 space-y-4 hidden">
 
@@ -474,13 +435,9 @@
 
                         </div>
 
-                        
+</div>
 
-                    </div>
-
-
-
-                    <!-- Khối 1: Tải Ảnh Lên Để Quét (AI OCR) -->
+<!-- Khối 1: Tải Ảnh Lên Để Quét (AI OCR) -->
 
                     <div id="batch-mode-image-box" class="space-y-4">
 
@@ -524,9 +481,7 @@
 
                         </div>
 
-
-
-                        <!-- Drag & Drop Zone -->
+<!-- Drag & Drop Zone -->
 
                         <div id="drop-zone" class="border-2 border-dashed border-blue-300 hover:border-blue-500 bg-blue-50/40 hover:bg-blue-50/70 rounded-2xl p-6 text-center cursor-pointer transition flex flex-col items-center justify-center space-y-2">
 
@@ -554,9 +509,7 @@
 
                         </div>
 
-
-
-                        <!-- OCR Progress / Loading -->
+<!-- OCR Progress / Loading -->
 
                         <div id="ocr-loading" class="hidden text-center py-4 space-y-2">
 
@@ -570,9 +523,7 @@
 
                         </div>
 
-
-
-                        <!-- Extracted Students Review Table -->
+<!-- Extracted Students Review Table -->
 
                         <div id="ocr-results-box" class="hidden space-y-3 pt-2">
 
@@ -664,9 +615,7 @@
 
                             </div>
 
-
-
-                            <!-- Progress Bar during Bot Check -->
+<!-- Progress Bar during Bot Check -->
 
                             <div id="ocr-batch-progress" class="hidden space-y-1.5">
 
@@ -686,9 +635,7 @@
 
                             </div>
 
-
-
-                            <!-- Table of Extracted Items -->
+<!-- Table of Extracted Items -->
 
                             <div class="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
 
@@ -730,9 +677,7 @@
 
                     </div>
 
-
-
-                    <!-- Khối 2: Nhập Tay / Dán Danh Sách -->
+<!-- Khối 2: Nhập Tay / Dán Danh Sách -->
 
                     <div id="batch-mode-text-box" class="space-y-4 hidden">
 
@@ -750,9 +695,7 @@
 
                         </div>
 
-
-
-                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200">
 
                             <label class="flex items-center space-x-1.5 cursor-pointer text-xs font-semibold text-slate-700 bg-white border border-slate-300 px-3 py-1.5 rounded-xl shadow-xs hover:bg-slate-50 transition" title="Tự động dùng dữ liệu đã có để tiết kiệm thời gian">
 
@@ -800,9 +743,7 @@
 
                         </div>
 
-
-
-                        <!-- Batch Progress Bar -->
+<!-- Batch Progress Bar -->
 
                         <div id="batch-progress-box" class="hidden space-y-1.5 pt-2">
 
@@ -828,13 +769,7 @@
 
             </div>
 
-
-
-
-
-
-
-            <!-- Tab 4: Master Roster (Hồ Sơ Học Viên Gốc Nạp Từ Đầu) -->
+<!-- Tab 4: Master Roster (Hồ Sơ Học Viên Gốc Nạp Từ Đầu) -->
 
             <div id="tab-content-roster" class="p-5 sm:p-6 space-y-4 hidden">
 
@@ -872,9 +807,7 @@
 
                     </div>
 
-
-
-                    <!-- Search Filter for Roster -->
+<!-- Search Filter for Roster -->
 
                     <div class="flex flex-col sm:flex-row gap-2.5">
 
@@ -896,9 +829,7 @@
 
                     </div>
 
-
-
-                    <!-- Table of Roster Students -->
+<!-- Table of Roster Students -->
 
                     <div class="border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
 
@@ -938,9 +869,7 @@
 
             </div>
 
-
-
-            <!-- Query Status / Loader -->
+<!-- Query Status / Loader -->
 
             <div id="query-loading" class="hidden text-center py-3 bg-slate-50 border-t border-slate-100">
 
@@ -956,9 +885,7 @@
 
         </section>
 
-
-
-        <!-- KPI Summary Cards (Interactive Filters) -->
+<!-- KPI Summary Cards (Interactive Filters) -->
 
         <section id="kpi-section" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 no-print">
 
@@ -982,9 +909,7 @@
 
             </button>
 
-
-
-            <!-- Đủ ĐK Tốt Nghiệp -->
+<!-- Đủ ĐK Tốt Nghiệp -->
 
             <button onclick="quickFilterStatus('totnghiep_pass')" id="kpi-card-totnghiep" class="bg-white p-3.5 rounded-2xl border-t-4 border-t-purple-600 border border-slate-200 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center space-x-3 text-left group cursor-pointer focus:outline-none" title="Nhấp để lọc học viên ĐỦ ĐIỀU KIỆN THI TỐT NGHIỆP">
 
@@ -1004,9 +929,7 @@
 
             </button>
 
-
-
-            <!-- Đủ ĐK chạy DAT -->
+<!-- Đủ ĐK chạy DAT -->
 
             <button onclick="quickFilterStatus('pass')" id="kpi-card-passed" class="bg-white p-3.5 rounded-2xl border-t-4 border-t-emerald-500 border border-slate-200 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center space-x-3 text-left group cursor-pointer focus:outline-none" title="Nhấp để lọc học viên ĐỦ ĐIỀU KIỆN CHẠY DAT">
 
@@ -1026,9 +949,7 @@
 
             </button>
 
-
-
-            <!-- Chưa đủ km/giờ -->
+<!-- Chưa đủ km/giờ -->
 
             <button onclick="quickFilterStatus('fail_km')" id="kpi-card-missing-km" class="bg-white p-3.5 rounded-2xl border-t-4 border-t-rose-500 border border-slate-200 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center space-x-3 text-left group cursor-pointer focus:outline-none" title="Nhấp để lọc học viên THIẾU KM HOẶC GIỜ">
 
@@ -1048,9 +969,7 @@
 
             </button>
 
-
-
-            <!-- Thiếu ngày đường -->
+<!-- Thiếu ngày đường -->
 
             <button onclick="quickFilterStatus('fail_day')" id="kpi-card-missing-days" class="bg-white p-3.5 rounded-2xl border-t-4 border-t-amber-500 border border-slate-200 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center space-x-3 text-left group cursor-pointer focus:outline-none" title="Nhấp để lọc học viên THIẾU NGÀY ĐƯỜNG (4/5 ngày)">
 
@@ -1070,9 +989,7 @@
 
             </button>
 
-
-
-            <!-- Tổng Km tích lũy -->
+<!-- Tổng Km tích lũy -->
 
             <div id="kpi-card-total-km" class="bg-white p-3.5 rounded-2xl border-t-4 border-t-indigo-500 border border-slate-200 shadow-xs flex items-center space-x-3 text-left">
 
@@ -1094,9 +1011,7 @@
 
         </section>
 
-
-
-        <!-- Student Records Section -->
+<!-- Student Records Section -->
 
         <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
 
@@ -1132,9 +1047,7 @@
 
                 </div>
 
-
-
-                <div class="flex items-center gap-2 flex-wrap">
+<div class="flex items-center gap-2 flex-wrap">
 
                     <!-- Search input -->
 
@@ -1148,9 +1061,7 @@
 
                     </div>
 
-
-
-                    <!-- Khóa học filter -->
+<!-- Khóa học filter -->
 
                     <select id="course-filter" onchange="loadStudents()" class="bg-white border border-slate-300 rounded-lg text-xs px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500">
 
@@ -1158,9 +1069,7 @@
 
                     </select>
 
-
-
-                    <!-- Trạng thái filter -->
+<!-- Trạng thái filter -->
 
                     <select id="status-filter" onchange="loadStudents()" class="bg-white border border-slate-300 rounded-lg text-xs px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500 font-semibold text-slate-700">
 
@@ -1180,9 +1089,7 @@
 
                     </select>
 
-
-
-                    <!-- Sort -->
+<!-- Sort -->
 
                     <select id="sort-filter" onchange="loadStudents()" class="bg-white border border-slate-300 rounded-lg text-xs px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500">
 
@@ -1200,9 +1107,7 @@
 
             </div>
 
-
-
-            <!-- Course Filter Quick Pills (Phân loại theo từng khóa) -->
+<!-- Course Filter Quick Pills (Phân loại theo từng khóa) -->
 
             <div id="course-pills-bar" class="px-4 sm:px-6 py-2.5 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between space-x-2 overflow-x-auto no-print">
 
@@ -1232,9 +1137,7 @@
 
             </div>
 
-
-
-            <!-- Table -->
+<!-- Table -->
 
             <div class="overflow-x-auto max-h-[72vh] relative border-b border-slate-200">
 
@@ -1288,9 +1191,7 @@
 
                 </table>
 
-
-
-                <div id="empty-state" class="hidden text-center py-12 space-y-3">
+<div id="empty-state" class="hidden text-center py-12 space-y-3">
 
                     <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center text-xl">
 
@@ -1308,9 +1209,7 @@
 
     </main>
 
-
-
-    <!-- Modal Chi Tiết Lộ Trình Ngày -->
+<!-- Modal Chi Tiết Lộ Trình Ngày -->
 
     <div id="detail-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
 
@@ -1334,9 +1233,7 @@
 
             </div>
 
-
-
-            <div class="p-6 overflow-y-auto space-y-5 text-xs flex-1">
+<div class="p-6 overflow-y-auto space-y-5 text-xs flex-1">
 
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
 
@@ -1390,9 +1287,7 @@
 
                 </div>
 
-
-
-                <div>
+<div>
 
                     <h4 class="font-bold text-slate-800 mb-2 flex items-center justify-between">
 
@@ -1430,9 +1325,7 @@
 
                 </div>
 
-
-
-                <div id="modal-pdf-box" class="hidden bg-blue-50 border border-blue-200 p-4 rounded-xl flex items-center justify-between">
+<div id="modal-pdf-box" class="hidden bg-blue-50 border border-blue-200 p-4 rounded-xl flex items-center justify-between">
 
                     <div class="flex items-center space-x-3">
 
@@ -1470,9 +1363,7 @@
 
                 </div>
 
-
-
-                <div id="modal-lythuyet-box" class="hidden bg-amber-50 border border-amber-200 p-4 rounded-xl flex items-center justify-between">
+<div id="modal-lythuyet-box" class="hidden bg-amber-50 border border-amber-200 p-4 rounded-xl flex items-center justify-between">
 
                     <div class="flex items-center space-x-3">
 
@@ -1512,13 +1403,7 @@
 
             </div>
 
-
-
-
-
-
-
-            <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+<div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
 
                 <button onclick="closeModal('detail-modal')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold px-4 py-2 rounded-lg text-xs transition">
 
@@ -1532,9 +1417,7 @@
 
     </div>
 
-
-
-    <!-- Modal Chi Tiết Điều Kiện Thi Tốt Nghiệp -->
+<!-- Modal Chi Tiết Điều Kiện Thi Tốt Nghiệp -->
 
     <div id="totnghiep-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
 
@@ -1570,9 +1453,7 @@
 
             </div>
 
-
-
-            <!-- Conclusion Banner -->
+<!-- Conclusion Banner -->
 
             <div id="tn-banner-box" class="p-4 rounded-2xl border flex items-center space-x-3.5">
 
@@ -1588,9 +1469,7 @@
 
             </div>
 
-
-
-            <!-- Option Switch for Cabin Exemption -->
+<!-- Option Switch for Cabin Exemption -->
 
             <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex items-center justify-between text-xs flex-wrap gap-2">
 
@@ -1612,9 +1491,7 @@
 
             </div>
 
-
-
-            <!-- Table of 13 Items -->
+<!-- Table of 13 Items -->
 
             <div class="border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
 
@@ -1642,9 +1519,7 @@
 
             </div>
 
-
-
-            <!-- Modal Footer Buttons -->
+<!-- Modal Footer Buttons -->
 
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-2 border-t border-slate-100">
 
@@ -1680,9 +1555,7 @@
 
     </div>
 
-
-
-    <!-- Modal Xem Trước PDF (PDF Preview Iframe) -->
+<!-- Modal Xem Trước PDF (PDF Preview Iframe) -->
 
     <div id="pdf-viewer-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
 
@@ -1730,9 +1603,7 @@
 
     </div>
 
-
-
-    <!-- Modal Sửa Ghi Chú Giáo Viên -->
+<!-- Modal Sửa Ghi Chú Giáo Viên -->
 
     <div id="note-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
 
@@ -1762,9 +1633,7 @@
 
     </div>
 
-
-
-    <!-- Modal Tự Động Đẩy Danh Sách Học Viên Theo Giáo Viên (Google Sheet) -->
+<!-- Modal Tự Động Đẩy Danh Sách Học Viên Theo Giáo Viên (Google Sheet) -->
     <div id="teacher-sync-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto flex flex-col">
             <!-- Modal Header -->
@@ -1889,9 +1758,7 @@
         </div>
     </div>
 
-
-
-    <!-- Modal Thống Nhất: Nhập Hồ Sơ Gốc (Quét Ảnh OCR / Nhập Thủ Công) -->
+<!-- Modal Thống Nhất: Nhập Hồ Sơ Gốc (Quét Ảnh OCR / Nhập Thủ Công) -->
 
     <div id="unified-roster-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
 
@@ -1927,9 +1794,7 @@
 
             </div>
 
-
-
-            <!-- Mode Switcher Tabs -->
+<!-- Mode Switcher Tabs -->
 
             <div class="flex p-1 bg-slate-100 rounded-2xl border border-slate-200">
 
@@ -1965,9 +1830,7 @@
 
             </div>
 
-
-
-            <!-- TAB PANE: Google Sheet (Tự động lấy học viên theo giáo viên) -->
+<!-- TAB PANE: Google Sheet (Tự động lấy học viên theo giáo viên) -->
 
             <div id="roster-mode-gsheet-pane" class="hidden space-y-4">
 
@@ -2055,9 +1918,7 @@
 
             </div>
 
-
-
-            <!-- TAB PANE 1: Tải Ảnh Quét (AI OCR & QR) -->
+<!-- TAB PANE 1: Tải Ảnh Quét (AI OCR & QR) -->
 
             <div id="roster-mode-ocr-pane" class="space-y-4">
 
@@ -2101,9 +1962,7 @@
 
                 </div>
 
-
-
-                <!-- Drag & Drop Zone -->
+<!-- Drag & Drop Zone -->
 
                 <div id="roster-drop-zone" class="border-2 border-dashed border-emerald-300 hover:border-emerald-500 bg-emerald-50/40 hover:bg-emerald-50/70 rounded-2xl p-6 text-center cursor-pointer transition flex flex-col items-center justify-center space-y-2">
 
@@ -2131,9 +1990,7 @@
 
                 </div>
 
-
-
-                <!-- OCR Loading Progress -->
+<!-- OCR Loading Progress -->
 
                 <div id="roster-ocr-loading" class="hidden text-center py-4 space-y-2">
 
@@ -2147,9 +2004,7 @@
 
                 </div>
 
-
-
-                <!-- Extracted Results Preview & Edit -->
+<!-- Extracted Results Preview & Edit -->
 
                 <div id="roster-image-results-box" class="hidden space-y-3">
 
@@ -2175,9 +2030,7 @@
 
                     </div>
 
-
-
-                    <div class="border border-slate-200 rounded-xl overflow-hidden max-h-60 overflow-y-auto">
+<div class="border border-slate-200 rounded-xl overflow-hidden max-h-60 overflow-y-auto">
 
                         <table class="w-full text-left text-xs">
 
@@ -2209,9 +2062,7 @@
 
                     </div>
 
-
-
-                    <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
+<div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
 
                         <button onclick="closeModal('unified-roster-modal')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-1.5 rounded-lg text-xs">Hủy</button>
 
@@ -2229,9 +2080,7 @@
 
             </div>
 
-
-
-            <!-- TAB PANE 2: Nhập Thủ Công (Form Điền Hoặc Dán Danh Sách) -->
+<!-- TAB PANE 2: Nhập Thủ Công (Form Điền Hoặc Dán Danh Sách) -->
 
             <div id="roster-mode-manual-pane" class="space-y-4 hidden">
 
@@ -2253,9 +2102,7 @@
 
                 </div>
 
-
-
-                <!-- Sub View 1: Form điền thông tin -->
+<!-- Sub View 1: Form điền thông tin -->
 
                 <div id="manual-subview-form" class="space-y-3 text-xs">
 
@@ -2331,9 +2178,7 @@
 
                 </div>
 
-
-
-                <!-- Sub View 2: Dán văn bản nhiều người -->
+<!-- Sub View 2: Dán văn bản nhiều người -->
 
                 <div id="manual-subview-paste" class="space-y-2 text-xs hidden">
 
@@ -2917,9 +2762,7 @@
 
             </div>
 
-
-
-            <div class="space-y-3">
+<div class="space-y-3">
 
                 <!-- Option 0: Force Clear Mobile Cache & Update -->
 
@@ -2951,9 +2794,7 @@
 
                 </button>
 
-
-
-                <!-- Option 1: Soft Reset -->
+<!-- Option 1: Soft Reset -->
 
                 <button type="button" onclick="handleAppReset('soft')" class="w-full text-left p-3.5 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 transition group">
 
@@ -2983,9 +2824,7 @@
 
                 </button>
 
-
-
-                <!-- Option 2: Reset to Roster -->
+<!-- Option 2: Reset to Roster -->
 
                 <button type="button" onclick="handleAppReset('reset_to_roster')" class="w-full text-left p-3.5 rounded-2xl border border-slate-200 hover:border-amber-500 hover:bg-amber-50/40 transition group">
 
@@ -3015,9 +2854,7 @@
 
                 </button>
 
-
-
-                <!-- Option 3: Restart Python Server -->
+<!-- Option 3: Restart Python Server -->
 
                 <button type="button" onclick="handleAppRestartServer()" class="w-full text-left p-3.5 rounded-2xl border border-slate-200 hover:border-rose-500 hover:bg-rose-50/40 transition group">
 
@@ -3047,9 +2884,7 @@
 
                 </button>
 
-
-
-                <div id="reset-loading" class="hidden text-center py-2">
+<div id="reset-loading" class="hidden text-center py-2">
 
                     <div class="inline-flex items-center space-x-2 bg-slate-100 border border-slate-300 text-slate-700 px-4 py-2 rounded-xl text-xs font-semibold animate-pulse">
 
@@ -3063,9 +2898,7 @@
 
             </div>
 
-
-
-            <div class="flex justify-end pt-2 border-t border-slate-100">
+<div class="flex justify-end pt-2 border-t border-slate-100">
 
                 <button type="button" onclick="closeModal('reset-modal')" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-xs transition">
 
@@ -3079,9 +2912,7 @@
 
     </div>
 
-
-
-    <div id="iphone-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+<div id="iphone-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
 
         <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
 
@@ -3113,9 +2944,7 @@
 
             </div>
 
-
-
-            <!-- QR Code Section -->
+<!-- QR Code Section -->
 
             <div class="text-center space-y-3 pt-1">
 
@@ -3129,9 +2958,7 @@
 
             </div>
 
-
-
-            <!-- Direct Link -->
+<!-- Direct Link -->
 
             <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-1.5">
 
@@ -3155,9 +2982,7 @@
 
             </div>
 
-
-
-            <!-- 3 Easy Steps to Install as Native iOS App -->
+<!-- 3 Easy Steps to Install as Native iOS App -->
 
             <div class="space-y-2 pt-1">
 
@@ -3199,9 +3024,7 @@
 
             </div>
 
-
-
-            <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 p-3 rounded-2xl text-[11px] flex items-start space-x-2">
+<div class="bg-emerald-50 border border-emerald-200 text-emerald-800 p-3 rounded-2xl text-[11px] flex items-start space-x-2">
 
                 <i class="fa-solid fa-check-circle text-emerald-600 text-sm shrink-0 mt-0.5"></i>
 
@@ -3209,9 +3032,7 @@
 
             </div>
 
-
-
-            <div class="flex justify-end pt-2 border-t border-slate-100">
+<div class="flex justify-end pt-2 border-t border-slate-100">
 
                 <button onclick="closeModal('iphone-modal')" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 rounded-xl text-xs transition">
 
@@ -3225,9 +3046,7 @@
 
     </div>
 
-
-
-    <!-- Modal Cấu Hình Kết Nối Bot Discord -->
+<!-- Modal Cấu Hình Kết Nối Bot Discord -->
 
     <div id="discord-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
 
@@ -3261,9 +3080,7 @@
 
             </div>
 
-
-
-            <!-- Trạng thái hiện tại -->
+<!-- Trạng thái hiện tại -->
 
             <div id="discord-current-status-box" class="p-3.5 rounded-2xl border flex items-center justify-between bg-slate-50 border-slate-200">
 
@@ -3289,9 +3106,7 @@
 
             </div>
 
-
-
-            <!-- Ô nhập Token -->
+<!-- Ô nhập Token -->
 
             <div class="space-y-1.5">
 
@@ -3309,9 +3124,7 @@
 
             </div>
 
-
-
-            <div class="bg-amber-50 border border-amber-200 text-amber-900 p-3.5 rounded-xl text-[11px] space-y-2">
+<div class="bg-amber-50 border border-amber-200 text-amber-900 p-3.5 rounded-xl text-[11px] space-y-2">
                 <div class="font-bold flex items-center space-x-1.5 text-amber-800">
                     <i class="fa-solid fa-key text-amber-600"></i>
                     <span>Hướng dẫn lấy mã Discord Token:</span>
@@ -3331,9 +3144,7 @@
                 </div>
             </div>
 
-
-
-            <!-- Bảo mật mã PIN & Giám sát Hệ thống -->
+<!-- Bảo mật mã PIN & Giám sát Hệ thống -->
             <div class="border-t border-slate-100 pt-3 space-y-2.5">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-shield-halved text-blue-600 mr-1"></i>Bảo Mật PIN &amp; Sức Khỏe Hệ Thống</span>
@@ -3368,9 +3179,7 @@
 
     </div>
 
-
-
-    <!-- Modal Sao Lưu & Khôi Phục Dữ Liệu -->
+<!-- Modal Sao Lưu & Khôi Phục Dữ Liệu -->
 
     <div id="backup-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
 
@@ -3404,9 +3213,7 @@
 
             </div>
 
-
-
-            <div class="space-y-3">
+<div class="space-y-3">
 
                 <!-- Tải bản sao lưu -->
 
@@ -3432,9 +3239,7 @@
 
                 </div>
 
-
-
-                <!-- Khôi phục dữ liệu -->
+<!-- Khôi phục dữ liệu -->
 
                 <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
 
@@ -3471,9 +3276,7 @@
 
             </div>
 
-
-
-            <div class="flex justify-end pt-2 border-t border-slate-100">
+<div class="flex justify-end pt-2 border-t border-slate-100">
 
                 <button type="button" onclick="closeModal('backup-modal')" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-xs transition">
 
@@ -3487,9 +3290,7 @@
 
     </div>
 
-
-
-    <!-- Thanh Điều Hướng Dưới Cùng Dành Riêng Cho iPhone / Mobile -->
+<!-- Thanh Điều Hướng Dưới Cùng Dành Riêng Cho iPhone / Mobile -->
 
     <nav id="mobile-bottom-bar" class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200/80 z-40 px-2 py-1.5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] flex items-center justify-around">
 
@@ -3537,9 +3338,7 @@
 
     </nav>
 
-
-
-    <!-- PIN Lock Overlay (Chỉ hiển thị khi đã bật APP_ACCESS_PIN) -->
+<!-- PIN Lock Overlay (Chỉ hiển thị khi đã bật APP_ACCESS_PIN) -->
     <div id="pin-auth-modal" class="fixed inset-0 z-[100] hidden bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-xs w-full p-6 text-center space-y-4">
             <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center mx-auto text-xl">
@@ -3569,9 +3368,7 @@
 
     </div>
 
-
-
-    <!-- Script Application Logic -->
+<!-- Script Application Logic -->
 
     <script>
 
@@ -3730,13 +3527,13 @@
             // 1. Kết nối Server-Sent Events (SSE)
             connectSSE();
 
-            // 2. Chỉ tạo 1 timer Poll duy nhất (giãn nhịp 10s khi SSE đang mở, 3.5s khi SSE mất kết nối)
+            // 2. Chỉ tạo 1 timer Poll duy nhất (giãn nhịp 10s khi SSE đang mở, 2s khi SSE mất kết nối)
             if (!_livePollTimer) {
                 let _lastPollAt = 0;
                 _livePollTimer = setInterval(async () => {
                     if (document.hidden) return;
                     const sseOpen = _sseSource && _sseSource.readyState === EventSource.OPEN;
-                    const minGapMs = sseOpen ? 10000 : 3500;
+                    const minGapMs = sseOpen ? 10000 : 2000;
                     if (Date.now() - _lastPollAt < minGapMs) return;
                     _lastPollAt = Date.now();
                     try {
@@ -3750,7 +3547,7 @@
                             }
                         }
                     } catch (_) {}
-                }, 3500);
+                }, 2000);
             }
 
             // 3. Chỉ gắn listener một lần duy nhất
@@ -3856,9 +3653,7 @@
 
             initLiveSync(); // Khởi tạo lắng nghe & cập nhật tức thì thời gian thực từ Discord
 
-
-
-            // Đóng danh sách gợi ý khi bấm ra ngoài
+// Đóng danh sách gợi ý khi bấm ra ngoài
 
             document.addEventListener('click', (e) => {
 
@@ -3876,9 +3671,7 @@
 
         });
 
-
-
-        // ================= PWA Install Support =================
+// ================= PWA Install Support =================
 
         let deferredPWAInstallPrompt = null;
 
@@ -3894,9 +3687,7 @@
 
         });
 
-
-
-        function installPWA() {
+function installPWA() {
 
             if (deferredPWAInstallPrompt) {
 
@@ -3916,9 +3707,7 @@
 
         }
 
-
-
-        // ================= Discord Bot Status & Token Setup =================
+// ================= Discord Bot Status & Token Setup =================
 
         async function checkDiscordStatus(showToastFeedback = false) {
 
@@ -3934,17 +3723,13 @@
 
                 const txt = document.getElementById('discord-status-text');
 
-
-
-                const mDot = document.getElementById('discord-modal-dot');
+const mDot = document.getElementById('discord-modal-dot');
 
                 const mTxt = document.getElementById('discord-modal-status-text');
 
                 const mUser = document.getElementById('discord-modal-user');
 
-
-
-                if (data.connected) {
+if (data.connected) {
 
                     if (pill) {
 
@@ -3958,9 +3743,7 @@
 
                     if (txt) txt.innerText = `Bot: Sẵn Sàng${uName}`;
 
-
-
-                    if (mDot) mDot.className = "w-3 h-3 rounded-full bg-emerald-500";
+if (mDot) mDot.className = "w-3 h-3 rounded-full bg-emerald-500";
 
                     if (mTxt) mTxt.innerText = "Đã Kết Nối Thành Công";
 
@@ -3980,9 +3763,7 @@
 
                     if (txt) txt.innerText = data.has_token ? "Bot: Token Hết Hạn" : "Bot: Chưa Có Token";
 
-
-
-                    if (mDot) mDot.className = "w-3 h-3 rounded-full bg-rose-500";
+if (mDot) mDot.className = "w-3 h-3 rounded-full bg-rose-500";
 
                     if (mTxt) mTxt.innerText = data.has_token ? "Token Không Hợp Lệ Hoặc Đã Hết Hạn" : "Chưa Cấu Hình Token";
 
@@ -4000,9 +3781,7 @@
 
         }
 
-
-
-        function openDiscordModal() {
+function openDiscordModal() {
 
             document.getElementById('discord-modal').classList.remove('hidden');
 
@@ -4052,9 +3831,7 @@
             }
         }
 
-
-
-        function toggleTokenVisibility() {
+function toggleTokenVisibility() {
 
             const inp = document.getElementById('discord-token-input');
 
@@ -4066,9 +3843,7 @@
 
         }
 
-
-
-        async function saveDiscordToken() {
+async function saveDiscordToken() {
 
             const inp = document.getElementById('discord-token-input');
 
@@ -4090,9 +3865,7 @@
 
             btn.disabled = true;
 
-
-
-            try {
+try {
 
                 const res = await fetch('/api/settings/token', {
 
@@ -4144,9 +3917,7 @@
 
         }
 
-
-
-        // ================= Backup & Restore Dữ Liệu =================
+// ================= Backup & Restore Dữ Liệu =================
 
         function openBackupModal() {
 
@@ -4154,9 +3925,7 @@
 
         }
 
-
-
-        function downloadBackupFile() {
+function downloadBackupFile() {
 
             window.location.href = '/api/backup/download';
 
@@ -4164,9 +3933,7 @@
 
         }
 
-
-
-        async function uploadBackupFile(input) {
+async function uploadBackupFile(input) {
 
             if (!input.files || input.files.length === 0) return;
 
@@ -4176,9 +3943,7 @@
 
             formData.append('file', file);
 
-
-
-            showToast('Đang khôi phục dữ liệu từ file sao lưu...');
+showToast('Đang khôi phục dữ liệu từ file sao lưu...');
 
             try {
 
@@ -4220,9 +3985,7 @@
 
         }
 
-
-
-        function showToast(msg, isSuccess = true) {
+function showToast(msg, isSuccess = true) {
             const t = document.getElementById('toast');
             const icon = document.getElementById('toast-icon');
             const text = document.getElementById('toast-msg');
@@ -4245,9 +4008,7 @@
             _toastTimer = setTimeout(() => t.classList.add('translate-y-20', 'opacity-0'), 3500);
         }
 
-
-
-        function switchTab(tab) {
+function switchTab(tab) {
 
             if (tab === 'batch') {
 
@@ -4257,9 +4018,7 @@
 
             }
 
-
-
-            ['single', 'image', 'roster'].forEach(t => {
+['single', 'image', 'roster'].forEach(t => {
 
                 const btn = document.getElementById(`tab-btn-${t}`);
 
@@ -4285,9 +4044,7 @@
 
             });
 
-
-
-            // Đồng bộ trạng thái trên thanh điều hướng dưới đáy điện thoại (iPhone)
+// Đồng bộ trạng thái trên thanh điều hướng dưới đáy điện thoại (iPhone)
 
             const mobMap = { 'single': 'mob-tab-query', 'image': 'mob-tab-ocr', 'roster': 'mob-tab-roster' };
 
@@ -4309,9 +4066,7 @@
 
             });
 
-
-
-            if (tab === 'roster') {
+if (tab === 'roster') {
 
                 loadRoster();
 
@@ -4319,9 +4074,7 @@
 
         }
 
-
-
-        function setBatchMode(mode) {
+function setBatchMode(mode) {
 
             const btnImg = document.getElementById('btn-batch-mode-image');
 
@@ -4331,9 +4084,7 @@
 
             const boxTxt = document.getElementById('batch-mode-text-box');
 
-
-
-            if (mode === 'text') {
+if (mode === 'text') {
 
                 if (btnTxt) {
 
@@ -4373,9 +4124,7 @@
 
         }
 
-
-
-        function copyOcrToBatchInput() {
+function copyOcrToBatchInput() {
 
             if (!ocrExtractedStudents || ocrExtractedStudents.length === 0) {
 
@@ -4403,9 +4152,7 @@
 
         }
 
-
-
-        // ================= Drag & Drop Zone & OCR =================
+// ================= Drag & Drop Zone & OCR =================
 
         function setupDropZone() {
 
@@ -4413,9 +4160,7 @@
 
             if (!dz) return;
 
-
-
-            ['dragenter', 'dragover'].forEach(eventName => {
+['dragenter', 'dragover'].forEach(eventName => {
 
                 dz.addEventListener(eventName, (e) => {
 
@@ -4429,9 +4174,7 @@
 
             });
 
-
-
-            ['dragleave', 'drop'].forEach(eventName => {
+['dragleave', 'drop'].forEach(eventName => {
 
                 dz.addEventListener(eventName, (e) => {
 
@@ -4445,9 +4188,7 @@
 
             });
 
-
-
-            dz.addEventListener('click', (e) => {
+dz.addEventListener('click', (e) => {
 
                 if (e.target.tagName !== 'BUTTON' && !e.target.closest('button')) {
 
@@ -4473,15 +4214,11 @@
 
         }
 
-
-
-        async function handleFilesSelected(files) {
+async function handleFilesSelected(files) {
 
             if (!files || files.length === 0) return;
 
-
-
-            const preCourse = document.getElementById('batch-image-course')?.value.trim().toUpperCase() || '';
+const preCourse = document.getElementById('batch-image-course')?.value.trim().toUpperCase() || '';
 
             const ocrLoading = document.getElementById('ocr-loading');
 
@@ -4489,17 +4226,13 @@
 
             const resultsBox = document.getElementById('ocr-results-box');
 
-
-
-            ocrLoadingText.innerText = `Đang phân tích ${files.length} tệp ảnh (quét mã QR CCCD & OCR nhận diện văn bản)...`;
+ocrLoadingText.innerText = `Đang phân tích ${files.length} tệp ảnh (quét mã QR CCCD & OCR nhận diện văn bản)...`;
 
             ocrLoading.classList.remove('hidden');
 
             resultsBox.classList.add('hidden');
 
-
-
-            const formData = new FormData();
+const formData = new FormData();
 
             for (let i = 0; i < files.length; i++) {
 
@@ -4507,9 +4240,7 @@
 
             }
 
-
-
-            try {
+try {
 
                 const res = await fetch('/api/extract_from_images', {
 
@@ -4579,17 +4310,13 @@
 
         }
 
-
-
-        function renderOcrTable(students) {
+function renderOcrTable(students) {
 
             const tbody = document.getElementById('ocr-tbody');
 
             tbody.innerHTML = '';
 
-
-
-            if (students.length === 0) {
+if (students.length === 0) {
 
                 tbody.innerHTML = '<tr><td colspan="7" class="py-4 text-center text-slate-400">Không tìm thấy thông tin tên hoặc CCCD trong các ảnh tải lên.</td></tr>';
 
@@ -4597,17 +4324,13 @@
 
             }
 
-
-
-            students.forEach((s, idx) => {
+students.forEach((s, idx) => {
 
                 const tr = document.createElement('tr');
 
                 tr.className = 'hover:bg-slate-50 transition';
 
-
-
-                let sourceBadge = '';
+let sourceBadge = '';
 
                 if (s.source && s.source.includes('Bảng Danh Sách')) {
 
@@ -4627,9 +4350,7 @@
 
                 }
 
-
-
-                tr.innerHTML = `
+tr.innerHTML = `
 
                     <td class="py-2 px-3 text-center">
 
@@ -4677,9 +4398,7 @@
 
         }
 
-
-
-        function applyBatchCourseToTab2Ocr() {
+function applyBatchCourseToTab2Ocr() {
 
             const courseVal = document.getElementById('tab2-batch-course-input')?.value.trim().toUpperCase() || '';
 
@@ -4699,17 +4418,13 @@
 
         }
 
-
-
-        function toggleSelectAllOcr(checked) {
+function toggleSelectAllOcr(checked) {
 
             document.querySelectorAll('.ocr-item-check').forEach(cb => cb.checked = checked);
 
         }
 
-
-
-        function clearOcrResults() {
+function clearOcrResults() {
 
             ocrExtractedStudents = [];
 
@@ -4717,9 +4432,7 @@
 
         }
 
-
-
-        async function runBatchQueryFromOcr(cmdType) {
+async function runBatchQueryFromOcr(cmdType) {
 
             const checks = document.querySelectorAll('.ocr-item-check:checked');
 
@@ -4731,9 +4444,7 @@
 
             }
 
-
-
-            const selectedQueries = [];
+const selectedQueries = [];
 
             checks.forEach(cb => {
 
@@ -4749,9 +4460,7 @@
 
             });
 
-
-
-            const btnDat = document.getElementById('btn-run-ocr-dat');
+const btnDat = document.getElementById('btn-run-ocr-dat');
 
             const btnPhien = document.getElementById('btn-run-ocr-phien');
 
@@ -4767,9 +4476,7 @@
 
             const progressPct = document.getElementById('ocr-progress-pct');
 
-
-
-            if (btnDat) btnDat.disabled = true;
+if (btnDat) btnDat.disabled = true;
 
             if (btnPhien) btnPhien.disabled = true;
 
@@ -4781,13 +4488,9 @@
 
             progressBar.style.width = '0%';
 
+const typeLabel = cmdType === 'combo' ? 'Liên Hoàn (DAT ➔ Lý Thuyết)' : (cmdType === 'dat' ? 'DAT' : (cmdType === 'phien' ? 'Phiên PDF' : 'Lý Thuyết'));
 
-
-            const typeLabel = cmdType === 'combo' ? 'Liên Hoàn (DAT ➔ Lý Thuyết)' : (cmdType === 'dat' ? 'DAT' : (cmdType === 'phien' ? 'Phiên PDF' : 'Lý Thuyết'));
-
-
-
-            const skipCached = document.getElementById('ocr-skip-cached')?.checked ?? true;
+const skipCached = document.getElementById('ocr-skip-cached')?.checked ?? true;
 
             const concurrency = 2;
 
@@ -4795,9 +4498,7 @@
 
             let finished = 0;
 
-
-
-            const updateProgress = (name) => {
+const updateProgress = (name) => {
 
                 const pct = Math.round((finished / selectedQueries.length) * 100);
 
@@ -4809,9 +4510,7 @@
 
             };
 
-
-
-            async function worker() {
+async function worker() {
 
                 while (currentIdx < selectedQueries.length) {
 
@@ -4821,9 +4520,7 @@
 
                     updateProgress(item.name || item.query);
 
-
-
-                    try {
+try {
 
                         const res = await fetch('/api/query', {
 
@@ -4873,8 +4570,6 @@
 
         }
 
-
-
 let _isLoadingStats = false;
         async function loadStats() {
             if (_isLoadingStats) return;
@@ -4900,9 +4595,7 @@ let _isLoadingStats = false;
 
                 document.getElementById('stat-total-km').innerText = (data.total_km != null ? data.total_km : 0).toFixed(1) + ' km';
 
-
-
-                const courseSelect = document.getElementById('course-filter');
+const courseSelect = document.getElementById('course-filter');
 
                 const selectedVal = courseSelect.value;
 
@@ -4922,9 +4615,7 @@ let _isLoadingStats = false;
 
                 });
 
-
-
-                window.lastStats = data;
+window.lastStats = data;
 
             } catch (err) {
 
@@ -4934,9 +4625,7 @@ let _isLoadingStats = false;
 
         }
 
-
-
-        function debounceLoad() {
+function debounceLoad() {
 
             clearTimeout(debounceTimer);
 
@@ -4944,9 +4633,7 @@ let _isLoadingStats = false;
 
         }
 
-
-
-        // ================= KPI Quick Interactive Filtering =================
+// ================= KPI Quick Interactive Filtering =================
 
         function quickFilterStatus(status) {
 
@@ -4976,9 +4663,7 @@ let _isLoadingStats = false;
 
         }
 
-
-
-        function updateKpiActiveState(status) {
+function updateKpiActiveState(status) {
 
             const cards = {
 
@@ -5014,9 +4699,7 @@ let _isLoadingStats = false;
 
         }
 
-
-
-        function triggerHaptic() {
+function triggerHaptic() {
 
             if (typeof window !== 'undefined' && window.navigator && window.navigator.vibrate) {
 
@@ -5025,8 +4708,6 @@ let _isLoadingStats = false;
             }
 
         }
-
-
 
 let _loadStudentsAbortCtrl = null;
         async function loadStudents() {
@@ -5054,13 +4735,9 @@ let _loadStudentsAbortCtrl = null;
 
                 currentStudents = data.students || [];
 
+document.getElementById('badge-count').innerText = currentStudents.length;
 
-
-                document.getElementById('badge-count').innerText = currentStudents.length;
-
-
-
-                // Cập nhật các lựa chọn Khóa học vào dropdown nếu danh sách thay đổi
+// Cập nhật các lựa chọn Khóa học vào dropdown nếu danh sách thay đổi
 
                 if (data.courses) {
 
@@ -5076,9 +4753,7 @@ let _loadStudentsAbortCtrl = null;
 
                     courseSelect.innerHTML = opts;
 
-
-
-                    // Vẽ các tab nút bấm lọc nhanh theo từng khóa (Course Quick Pills)
+// Vẽ các tab nút bấm lọc nhanh theo từng khóa (Course Quick Pills)
 
                     renderCoursePills(data.courses, currentVal);
 
@@ -5086,11 +4761,11 @@ let _loadStudentsAbortCtrl = null;
 
                 }
 
-
-
-                renderTable(currentStudents);
+renderTable(currentStudents);
 
             } catch (err) {
+
+                if (err && err.name === 'AbortError') return;
 
                 console.error(err);
 
@@ -5098,9 +4773,7 @@ let _loadStudentsAbortCtrl = null;
 
         }
 
-
-
-        function renderCoursePills(courses, selectedCourse) {
+function renderCoursePills(courses, selectedCourse) {
 
             const container = document.getElementById('course-pills-container');
 
@@ -5108,9 +4781,7 @@ let _loadStudentsAbortCtrl = null;
 
             container.innerHTML = '';
 
-
-
-            // Pill "Tất Cả"
+// Pill "Tất Cả"
 
             const allBtn = document.createElement('button');
 
@@ -5128,9 +4799,7 @@ let _loadStudentsAbortCtrl = null;
 
             container.appendChild(allBtn);
 
-
-
-            // Từng pill cho mỗi Khóa học
+// Từng pill cho mỗi Khóa học
 
             courses.forEach(c => {
 
@@ -5156,9 +4825,7 @@ let _loadStudentsAbortCtrl = null;
 
         }
 
-
-
-        function selectCourseFilter(course) {
+function selectCourseFilter(course) {
 
             document.getElementById('course-filter').value = course;
 
@@ -5166,9 +4833,7 @@ let _loadStudentsAbortCtrl = null;
 
         }
 
-
-
-        function renderTable(list) {
+function renderTable(list) {
 
             if (!list) list = currentStudents || [];
 
@@ -5178,9 +4843,7 @@ let _loadStudentsAbortCtrl = null;
 
             tbody.innerHTML = '';
 
-
-
-            if (list.length === 0) {
+if (list.length === 0) {
 
                 emptyState.classList.remove('hidden');
 
@@ -5190,13 +4853,9 @@ let _loadStudentsAbortCtrl = null;
 
             emptyState.classList.add('hidden');
 
+const selectedCourse = document.getElementById('course-filter').value;
 
-
-            const selectedCourse = document.getElementById('course-filter').value;
-
-
-
-            // Nếu đang chọn "Tất Cả", phân loại hiển thị theo từng Khóa học
+// Nếu đang chọn "Tất Cả", phân loại hiển thị theo từng Khóa học
 
             if (selectedCourse === 'all') {
 
@@ -5212,9 +4871,7 @@ let _loadStudentsAbortCtrl = null;
 
                 });
 
-
-
-                let globalIdx = 0;
+let globalIdx = 0;
 
                 Object.keys(groups).sort().forEach(courseName => {
 
@@ -5224,9 +4881,7 @@ let _loadStudentsAbortCtrl = null;
 
                     const grpFail = grpStudents.length - grpPass;
 
-
-
-                    // Tiêu đề phân nhóm từng Khóa
+// Tiêu đề phân nhóm từng Khóa
 
                     const headerTr = document.createElement('tr');
 
@@ -5282,9 +4937,7 @@ let _loadStudentsAbortCtrl = null;
 
                     tbody.appendChild(headerTr);
 
-
-
-                    // Các dòng học viên của khóa
+// Các dòng học viên của khóa
 
                     grpStudents.forEach(s => {
 
@@ -5312,9 +4965,7 @@ let _loadStudentsAbortCtrl = null;
 
         }
 
-
-
-        function createStudentRow(s, idx) {
+function createStudentRow(s, idx) {
 
             try {
 
@@ -5322,9 +4973,7 @@ let _loadStudentsAbortCtrl = null;
 
                 tr.className = 'hover:bg-blue-50/40 transition divide-x divide-slate-100';
 
-
-
-                // 1. Quãng đường (Đủ: XANH LÁ | Thiếu: ĐỎ) - BẤM VÀO ĐỂ TỰ CHẠY LỆNH /DAT NGẦM QUA DISCORD
+// 1. Quãng đường (Đủ: XANH LÁ | Thiếu: ĐỎ) - BẤM VÀO ĐỂ TỰ CHẠY LỆNH /DAT NGẦM QUA DISCORD
 
                 const km = (s.quangduong || 0).toFixed(1);
 
@@ -5368,9 +5017,7 @@ let _loadStudentsAbortCtrl = null;
 
             `;
 
-
-
-            // 2. Tổng thời gian (Đủ: XANH LÁ | Thiếu: ĐỎ)
+// 2. Tổng thời gian (Đủ: XANH LÁ | Thiếu: ĐỎ)
 
             const gio = (s.thoigian || 0).toFixed(1);
 
@@ -5382,9 +5029,7 @@ let _loadStudentsAbortCtrl = null;
 
                 : `<div class="inline-flex flex-col items-center"><span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 inline-flex items-center shadow-2xs whitespace-nowrap"><i class="fa-solid fa-xmark text-rose-600 mr-1"></i>${gio} / ${targetGio}h</span><span class="text-[9px] text-rose-600 font-bold mt-0.5">Thiếu: ${(s.thoigian_thieu || 0).toFixed(1)}h</span></div>`;
 
-
-
-            // 3. Giờ đêm (Đủ: XANH LÁ | Thiếu: ĐỎ)
+// 3. Giờ đêm (Đủ: XANH LÁ | Thiếu: ĐỎ)
 
             const dem = (s.thoigian_dem || 0).toFixed(1);
 
@@ -5396,9 +5041,7 @@ let _loadStudentsAbortCtrl = null;
 
                 : `<div class="inline-flex flex-col items-center"><span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 inline-flex items-center shadow-2xs whitespace-nowrap"><i class="fa-solid fa-xmark text-rose-600 mr-1"></i>${dem}/${targetDem}h</span><span class="text-[9px] text-rose-600 font-bold mt-0.5">Thiếu đêm</span></div>`;
 
-
-
-            // 4. Giờ tự động (Hạng B.01 hoặc khi target = 0: BỎ QUA | Đủ: XANH LÁ | Thiếu: ĐỎ)
+// 4. Giờ tự động (Hạng B.01 hoặc khi target = 0: BỎ QUA | Đủ: XANH LÁ | Thiếu: ĐỎ)
 
             const td = (s.thoigian_tudong || 0).toFixed(1);
 
@@ -5426,9 +5069,7 @@ let _loadStudentsAbortCtrl = null;
 
             }
 
-
-
-            // 5. Số ngày đường (Đủ: XANH LÁ | Thiếu: ĐỎ)
+// 5. Số ngày đường (Đủ: XANH LÁ | Thiếu: ĐỎ)
 
             const days = s.songay_str || '0/5 ngày';
 
@@ -5438,9 +5079,7 @@ let _loadStudentsAbortCtrl = null;
 
                 : `<div class="inline-flex flex-col items-center"><span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 inline-flex items-center shadow-2xs whitespace-nowrap"><i class="fa-solid fa-xmark text-rose-600 mr-1"></i>${days}</span><span class="text-[9px] text-rose-600 font-bold mt-0.5">Chưa đủ</span></div>`;
 
-
-
-            // 6. Cột Ảnh Cabin (/cabin)
+// 6. Cột Ảnh Cabin (/cabin)
 
             // stId and stIdSafe are already defined at the start of createStudentRow
 
@@ -5490,9 +5129,7 @@ let _loadStudentsAbortCtrl = null;
 
             }
 
-
-
-            // 7. Báo cáo lý thuyết (Đạt: Xanh | Chưa đạt: Đỏ | Chưa có: Nút tra)
+// 7. Báo cáo lý thuyết (Đạt: Xanh | Chưa đạt: Đỏ | Chưa có: Nút tra)
             let ltCell = '';
 
             if (s.totnghiep_has_pdf) {
@@ -5512,17 +5149,13 @@ let _loadStudentsAbortCtrl = null;
                 ltCell = `<div class="inline-flex flex-col items-center">${ltCell}<span class="text-[9px] font-mono text-slate-700 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-300 mt-0.5 inline-flex items-center" title="Xe được phân: ${s.xe_phan}${s.last_daykhoa_time ? ' (Đã /daykhoa: ' + s.last_daykhoa_time + ')' : ''}"><i class="fa-solid fa-car text-[8px] text-amber-600 mr-1"></i>${s.xe_phan}</span></div>`;
             }
 
-
-
-            // 8. Báo cáo phiên học & Tự động đồng bộ phiên (/dongbo)
+// 8. Báo cáo phiên học & Tự động đồng bộ phiên (/dongbo)
 
             const safePhienId = 'phien-btn-' + stIdSafe;
 
             let pdfCell = '';
 
-
-
-            if (s.has_permanent_error || (s.phien_status && s.phien_status.includes('Lỗi vĩnh viễn'))) {
+if (s.has_permanent_error || (s.phien_status && s.phien_status.includes('Lỗi vĩnh viễn'))) {
 
                 const reasons = (s.phien_permanent_reasons || []).join('; ') || 'Vi phạm thời gian (<5p, >10h, cách nhau <15p) hoặc Y/c chạy bù';
 
@@ -5592,9 +5225,7 @@ let _loadStudentsAbortCtrl = null;
 
             }
 
-
-
-            // 8. Kết quả DAT (Đủ: XANH LÁ | Thiếu: ĐỎ)
+// 8. Kết quả DAT (Đủ: XANH LÁ | Thiếu: ĐỎ)
 
             const passBadge = (s.ketqua === 'Đạt')
 
@@ -5602,9 +5233,7 @@ let _loadStudentsAbortCtrl = null;
 
                 : `<span class="px-2.5 py-1 rounded-full text-xs font-black bg-rose-600 text-white shadow-xs inline-flex items-center whitespace-nowrap"><i class="fa-solid fa-circle-xmark mr-1"></i>CHƯA ĐẠT</span>`;
 
-
-
-            // 9. Điều Kiện Thi Tốt Nghiệp (ĐẠT / KHÔNG)
+// 9. Điều Kiện Thi Tốt Nghiệp (ĐẠT / KHÔNG)
 
             const dk_tn = s.dieukien_totnghiep || 'Chưa tra LT';
 
@@ -5626,9 +5255,7 @@ let _loadStudentsAbortCtrl = null;
 
             }
 
-
-
-            // Ghi chú
+// Ghi chú
 
             const noteSafe = encodeURIComponent(s.note || '').replace(/'/g, '%27');
             const idSafe = escHtml(s.mahv || s.cccd || s.hoten || '');
@@ -5645,9 +5272,7 @@ let _loadStudentsAbortCtrl = null;
 
             `;
 
-
-
-            tr.innerHTML = `
+tr.innerHTML = `
 
                 <td class="py-3 px-3 text-center text-slate-400 font-bold">${idx + 1}</td>
 
@@ -5743,9 +5368,7 @@ let _loadStudentsAbortCtrl = null;
 
         }
 
-
-
-        async function handleQuery(type) {
+async function handleQuery(type) {
 
             const input = document.getElementById('query-input');
 
@@ -5761,9 +5384,7 @@ let _loadStudentsAbortCtrl = null;
 
             }
 
-
-
-            // KIỂM TRA NẾU NGƯỜI DÙNG NHẬP HỌ TÊN GIÁO VIÊN:
+// KIỂM TRA NẾU NGƯỜI DÙNG NHẬP HỌ TÊN GIÁO VIÊN:
             // Tự động nhận diện và nạp danh sách tất cả học viên trực thuộc từ Google Sheet
             try {
                 const removeAccents = (str) => (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -5793,9 +5414,7 @@ let _loadStudentsAbortCtrl = null;
                 console.warn('Lỗi kiểm tra giáo viên:', err);
             }
 
-
-
-            const loader = document.getElementById('query-loading');
+const loader = document.getElementById('query-loading');
 
             const loaderText = document.getElementById('loading-text');
 
@@ -5809,9 +5428,7 @@ let _loadStudentsAbortCtrl = null;
 
             const btnDaykhoa = document.getElementById('btn-query-daykhoa');
 
-
-
-            loaderText.innerText = type === 'daykhoa'
+loaderText.innerText = type === 'daykhoa'
 
                 ? `Đang kiểm tra lý thuyết & đẩy khóa xuống xe (/daykhoa) cho "${q}"...`
 
@@ -5837,9 +5454,7 @@ let _loadStudentsAbortCtrl = null;
 
             if (btnDaykhoa) btnDaykhoa.disabled = true;
 
-
-
-            const queryCtrl = new AbortController();
+const queryCtrl = new AbortController();
             const queryTimeoutMs = type === 'combo' ? 60000 : 40000;
             const queryTimer = setTimeout(() => queryCtrl.abort(), queryTimeoutMs);
             try {
@@ -5928,9 +5543,7 @@ let _loadStudentsAbortCtrl = null;
 
         }
 
-
-
-        async function executeDayKhoa(studentKey, studentName) {
+async function executeDayKhoa(studentKey, studentName) {
 
             if (!studentKey && !studentName) {
 
@@ -5942,9 +5555,7 @@ let _loadStudentsAbortCtrl = null;
 
             const stName = studentName || studentKey;
 
-            
-
-            // Kiểm tra cache sơ bộ nếu có
+// Kiểm tra cache sơ bộ nếu có
 
             const st = (currentStudents || []).find(x => (x.mahv === studentKey || x.cccd === studentKey || x.hoten === studentName));
 
@@ -5958,13 +5569,9 @@ let _loadStudentsAbortCtrl = null;
 
             }
 
+showToast(`🚗 Đang kiểm tra lý thuyết & trích xuất xe gửi /daykhoa cho "${stName}"...`, true);
 
-
-            showToast(`🚗 Đang kiểm tra lý thuyết & trích xuất xe gửi /daykhoa cho "${stName}"...`, true);
-
-
-
-            try {
+try {
 
                 const res = await fetch('/api/daykhoa', {
 
@@ -5976,9 +5583,7 @@ let _loadStudentsAbortCtrl = null;
 
                 });
 
-
-
-                const data = await res.json();
+const data = await res.json();
 
                 if (data.success) {
 
@@ -6014,9 +5619,7 @@ let _loadStudentsAbortCtrl = null;
 
         }
 
-
-
-        let currentDayKhoaPreview = null;
+let currentDayKhoaPreview = null;
         let dayKhoaCoursesData = [];
 
                 let _activeDiscordTool = 'kiemtraxe';
@@ -6540,9 +6143,7 @@ async function openDayKhoaModal(targetCourse = null) {
             openDayKhoaModal(courseName);
         }
 
-
-
-        async function handleBatchQuery(cmdType = 'dat') {
+async function handleBatchQuery(cmdType = 'dat') {
 
             const textarea = document.getElementById('batch-input');
 
@@ -6556,15 +6157,11 @@ async function openDayKhoaModal(targetCourse = null) {
 
             }
 
-
-
-            const items = text.split('\n').map(x => x.trim()).filter(x => x.length > 0);
+const items = text.split('\n').map(x => x.trim()).filter(x => x.length > 0);
 
             if (items.length === 0) return;
 
-
-
-            const btnDat = document.getElementById('btn-batch-dat');
+const btnDat = document.getElementById('btn-batch-dat');
 
             const btnPhien = document.getElementById('btn-batch-phien');
 
@@ -6580,9 +6177,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             const progressPct = document.getElementById('batch-progress-pct');
 
-
-
-            if (btnDat) btnDat.disabled = true;
+if (btnDat) btnDat.disabled = true;
 
             if (btnPhien) btnPhien.disabled = true;
 
@@ -6594,13 +6189,9 @@ async function openDayKhoaModal(targetCourse = null) {
 
             progressBar.style.width = '0%';
 
+const typeLabel = cmdType === 'combo' ? 'Liên Hoàn DAT ➔ Lý Thuyết' : (cmdType === 'dat' ? 'DAT (/dat)' : (cmdType === 'phien' ? 'Phiên (/phien)' : 'Lý Thuyết (/lythuyet)'));
 
-
-            const typeLabel = cmdType === 'combo' ? 'Liên Hoàn DAT ➔ Lý Thuyết' : (cmdType === 'dat' ? 'DAT (/dat)' : (cmdType === 'phien' ? 'Phiên (/phien)' : 'Lý Thuyết (/lythuyet)'));
-
-
-
-            const skipCached = document.getElementById('batch-skip-cached')?.checked ?? true;
+const skipCached = document.getElementById('batch-skip-cached')?.checked ?? true;
 
             const concurrency = 2;
 
@@ -6608,9 +6199,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             let finished = 0;
 
-
-
-            const updateProgress = (name) => {
+const updateProgress = (name) => {
 
                 const pct = Math.round((finished / items.length) * 100);
 
@@ -6622,9 +6211,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             };
 
-
-
-            let okCount = 0;
+let okCount = 0;
             let errCount = 0;
 
             async function worker() {
@@ -6677,9 +6264,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        async function reQueryStudent(id, type) {
+async function reQueryStudent(id, type) {
             if (!id) return;
             showToast(`⚡ Đang tra cứu lại (${type}) cho "${id}"...`);
             try {
@@ -6701,9 +6286,7 @@ async function openDayKhoaModal(targetCourse = null) {
             }
         }
 
-
-
-        async function quickRefreshDat(identifier, btnId, event) {
+async function quickRefreshDat(identifier, btnId, event) {
 
             if (event) {
 
@@ -6715,9 +6298,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             if (!identifier) return;
 
-
-
-            const btn = document.getElementById(btnId);
+const btn = document.getElementById(btnId);
 
             const origHtml = btn ? btn.innerHTML : '';
 
@@ -6729,9 +6310,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             }
 
-
-
-            const ctrl = new AbortController();
+const ctrl = new AbortController();
             const timer = setTimeout(() => ctrl.abort(), 35000);
             try {
 
@@ -6747,9 +6326,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 });
 
-
-
-                if (!res.ok) {
+if (!res.ok) {
 
                     showToast(`Máy chủ đang bận (${res.status}). Vui lòng thử lại sau 3 giây!`, false);
 
@@ -6759,9 +6336,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 }
 
-
-
-                const data = await res.json();
+const data = await res.json();
 
                 if (data.success && (data.student || (data.students && data.students.length > 0))) {
 
@@ -6769,9 +6344,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                     showToast(`⚡ Đã cập nhật DAT cho ${updated.hoten || identifier}: ${updated.quangduong || 0} km · ${updated.songay_str || ''}!`);
 
-                    
-
-                    // Cập nhật lại student trong currentStudents
+// Cập nhật lại student trong currentStudents
 
                     const idx = currentStudents.findIndex(s => 
 
@@ -6793,9 +6366,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                     }
 
-                    
-
-                    renderTable();
+renderTable();
 
                     loadStats();
 
@@ -6821,9 +6392,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        async function quickRefreshPhien(identifier, btnId, event) {
+async function quickRefreshPhien(identifier, btnId, event) {
 
             if (event) {
 
@@ -6835,9 +6404,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             if (!identifier) return;
 
-
-
-            const btn = document.getElementById(btnId);
+const btn = document.getElementById(btnId);
 
             const origHtml = btn ? btn.innerHTML : '';
 
@@ -6849,9 +6416,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             }
 
-
-
-            const ctrl = new AbortController();
+const ctrl = new AbortController();
             const timer = setTimeout(() => ctrl.abort(), 35000);
             try {
 
@@ -6867,9 +6432,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 });
 
-
-
-                if (!res.ok) {
+if (!res.ok) {
 
                     showToast(`Máy chủ đang bận (${res.status}). Vui lòng thử lại sau 3 giây!`, false);
 
@@ -6879,9 +6442,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 }
 
-
-
-                const data = await res.json();
+const data = await res.json();
 
                 if (data.success && (data.student || (data.students && data.students.length > 0))) {
 
@@ -6901,9 +6462,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                     }
 
-
-
-                    const idx = currentStudents.findIndex(s => 
+const idx = currentStudents.findIndex(s => 
 
                         (s.mahv && updated.mahv && s.mahv === updated.mahv) ||
 
@@ -6951,17 +6510,13 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        async function uploadCabinImage(studentKey, inputEl, safeId) {
+async function uploadCabinImage(studentKey, inputEl, safeId) {
 
             if (!inputEl.files || !inputEl.files[0]) return;
 
             const file = inputEl.files[0];
 
-
-
-            const btn = document.getElementById('cabin-btn-' + safeId);
+const btn = document.getElementById('cabin-btn-' + safeId);
 
             const origHtml = btn ? btn.innerHTML : '';
 
@@ -6973,17 +6528,13 @@ async function openDayKhoaModal(targetCourse = null) {
 
             }
 
-
-
-            const formData = new FormData();
+const formData = new FormData();
 
             formData.append('image', file);
 
             formData.append('student_key', studentKey);
 
-
-
-            try {
+try {
 
                 showToast(`Đang tải ảnh và gọi lệnh /cabin bên Discord cho học viên...`);
 
@@ -7045,9 +6596,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        async function triggerDongBo(studentKey, biensoxe, btnId, event) {
+async function triggerDongBo(studentKey, biensoxe, btnId, event) {
 
             if (event) {
 
@@ -7069,9 +6618,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             }
 
-
-
-            try {
+try {
 
                 const res = await fetch('/api/dongbo/trigger', {
 
@@ -7117,9 +6664,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function viewFullImage(url, title) {
+function viewFullImage(url, title) {
 
             let modal = document.getElementById('image-viewer-modal');
 
@@ -7171,9 +6716,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        async function syncFromDiscord(showFeedback = true) {
+async function syncFromDiscord(showFeedback = true) {
 
             const btn = document.getElementById('btn-sync');
 
@@ -7187,9 +6730,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             }
 
-
-
-            try {
+try {
 
                 const res = await fetch('/api/sync', {
 
@@ -7239,9 +6780,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function _triggerPwaDownload(url) {
+function _triggerPwaDownload(url) {
             const a = document.createElement('a');
             a.href = url;
             a.download = '';
@@ -7269,17 +6808,13 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function downloadPdf(key) {
+function downloadPdf(key) {
 
             _triggerPwaDownload(`/api/download_pdf/${encodeURIComponent(key)}`);
 
         }
 
-
-
-        function previewLyThuyetPdf(key, name) {
+function previewLyThuyetPdf(key, name) {
 
             const frame = document.getElementById('pdf-frame');
             const viewUrl = `/api/view_lythuyet_pdf/${encodeURIComponent(key)}?t=${Date.now()}`;
@@ -7296,17 +6831,13 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function downloadLyThuyetPdf(key) {
+function downloadLyThuyetPdf(key) {
 
             _triggerPwaDownload(`/api/download_lythuyet_pdf/${encodeURIComponent(key)}?t=${Date.now()}`);
 
         }
 
-
-
-        function openNoteModal(key, encodedNote) {
+function openNoteModal(key, encodedNote) {
 
             activeStudentForNote = key;
 
@@ -7316,9 +6847,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        async function saveNote() {
+async function saveNote() {
 
             if (!activeStudentForNote) return;
 
@@ -7356,9 +6885,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        async function deleteStudent(key) {
+async function deleteStudent(key) {
 
             if (!confirm('Bạn có chắc chắn muốn xóa học viên này khỏi danh sách?')) return;
 
@@ -7386,17 +6913,13 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function openDetailModal(idx) {
+function openDetailModal(idx) {
 
             const s = currentStudents[idx];
 
             if (!s) return;
 
-
-
-            document.getElementById('modal-student-name').innerText = s.hoten || 'Học Viên';
+document.getElementById('modal-student-name').innerText = s.hoten || 'Học Viên';
 
             document.getElementById('modal-mahv').innerText = s.mahv || '—';
 
@@ -7412,9 +6935,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             document.getElementById('modal-days-count').innerText = s.songay_str || '';
 
-
-
-            const tbody = document.getElementById('modal-daily-tbody');
+const tbody = document.getElementById('modal-daily-tbody');
 
             tbody.innerHTML = '';
 
@@ -7448,9 +6969,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             }
 
-
-
-            const pdfBox = document.getElementById('modal-pdf-box');
+const pdfBox = document.getElementById('modal-pdf-box');
 
             if (s.pdf_url) {
 
@@ -7468,9 +6987,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             }
 
-
-
-            const lythuyetBox = document.getElementById('modal-lythuyet-box');
+const lythuyetBox = document.getElementById('modal-lythuyet-box');
 
             if (s.lythuyet_pdf_url) {
 
@@ -7488,15 +7005,11 @@ async function openDayKhoaModal(targetCourse = null) {
 
             }
 
-
-
-            document.getElementById('detail-modal').classList.remove('hidden');
+document.getElementById('detail-modal').classList.remove('hidden');
 
         }
 
-
-
-        function closeModal(modalId) {
+function closeModal(modalId) {
 
             document.getElementById(modalId).classList.add('hidden');
 
@@ -7508,15 +7021,11 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        // ================= Chi Tiết Điều Kiện Thi Tốt Nghiệp Modal =================
+// ================= Chi Tiết Điều Kiện Thi Tốt Nghiệp Modal =================
 
         let currentTotNghiepStudentKey = null;
 
-
-
-        async function showTotNghiepModal(studentKey) {
+async function showTotNghiepModal(studentKey) {
 
             triggerHaptic();
 
@@ -7526,15 +7035,11 @@ async function openDayKhoaModal(targetCourse = null) {
 
             if (!modal) return;
 
-
-
-            document.getElementById('tn-student-name').innerText = 'Chi Tiết Điều Kiện Thi Tốt Nghiệp';
+document.getElementById('tn-student-name').innerText = 'Chi Tiết Điều Kiện Thi Tốt Nghiệp';
 
             document.getElementById('tn-student-subtitle').innerText = `Mã/CCCD: ${studentKey} - Đang tải phân tích...`;
 
-            
-
-            const bannerBox = document.getElementById('tn-banner-box');
+const bannerBox = document.getElementById('tn-banner-box');
 
             bannerBox.className = 'p-4 rounded-2xl border flex items-center space-x-3.5 bg-slate-50 border-slate-200 text-slate-600';
 
@@ -7544,25 +7049,17 @@ async function openDayKhoaModal(targetCourse = null) {
 
             document.getElementById('tn-banner-desc').innerText = 'Hệ thống đang quét báo cáo 13 chỉ tiêu đào tạo và hồ sơ.';
 
-
-
-            const tbody = document.getElementById('tn-tbody');
+const tbody = document.getElementById('tn-tbody');
 
             tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400"><i class="fa-solid fa-circle-notch fa-spin text-2xl text-indigo-500 mb-2"></i><br>Đang tải dữ liệu từ máy chủ...</td></tr>`;
 
+modal.classList.remove('hidden');
 
-
-            modal.classList.remove('hidden');
-
-
-
-            const exemptCheck = document.getElementById('tn-exempt-all-cabin');
+const exemptCheck = document.getElementById('tn-exempt-all-cabin');
 
             const exemptParam = exemptCheck && exemptCheck.checked ? '&exempt_cabin=1' : '';
 
-
-
-            try {
+try {
 
                 const res = await fetch(`/api/totnghiep_details/${encodeURIComponent(studentKey)}?t=${Date.now()}${exemptParam}`);
 
@@ -7580,9 +7077,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                     tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">Chưa có dữ liệu bảng điểm. Hãy bấm "Tra Cứu Lại" bên dưới.</td></tr>`;
 
-                    
-
-                    const btnRequery = document.getElementById('tn-btn-requery');
+const btnRequery = document.getElementById('tn-btn-requery');
 
                     if (btnRequery) {
 
@@ -7600,17 +7095,13 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 }
 
-
-
-                const s = data.student;
+const s = data.student;
 
                 document.getElementById('tn-student-name').innerText = `${s.hoten || 'Học viên'} (Khóa ${s.khoa || '?'})`;
 
                 document.getElementById('tn-student-subtitle').innerText = `Mã HV: ${s.mahv || '---'} | CCCD: ${s.cccd || '---'} | Hạng ${s.hang || 'B2'}`;
 
-
-
-                // Nút xem PDF và tra cứu lại
+// Nút xem PDF và tra cứu lại
 
                 const btnPdf = document.getElementById('tn-btn-view-pdf');
 
@@ -7634,9 +7125,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 }
 
-
-
-                // Render Banner kết luận
+// Render Banner kết luận
 
                 const isDat = (s.dieukien_totnghiep === 'Đạt');
 
@@ -7664,9 +7153,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 }
 
-
-
-                // Render bảng toàn diện: Phần 1 (DAT) & Phần 2 (Lý thuyết)
+// Render bảng toàn diện: Phần 1 (DAT) & Phần 2 (Lý thuyết)
 
                 tbody.innerHTML = '';
 
@@ -7674,9 +7161,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 const keys = Object.keys(details);
 
-
-
-                if (keys.length === 0) {
+if (keys.length === 0) {
 
                     tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">Không tìm thấy dữ liệu điều kiện thi tốt nghiệp. Hãy tra cứu lại!</td></tr>`;
 
@@ -7684,9 +7169,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 }
 
-
-
-                // Sắp xếp thứ tự chuẩn xác: Nhóm DAT (Km, Giờ, Ngày) lên đầu, tiếp theo là 13 chỉ tiêu lý thuyết
+// Sắp xếp thứ tự chuẩn xác: Nhóm DAT (Km, Giờ, Ngày) lên đầu, tiếp theo là 13 chỉ tiêu lý thuyết
 
                 const datKeys = keys.filter(k => (details[k].group === 'DAT' || k.startsWith('dat_')));
 
@@ -7698,17 +7181,13 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 const sortedKeys = [...datKeys, ...ltKeys, ...remainingKeys];
 
-
-
-                let idx = 1;
+let idx = 1;
 
                 let hasRenderedDatHeader = false;
 
                 let hasRenderedLtHeader = false;
 
-
-
-                for (const key of sortedKeys) {
+for (const key of sortedKeys) {
 
                     const item = details[key];
 
@@ -7718,9 +7197,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                     const grp = item.group || (key.startsWith('dat_') ? 'DAT' : 'LY_THUYET');
 
-
-
-                    // Chèn tiêu đề nhóm Phần 1: DAT
+// Chèn tiêu đề nhóm Phần 1: DAT
 
                     if (grp === 'DAT' && !hasRenderedDatHeader) {
 
@@ -7754,9 +7231,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                     }
 
-
-
-                    // Chèn tiêu đề nhóm Phần 2: Lý thuyết & Hồ sơ
+// Chèn tiêu đề nhóm Phần 2: Lý thuyết & Hồ sơ
 
                     if (grp === 'LY_THUYET' && !hasRenderedLtHeader) {
 
@@ -7790,15 +7265,11 @@ async function openDayKhoaModal(targetCourse = null) {
 
                     }
 
-
-
-                    let badge = '';
+let badge = '';
 
                     let ruleBadge = '';
 
-
-
-                    if (st === 'PASS') {
+if (st === 'PASS') {
 
                         badge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Tích Xanh (Đạt)</span>`;
 
@@ -7812,9 +7283,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                     }
 
-
-
-                    if (isExempt) {
+if (isExempt) {
 
                         ruleBadge = `<span class="text-[10px] font-extrabold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md"><i class="fa-solid fa-shield-halved mr-1"></i>Miễn trừ (Bỏ qua)</span>`;
 
@@ -7828,13 +7297,9 @@ async function openDayKhoaModal(targetCourse = null) {
 
                     }
 
+const rowBg = isExempt ? 'bg-amber-50/30' : (st === 'FAIL' ? 'bg-rose-50/20' : 'hover:bg-slate-50');
 
-
-                    const rowBg = isExempt ? 'bg-amber-50/30' : (st === 'FAIL' ? 'bg-rose-50/20' : 'hover:bg-slate-50');
-
-
-
-                    // Chi tiết phụ (giá trị / số km / tiến độ)
+// Chi tiết phụ (giá trị / số km / tiến độ)
 
                     let subDetail = '';
 
@@ -7846,9 +7311,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                     }
 
-
-
-                    const tr = document.createElement('tr');
+const tr = document.createElement('tr');
 
                     tr.className = `${rowBg} transition`;
 
@@ -7874,9 +7337,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 }
 
-
-
-            } catch (err) {
+} catch (err) {
 
                 console.error('Lỗi showTotNghiepModal:', err);
 
@@ -7886,9 +7347,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function toggleCabinExemptRule() {
+function toggleCabinExemptRule() {
 
             if (currentTotNghiepStudentKey) {
 
@@ -7898,9 +7357,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        // ================= Autocomplete & Smart Resolution =================
+// ================= Autocomplete & Smart Resolution =================
 
         function handleSearchInput(val) {
 
@@ -7956,9 +7413,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function clearQueryInput() {
+function clearQueryInput() {
 
             triggerHaptic();
 
@@ -7980,17 +7435,13 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function renderAutocompleteDropdown(suggestions) {
+function renderAutocompleteDropdown(suggestions) {
 
             const drop = document.getElementById('autocomplete-dropdown');
 
             drop.innerHTML = '';
 
-            
-
-            const header = document.createElement('div');
+const header = document.createElement('div');
 
             header.className = 'px-3.5 py-1.5 bg-slate-100/90 text-slate-500 font-bold text-[10px] flex items-center justify-between';
 
@@ -8004,9 +7455,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             drop.appendChild(header);
 
-
-
-            suggestions.forEach((s, idx) => {
+suggestions.forEach((s, idx) => {
 
                 const item = document.createElement('div');
 
@@ -8016,9 +7465,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 item.onclick = () => selectAutocompleteItem(s);
 
-
-
-                if (s.is_teacher_gsheet) {
+if (s.is_teacher_gsheet) {
 
                     item.innerHTML = `
 
@@ -8056,17 +7503,13 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 }
 
-
-
-                const srcBadge = s.source === 'Danh Sách Gốc'
+const srcBadge = s.source === 'Danh Sách Gốc'
 
                     ? '<span class="bg-emerald-100 text-emerald-800 text-[9px] font-bold px-1.5 py-0.5 rounded border border-emerald-300">Hồ Sơ Gốc</span>'
 
                     : '<span class="bg-blue-100 text-blue-800 text-[9px] font-bold px-1.5 py-0.5 rounded border border-blue-300">Đã Tra Cứu</span>';
 
-
-
-                item.innerHTML = `
+item.innerHTML = `
 
                     <div class="flex items-center space-x-2.5">
 
@@ -8108,15 +7551,11 @@ async function openDayKhoaModal(targetCourse = null) {
 
             });
 
-
-
-            drop.classList.remove('hidden');
+drop.classList.remove('hidden');
 
         }
 
-
-
-        function selectAutocompleteItem(s) {
+function selectAutocompleteItem(s) {
 
             if (s.is_teacher_gsheet) {
 
@@ -8146,9 +7585,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function closeAutocomplete() {
+function closeAutocomplete() {
 
             const drop = document.getElementById('autocomplete-dropdown');
 
@@ -8158,23 +7595,17 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function handleSearchKeyDown(e) {
+function handleSearchKeyDown(e) {
 
             const drop = document.getElementById('autocomplete-dropdown');
 
             if (!drop || drop.classList.contains('hidden')) return;
 
-
-
-            const items = drop.querySelectorAll('.autocomplete-item');
+const items = drop.querySelectorAll('.autocomplete-item');
 
             if (items.length === 0) return;
 
-
-
-            if (e.key === 'ArrowDown') {
+if (e.key === 'ArrowDown') {
 
                 e.preventDefault();
 
@@ -8208,9 +7639,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function updateAutocompleteHighlight(items) {
+function updateAutocompleteHighlight(items) {
 
             items.forEach((it, idx) => {
 
@@ -8230,9 +7659,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        // ================= Master Roster Management =================
+// ================= Master Roster Management =================
 
         async function loadRosterBadge() {
 
@@ -8258,9 +7685,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        async function loadRoster() {
+async function loadRoster() {
 
             try {
 
@@ -8276,9 +7701,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                     document.getElementById('roster-table-count').innerText = `${data.count || 0} học viên`;
 
-                    
-
-                    const sel = document.getElementById('roster-course-select');
+const sel = document.getElementById('roster-course-select');
 
                     if (sel) {
 
@@ -8304,9 +7727,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                     }
 
-
-
-                    renderRosterTable(currentRosterStudents);
+renderRosterTable(currentRosterStudents);
 
                 }
 
@@ -8318,17 +7739,13 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function renderRosterTable(list) {
+function renderRosterTable(list) {
 
             const tbody = document.getElementById('roster-tbody');
 
             tbody.innerHTML = '';
 
-
-
-            if (list.length === 0) {
+if (list.length === 0) {
 
                 tbody.innerHTML = `
 
@@ -8352,17 +7769,13 @@ async function openDayKhoaModal(targetCourse = null) {
 
             }
 
-
-
-            list.forEach((s, idx) => {
+list.forEach((s, idx) => {
 
                 const tr = document.createElement('tr');
 
                 tr.className = 'hover:bg-slate-50 transition';
 
-
-
-                const targetQuery = s.mahv || s.cccd || s.hoten;
+const targetQuery = s.mahv || s.cccd || s.hoten;
 
                 tr.innerHTML = `
 
@@ -8432,17 +7845,13 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function filterRosterTable() {
+function filterRosterTable() {
 
             const kw = (document.getElementById('roster-search-input')?.value || '').toLowerCase().trim();
 
             const course = document.getElementById('roster-course-select')?.value || 'all';
 
-
-
-            let filtered = currentRosterStudents;
+let filtered = currentRosterStudents;
 
             if (course !== 'all') {
 
@@ -8470,9 +7879,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function queryRosterStudent(identifier, type) {
+function queryRosterStudent(identifier, type) {
 
             switchTab('single');
 
@@ -8482,15 +7889,11 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        // ================= Nhập Hồ Sơ Gốc Thống Nhất (AI OCR & Nhập Thủ Công) =================
+// ================= Nhập Hồ Sơ Gốc Thống Nhất (AI OCR & Nhập Thủ Công) =================
 
         let rosterImageExtractedStudents = [];
 
-
-
-        function openUnifiedRosterModal() {
+function openUnifiedRosterModal() {
 
             switchRosterImportMode('ocr');
 
@@ -8516,9 +7919,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             if (tbody) tbody.innerHTML = '';
 
-
-
-            // Pre-fill course from active screen filters if available
+// Pre-fill course from active screen filters if available
 
             const activeCourse = document.getElementById('roster-course-select')?.value || document.getElementById('course-filter')?.value;
 
@@ -8540,9 +7941,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             updateAllCourseSelects();
 
-
-
-            // Reset manual inputs
+// Reset manual inputs
 
             const elHoten = document.getElementById('m-add-hoten');
 
@@ -8578,9 +7977,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             if (elPaste) elPaste.value = '';
 
-
-
-            const modal = document.getElementById('unified-roster-modal');
+const modal = document.getElementById('unified-roster-modal');
 
             if (modal) modal.classList.remove('hidden');
 
@@ -8588,9 +7985,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        // Backward-compatible aliases
+// Backward-compatible aliases
 
         function openRosterImageModal() {
 
@@ -8600,9 +7995,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function openAddRosterModal() {
+function openAddRosterModal() {
 
             openUnifiedRosterModal();
 
@@ -8612,9 +8005,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function openPasteRosterModal() {
+function openPasteRosterModal() {
 
             openUnifiedRosterModal();
 
@@ -8624,9 +8015,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        // ======= QUẢN LÝ DỮ LIỆU GOOGLE SHEET THEO GIÁO VIÊN & KHOÁ =======
+// ======= QUẢN LÝ DỮ LIỆU GOOGLE SHEET THEO GIÁO VIÊN & KHOÁ =======
         let cachedGSheetTeachers = [];
         let cachedGSheetCourses = [];
         let isLoadingGSheetMeta = false;
@@ -9147,9 +8536,7 @@ async function openDayKhoaModal(targetCourse = null) {
         }
         // ======= END TEACHER SYNC MODAL LOGIC =======
 
-
-
-        function switchManualSubTab(sub) {
+function switchManualSubTab(sub) {
 
             const btnForm = document.getElementById('btn-sub-manual-form');
 
@@ -9159,13 +8546,9 @@ async function openDayKhoaModal(targetCourse = null) {
 
             const viewPaste = document.getElementById('manual-subview-paste');
 
+if (!btnForm || !btnPaste || !viewForm || !viewPaste) return;
 
-
-            if (!btnForm || !btnPaste || !viewForm || !viewPaste) return;
-
-
-
-            if (sub === 'form') {
+if (sub === 'form') {
 
                 btnForm.className = 'px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 transition font-bold';
 
@@ -9197,9 +8580,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        async function submitAddRoster() {
+async function submitAddRoster() {
 
             const hoten = document.getElementById('m-add-hoten')?.value.trim() || '';
 
@@ -9213,9 +8594,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             const mahv = document.getElementById('m-add-mahv')?.value.trim() || '';
 
-
-
-            if (!hoten && !cccd) {
+if (!hoten && !cccd) {
 
                 showToast('Vui lòng nhập Họ tên hoặc Số CCCD!', false);
 
@@ -9223,9 +8602,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             }
 
-
-
-            try {
+try {
 
                 const res = await fetch('/api/roster/add', {
 
@@ -9267,9 +8644,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        async function submitPasteRoster() {
+async function submitPasteRoster() {
 
             const text = document.getElementById('roster-paste-input')?.value.trim() || '';
 
@@ -9281,9 +8656,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             }
 
-
-
-            try {
+try {
 
                 const res = await fetch('/api/roster/import_text', {
 
@@ -9325,9 +8698,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        async function saveOcrToRoster() {
+async function saveOcrToRoster() {
 
             if (!ocrExtractedStudents || ocrExtractedStudents.length === 0) {
 
@@ -9373,9 +8744,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        async function deleteRosterStudent(key, name) {
+async function deleteRosterStudent(key, name) {
 
             if (!confirm(`Bạn có chắc chắn muốn xóa học viên "${name || key}" khỏi danh sách gốc không?`)) return;
 
@@ -9411,9 +8780,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        async function clearRosterConfirm() {
+async function clearRosterConfirm() {
 
             if (!confirm('CẢNH BÁO: Bạn có chắc chắn muốn XÓA TOÀN BỘ danh sách học viên gốc không? Hành động này không thể hoàn tác!')) return;
 
@@ -9449,9 +8816,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function setupRosterDropZone() {
+function setupRosterDropZone() {
 
             const dz = document.getElementById('roster-drop-zone');
 
@@ -9459,9 +8824,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             dz.setAttribute('data-setup', 'true');
 
-
-
-            ['dragenter', 'dragover'].forEach(eventName => {
+['dragenter', 'dragover'].forEach(eventName => {
 
                 dz.addEventListener(eventName, (e) => {
 
@@ -9475,9 +8838,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             });
 
-
-
-            ['dragleave', 'drop'].forEach(eventName => {
+['dragleave', 'drop'].forEach(eventName => {
 
                 dz.addEventListener(eventName, (e) => {
 
@@ -9491,9 +8852,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             });
 
-
-
-            dz.addEventListener('click', (e) => {
+dz.addEventListener('click', (e) => {
                 if (e.target && e.target.tagName === 'INPUT') return;
                 const inp = document.getElementById('roster-img-file-input');
                 if (inp) inp.click();
@@ -9513,15 +8872,11 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        async function handleRosterFilesSelected(files) {
+async function handleRosterFilesSelected(files) {
 
             if (!files || files.length === 0) return;
 
-
-
-            const preCourse = document.getElementById('roster-pre-course')?.value.trim().toUpperCase() || '';
+const preCourse = document.getElementById('roster-pre-course')?.value.trim().toUpperCase() || '';
 
             const loading = document.getElementById('roster-ocr-loading');
 
@@ -9529,17 +8884,13 @@ async function openDayKhoaModal(targetCourse = null) {
 
             const resultsBox = document.getElementById('roster-image-results-box');
 
-
-
-            if (loadingText) loadingText.innerText = `Đang phân tích ${files.length} ảnh và nhận diện Họ tên, CCCD...`;
+if (loadingText) loadingText.innerText = `Đang phân tích ${files.length} ảnh và nhận diện Họ tên, CCCD...`;
 
             if (loading) loading.classList.remove('hidden');
 
             if (resultsBox) resultsBox.classList.add('hidden');
 
-
-
-            const formData = new FormData();
+const formData = new FormData();
 
             for (let i = 0; i < files.length; i++) {
 
@@ -9547,9 +8898,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             }
 
-
-
-            try {
+try {
 
                 const res = await fetch('/api/extract_from_images', {
 
@@ -9605,9 +8954,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function renderRosterImageExtractedTable() {
+function renderRosterImageExtractedTable() {
 
             const tbody = document.getElementById('roster-image-tbody');
 
@@ -9619,9 +8966,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             if (badge) badge.innerText = `${rosterImageExtractedStudents.length} học viên`;
 
-
-
-            rosterImageExtractedStudents.forEach((s, idx) => {
+rosterImageExtractedStudents.forEach((s, idx) => {
 
                 const tr = document.createElement('tr');
 
@@ -9675,17 +9020,13 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function toggleSelectAllRosterImg(checked) {
+function toggleSelectAllRosterImg(checked) {
 
             document.querySelectorAll('.roster-img-check').forEach(cb => cb.checked = checked);
 
         }
 
-
-
-        function applyBatchCourseToRosterImages() {
+function applyBatchCourseToRosterImages() {
 
             const courseVal = document.getElementById('roster-image-batch-course')?.value.trim().toUpperCase() || '';
 
@@ -9703,9 +9044,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        async function saveRosterImageResults() {
+async function saveRosterImageResults() {
 
             const checks = document.querySelectorAll('.roster-img-check:checked');
 
@@ -9717,9 +9056,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             }
 
-
-
-            const studentsToSave = [];
+const studentsToSave = [];
 
             checks.forEach(cb => {
 
@@ -9733,9 +9070,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                 const khoa = document.getElementById(`r-img-khoa-${idx}`)?.value.trim() || '';
 
-
-
-                if (hoten || cccd) {
+if (hoten || cccd) {
 
                     studentsToSave.push({
 
@@ -9753,9 +9088,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             });
 
-
-
-            if (studentsToSave.length === 0) {
+if (studentsToSave.length === 0) {
 
                 showToast('Học viên phải có ít nhất Họ tên hoặc số CCCD!', false);
 
@@ -9763,9 +9096,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             }
 
-
-
-            const btnSave = document.getElementById('btn-save-roster-img');
+const btnSave = document.getElementById('btn-save-roster-img');
 
             if (btnSave) {
 
@@ -9775,9 +9106,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             }
 
-
-
-            try {
+try {
 
                 const res = await fetch('/api/roster/import_ocr', {
 
@@ -9829,9 +9158,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function updateAllCourseSelects() {
+function updateAllCourseSelects() {
 
             const knownCourses = new Set();
 
@@ -9851,9 +9178,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
             }
 
-
-
-            const selectIds = ['roster-pre-course-select', 'batch-image-course-select', 'sync-course-select'];
+const selectIds = ['roster-pre-course-select', 'batch-image-course-select', 'sync-course-select'];
 
             selectIds.forEach(id => {
 
@@ -9885,25 +9210,19 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        // ================= iPhone PWA & LAN Connection =================
+// ================= iPhone PWA & LAN Connection =================
 
         let qrcodeInstance = null;
 
         let currentLanUrl = '';
 
-
-
-        async function openIphoneModal() {
+async function openIphoneModal() {
 
             const modal = document.getElementById('iphone-modal');
 
             modal.classList.remove('hidden');
 
-
-
-            try {
+try {
 
                 const res = await fetch('/api/lan_info');
 
@@ -9915,9 +9234,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
                     document.getElementById('iphone-lan-url').innerText = data.lan_url;
 
-
-
-                    // Vẽ mã QR Code rõ nét cho Camera iPhone quét
+// Vẽ mã QR Code rõ nét cho Camera iPhone quét
 
                     const qrContainer = document.getElementById('iphone-qrcode');
 
@@ -9961,9 +9278,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        function copyIphoneUrl() {
+function copyIphoneUrl() {
 
             const urlText = document.getElementById('iphone-lan-url').innerText;
 
@@ -9987,9 +9302,7 @@ async function openDayKhoaModal(targetCourse = null) {
 
         }
 
-
-
-        // ================= Cập Nhật Khóa Học (/capnhatkhoa) - Chọn Nhiều Khóa =================
+// ================= Cập Nhật Khóa Học (/capnhatkhoa) - Chọn Nhiều Khóa =================
         function openSyncCourseModal() {
             triggerHaptic();
             const modal = document.getElementById('sync-course-modal');
@@ -10578,9 +9891,7 @@ Hành động này không thể hoàn tác!`;
 
         }
 
-
-
-        async function clearSwCacheAndReload() {
+async function clearSwCacheAndReload() {
             try {
                 if ('caches' in window) {
                     const keys = await caches.keys();
@@ -10606,9 +9917,7 @@ Hành động này không thể hoàn tác!`;
 
             loadingText.innerText = mode === 'reset_to_roster' ? 'Đang đặt lại dữ liệu về Hồ Sơ Gốc & cập nhật...' : 'Đang làm mới, đồng bộ và cập nhật bản mới nhất...';
 
-
-
-            try {
+try {
 
                 const res = await fetch('/api/reset_app', {
 
@@ -10662,9 +9971,7 @@ Hành động này không thể hoàn tác!`;
 
         }
 
-
-
-        async function handleAppRestartServer() {
+async function handleAppRestartServer() {
 
             if (!confirm('Bạn có chắc chắn muốn khởi động lại máy chủ Python ngầm không? (Thời gian khởi động lại khoảng 2-3 giây)')) {
 
@@ -10672,9 +9979,7 @@ Hành động này không thể hoàn tác!`;
 
             }
 
-
-
-            const loading = document.getElementById('reset-loading');
+const loading = document.getElementById('reset-loading');
 
             const loadingText = document.getElementById('reset-loading-text');
 
@@ -10682,9 +9987,7 @@ Hành động này không thể hoàn tác!`;
 
             loadingText.innerText = 'Đang khởi động lại máy chủ Python...';
 
-
-
-            try {
+try {
 
                 await fetch('/api/restart_server', {
 
@@ -10714,9 +10017,7 @@ Hành động này không thể hoàn tác!`;
 
         }
 
-
-
-        // Hàm xóa toàn bộ cache và ép cập nhật mới nhất (dùng cho nút Reset / Cập nhật trên điện thoại)
+// Hàm xóa toàn bộ cache và ép cập nhật mới nhất (dùng cho nút Reset / Cập nhật trên điện thoại)
 
         async function forceAppUpdate() {
 
@@ -10734,9 +10035,7 @@ Hành động này không thể hoàn tác!`;
 
         }
 
-
-
-        // Đăng ký Service Worker an toàn (không ép reload giữa chừng để tránh trắng màn hình trên iOS PWA)
+// Đăng ký Service Worker an toàn (không ép reload giữa chừng để tránh trắng màn hình trên iOS PWA)
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('/service-worker.js', { updateViaCache: 'none' })
