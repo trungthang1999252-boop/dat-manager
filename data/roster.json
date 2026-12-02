@@ -831,6 +831,46 @@
     "hang": "B.01",
     "ngaysinh": "18/05/2004"
   },
+  "LỮ THÀNH CÔNG": {
+    "hoten": "LỮ THÀNH CÔNG",
+    "cccd": "",
+    "mahv": "52001-20261022-000008",
+    "khoa": "",
+    "hang": "",
+    "ngaysinh": ""
+  },
+  "BÙI TƯỜNG TẤN": {
+    "hoten": "BÙI TƯỜNG TẤN",
+    "cccd": "",
+    "mahv": "52001-20261022-000144",
+    "khoa": "",
+    "hang": "",
+    "ngaysinh": ""
+  },
+  "NGUYỄN THANH TIÊN": {
+    "hoten": "NGUYỄN THANH TIÊN",
+    "cccd": "",
+    "mahv": "52001-20261022-000149",
+    "khoa": "",
+    "hang": "",
+    "ngaysinh": ""
+  },
+  "PHẠM VĂN CHĂN": {
+    "hoten": "PHẠM VĂN CHĂN",
+    "cccd": "",
+    "mahv": "52001-20261022-000007",
+    "khoa": "",
+    "hang": "",
+    "ngaysinh": ""
+  },
+  "52001-20261022-000037": {
+    "hoten": "CAO HOÀNG GIA KHÁNH",
+    "cccd": "",
+    "mahv": "52001-20261022-000037",
+    "khoa": "",
+    "hang": "",
+    "ngaysinh": ""
+  },
   "052306001691": {
     "hoten": "TRẦN THỊ THANH NHÀN",
     "cccd": "052306001691",
@@ -855,60 +895,12 @@
     "created_at": "01/12/2026 13:35:07",
     "updated_at": "01/12/2026 13:35:07"
   },
-  "052075003332": {
-    "hoten": "NGUYỄN THÁI DŨNG",
-    "cccd": "052075003332",
-    "mahv": "52001-20261022-000104",
-    "ngaysinh": "12/02/1975",
-    "hang": "B",
-    "khoa": "CD_239B",
-    "sdt": "",
-    "ghichu": "GV: Cao Như Hùng",
-    "created_at": "02/12/2026 12:19:16",
-    "updated_at": "02/12/2026 12:19:16"
-  },
-  "051090006473": {
-    "hoten": "BÙI TƯỜNG TẤN",
-    "cccd": "051090006473",
-    "mahv": "52001-20261022-000144",
-    "khoa": "CD_239B",
-    "hang": "B",
-    "ngaysinh": "06/03/1990",
-    "sdt": "",
-    "ghichu": "GV: Cao Như Hùng",
-    "updated_at": "02/12/2026 12:19:16"
-  },
-  "051096001419": {
-    "hoten": "NGUYỄN THANH TIÊN",
-    "cccd": "051096001419",
-    "mahv": "52001-20261022-000149",
-    "khoa": "CD_239B",
-    "hang": "B",
-    "ngaysinh": "15/12/1996",
-    "sdt": "",
-    "ghichu": "GV: Cao Như Hùng",
-    "updated_at": "02/12/2026 12:19:16"
-  },
-  "051089002175": {
-    "hoten": "PHẠM VĂN CHĂN",
-    "cccd": "051089002175",
-    "mahv": "52001-20261022-000007",
-    "khoa": "CD_239B",
-    "hang": "B",
-    "ngaysinh": "01/04/1989",
-    "sdt": "",
-    "ghichu": "GV: Nguyễn Văn Hiến",
-    "updated_at": "02/12/2026 12:19:46"
-  },
-  "051099007930": {
-    "hoten": "LỮ THÀNH CÔNG",
-    "cccd": "051099007930",
-    "mahv": "52001-20261022-000008",
-    "khoa": "CD_239B",
-    "hang": "B",
-    "ngaysinh": "20/08/1999",
-    "sdt": "",
-    "ghichu": "GV: Phạm Xuân Sự",
-    "updated_at": "02/12/2026 12:20:03"
+  "092096008206": {
+    "hoten": "NGUYỄN TRỌNG HIẾU",
+    "cccd": "092096008206",
+    "mahv": "52001-20261116-000108",
+    "khoa": "CD_30CE",
+    "hang": "Cm-CE",
+    "ngaysinh": "13/08/1996"
   }
 }
