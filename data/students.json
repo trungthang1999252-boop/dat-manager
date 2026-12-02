@@ -2059,7 +2059,7 @@
     "dieukien_totnghiep": "Không",
     "hang": "B",
     "has_lythuyet": true,
-    "has_phien_pdf": false,
+    "has_phien_pdf": true,
     "hoten": "PHAN VĂN THỦY",
     "is_my_query": true,
     "ketqua": "Chưa Đạt",
@@ -2074,16 +2074,16 @@
     "overall_pct": 88.5,
     "pct_gio": 90.3,
     "pct_km": 87.3,
-    "pdf_url": null,
+    "pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577610255892746270/PHAN_VAN_THUY_CD_238B_phienhoc.pdf?ex=6b112f8b&is=6b0fde0b&hm=56d6ce1fe1b41b536be7cf7fd96992d8b93f6fa1fe4191af63f78c1f71cd7def&",
     "phien_loi_detail": [],
     "phien_permanent_reasons": [],
     "phien_recoverable_cars": [],
-    "phien_status": "Chưa tra phiên",
+    "phien_status": "Hợp lệ",
     "quangduong": 707.26,
     "quangduong_dat": false,
     "quangduong_thieu": 102.7,
     "sdt": "",
-    "so_phien_hople": 0,
+    "so_phien_hople": 15,
     "so_phien_loi": 0,
     "songay_dat": true,
     "songay_str": "5/5 ngày",
@@ -2226,7 +2226,7 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (707.3/810 km), Thời gian DAT (thiếu 1.9h, thiếu đêm (2.7/3.0h))",
-    "updated_at": "02/12/2026 08:59:45",
+    "updated_at": "02/12/2026 09:00:46",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -2260,14 +2260,16 @@
         "phien": 3
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577610021628284968/avatar.jpg?ex=6b112f53&is=6b0fddd3&hm=c87dcfdab4bfb5c4fb672c08a7c4048f907beaa7be721ab91080f0f5728ff7bb&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577610255553011793/avatar.jpg?ex=6b112f8b&is=6b0fde0b&hm=ee74a0df729eab5b2ec935aef0a1d1b33437d9c1d651eefd3800cb4ee86ac90d&",
     "is_dat_embed": true,
-    "msg_id": "1577610004653936651",
-    "msg_time": "2026-12-02T08:58:55.686000+00:00",
+    "msg_id": "1577610093221122139",
+    "msg_time": "2026-12-02T08:59:16.802000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "lythuyet_pdf_filename": "52001-20260920-000049_lythuyet.pdf",
-    "xe_phan": "77A43613"
+    "xe_phan": "77A43613",
+    "pdf_filename": "PHAN_VAN_THUY_CD_238B_phienhoc.pdf",
+    "is_phien_embed": true
   },
   "52001-20261007-000003": {
     "cabin_image_url": "",
