@@ -9008,7 +9008,7 @@
     "quangduong_dat": false,
     "quangduong_thieu": 87.2,
     "sdt": "",
-    "so_phien_hople": 9,
+    "so_phien_hople": 0,
     "so_phien_loi": 0,
     "songay_dat": true,
     "songay_str": "5/5 ngày",
@@ -9150,7 +9150,7 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (622.8/710 km)",
-    "updated_at": "02/12/2026 06:54:20",
+    "updated_at": "02/12/2026 08:58:53",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -9184,10 +9184,10 @@
         "phien": 1
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577578635869823067/avatar.jpg?ex=6b111218&is=6b0fc098&hm=74eafbe7df25a8a2f226c238614af6e76fa5fc1e3cdb4487af33db303cf7fd22&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577609899356201011/avatar.jpg?ex=6b112f36&is=6b0fddb6&hm=d5eaf0e4f9f0e3eaae39710f94fff4856e20394d29d4e3b420d7653edea30726&",
     "is_dat_embed": true,
-    "msg_id": "1577578559474634844",
-    "msg_time": "2026-12-02T06:53:58.571000+00:00",
+    "msg_id": "1577609883497402469",
+    "msg_time": "2026-12-02T08:58:26.800000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "lythuyet_pdf_filename": "52001-20261004-000017_lythuyet.pdf",
