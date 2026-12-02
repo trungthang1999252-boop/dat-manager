@@ -9650,7 +9650,7 @@
     "_force_unmark_deleted": true
   },
   "52001-20261016-000102": {
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577621670477299732/avatar.jpg?ex=6b113a2d&is=6b0fe8ad&hm=29f379d2989d85bc0e01e80f7142e8ed7bd3c3b62cb7e0d2d9e45769383b0552&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577662346933964871/avatar.jpg?ex=6b11600f&is=6b100e8f&hm=085cbbb667b11c2f7db94e5341fb5246ebeb8a64b82f71a6e49c9abda2fc8937&",
     "cccd": "051204002881",
     "created_at": "16/11/2026 20:13:32",
     "dieukien_totnghiep": "Không",
@@ -9689,8 +9689,8 @@
     "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
     "lythuyet_status": "Đạt",
     "mahv": "52001-20261016-000102",
-    "msg_id": "1577621649883136053",
-    "msg_time": "2026-12-02T09:45:12.125000+00:00",
+    "msg_id": "1577662326469951552",
+    "msg_time": "2026-12-02T12:26:50.179000+00:00",
     "ngaysinh": "28/06/2004",
     "note": "",
     "overall_pct": 34.2,
@@ -9847,7 +9847,7 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (288.3/825 km), Thời gian DAT (thiếu 16.1h, thiếu đêm (0.0/2.0h)), Số ngày đường (3/5 ngày)",
-    "updated_at": "02/12/2026 09:45:38",
+    "updated_at": "02/12/2026 12:27:15",
     "xe_phan": "81A78293",
     "is_dat_embed": true
   },
