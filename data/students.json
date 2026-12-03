@@ -232,7 +232,7 @@
     "_force_unmark_deleted": true
   },
   "52001-20261016-000088": {
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577983880395362304/avatar.jpg?ex=6b128b82&is=6b113a02&hm=59b6c4f1ddf0916c92d1cd4f5f024cf308b418cc54d8ec22aa5c867a5b84a4c5&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577993678486773830/avatar.jpg?ex=6b1294a2&is=6b114322&hm=8a8c80a56874486f81a000939b3cf8d786981b8825774ce6e277328a9fccab92&",
     "cccd": "051099012088",
     "created_at": "16/11/2026 20:13:46",
     "dieukien_totnghiep": "Không",
@@ -283,8 +283,8 @@
     "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
     "lythuyet_status": "Đạt",
     "mahv": "52001-20261016-000088",
-    "msg_id": "1577983862300999770",
-    "msg_time": "2026-12-03T09:44:30.295000+00:00",
+    "msg_id": "1577993662208671854",
+    "msg_time": "2026-12-03T10:23:26.775000+00:00",
     "ngaysinh": "28/02/1999",
     "note": "",
     "overall_pct": 52.8,
@@ -440,7 +440,7 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (429.7/825 km), Thời gian DAT (thiếu 11.1h, thiếu TĐ (1.7/2.0h))",
-    "updated_at": "03/12/2026 09:44:47",
+    "updated_at": "03/12/2026 10:23:40",
     "xe_phan": "81A78293",
     "is_dat_embed": true,
     "_force_unmark_deleted": true
