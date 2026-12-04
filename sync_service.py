@@ -237,7 +237,7 @@ class AutoSyncManager:
     def start_worker(self):
         """Khởi động luồng nền xử lý tự động."""
         with self.lock:
-            if self.is_running:
+            if self.is_running and self.thread and self.thread.is_alive():
                 return
             self.is_running = True
             self.thread = threading.Thread(target=self._worker_loop, daemon=True, name="AutoDongBoWorker")
@@ -377,12 +377,13 @@ class AutoSyncManager:
 _sync_manager_instance = None
 _sync_manager_init_lock = threading.Lock()
 
-def get_sync_manager(ds_getter=None, my_student_checker=None):
+def get_sync_manager(ds_getter=None, my_student_checker=None, auto_start=True):
     global _sync_manager_instance
     with _sync_manager_init_lock:
         if _sync_manager_instance is None:
             _sync_manager_instance = AutoSyncManager(discord_service_getter=ds_getter, my_student_checker=my_student_checker)
-            _sync_manager_instance.start_worker()
+            if auto_start:
+                _sync_manager_instance.start_worker()
         elif my_student_checker and not _sync_manager_instance.is_my_student:
             _sync_manager_instance.is_my_student = my_student_checker
         return _sync_manager_instance

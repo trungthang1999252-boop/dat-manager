@@ -1779,7 +1779,7 @@ class DiscordDATService:
         Tự động bắt tức thì mọi phản hồi /dat, /lythuyet, /phien của Bot NLTB_Bot
         để cập nhật ngay vào hệ thống theo thời gian thực, kèm Smart Idle Sleep bảo vệ tài khoản.
         """
-        if getattr(self, '_watcher_running', False):
+        if getattr(self, '_watcher_running', False) and getattr(self, '_watcher_thread', None) and self._watcher_thread.is_alive():
             return
 
         self._watcher_running = True

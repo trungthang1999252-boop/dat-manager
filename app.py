@@ -88,14 +88,42 @@ def is_my_queried_student(mahv_or_cccd_or_name):
         return True
     return False
 
-# Khởi động Trình quản lý Đồng bộ Tự động (/dongbo) CHỈ DÀNH CHO HỌC VIÊN TÔI ĐÃ TRA CỨU
+# Khởi tạo Trình quản lý Đồng bộ Tự động (/dongbo) - luồng nền sẽ được khởi động đúng trong Worker PID
 if os.environ.get('DAT_TESTING') != '1':
-    auto_sync_mgr = sync_service.get_sync_manager(lambda: ds, my_student_checker=is_my_queried_student)
+    auto_sync_mgr = sync_service.get_sync_manager(lambda: ds, my_student_checker=is_my_queried_student, auto_start=False)
 else:
     auto_sync_mgr = sync_service.AutoSyncManager(lambda: ds, my_student_checker=is_my_queried_student)
 
 # Tắt chức năng tự động đồng bộ liên tục để tránh quét lẫn học viên của giáo viên khác trên kênh Discord
 auto_sync_enabled = False
+
+_worker_boot_lock = threading.Lock()
+_worker_booted_pid = None
+
+
+def ensure_worker_background_services():
+    """
+    Khởi động toàn bộ dịch vụ nền (AutoSync, KeepWarm, Cleanup, DiscordWatcher, AutoCloudSync)
+    đúng 1 lần bên trong chính Worker PID đang phục vụ HTTP (tránh chạy trong Gunicorn Master trước khi fork).
+    """
+    global _worker_booted_pid
+    if os.environ.get('DAT_TESTING') == '1':
+        return
+    cur_pid = os.getpid()
+    if _worker_booted_pid == cur_pid:
+        return
+    with _worker_boot_lock:
+        if _worker_booted_pid == cur_pid:
+            return
+        _worker_booted_pid = cur_pid
+        print(f"🚀 [WorkerBoot] Khởi động dịch vụ nền trong worker PID={cur_pid}...")
+        auto_sync_mgr.start_worker()
+        if os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_URL'):
+            start_self_ping_worker()
+        start_periodic_cleanup_worker()
+        threading.Thread(target=_start_watcher_bg, daemon=True, name="DiscordWatcherStarter").start()
+        start_auto_cloud_sync_worker()
+
 
 def start_self_ping_worker():
     """Tự động đánh thức máy chủ Render định kỳ (chỉ chạy trên Cloud, gộp làm 1 worker duy nhất)."""
@@ -114,9 +142,6 @@ def start_self_ping_worker():
 
     t = threading.Thread(target=_pinger, daemon=True, name="DAT-KeepWarm")
     t.start()
-
-if os.environ.get('DAT_TESTING') != '1' and (os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_URL')):
-    start_self_ping_worker()
 
 @app.route('/api/ping', methods=['GET', 'HEAD'])
 def api_ping():
@@ -295,10 +320,6 @@ def start_periodic_cleanup_worker():
             cleanup_stale_runtime_files()
 
     threading.Thread(target=_cleaner, daemon=True, name="PeriodicCleanup").start()
-
-
-if os.environ.get('DAT_TESTING') != '1':
-    start_periodic_cleanup_worker()
 
 @app.route('/api/backup/download', methods=['GET'])
 def backup_download():
@@ -619,6 +640,8 @@ _IDLE_EXEMPT_PATHS = {'/api/ping', '/api/status', '/api/live_updates', '/favicon
 @app.before_request
 def track_user_activity():
     global _last_user_activity
+    if os.environ.get('DAT_TESTING') != '1':
+        ensure_worker_background_services()
     try:
         p = request.path
         if not (p.startswith('/static') or p in _IDLE_EXEMPT_PATHS):
@@ -742,9 +765,6 @@ def _start_watcher_bg():
         )
     except Exception as _e_watcher:
         print("⚠️ Lỗi khởi chạy Discord Live Watcher:", _e_watcher)
-
-if os.environ.get('DAT_TESTING') != '1':
-    threading.Thread(target=_start_watcher_bg, daemon=True, name="DiscordWatcherStarter").start()
 
 @app.route('/api/events')
 def sse_events():
@@ -3152,9 +3172,6 @@ def start_auto_cloud_sync_worker():
     t = threading.Thread(target=_worker, daemon=True, name="AutoCloudSync")
     t.start()
 
-if os.environ.get('DAT_TESTING') != '1':
-    start_auto_cloud_sync_worker()
-
 @app.route('/api/cloud/sync_github', methods=['POST', 'GET'])
 def cloud_sync_github():
     with _cloud_sync_lock:
@@ -3401,6 +3418,7 @@ def discord_teacher_tool_api():
 
 
 if __name__ == '__main__':
+    ensure_worker_background_services()
     port = int(os.environ.get('PORT', 5050))
     print(f"\n=======================================================")
     print(f"  DAT MANAGER PRO (BẢN TỐI ƯU HOÀN CHỈNH)")
