@@ -9766,7 +9766,7 @@
     "_force_unmark_deleted": true
   },
   "52001-20261016-000102": {
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1578339345960538212/avatar.jpg?ex=6b13d690&is=6b128510&hm=5714736eaede1f48503479ed6d092fa85cf67991cc5e6812d460b0ef897f2c10&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1578352019016523948/avatar.jpg?ex=6b13e25d&is=6b1290dd&hm=8a8b6b74c51b6d3907a21f153e3db625fafd8c1e86ea29c8c425d300a653b885&",
     "cccd": "051204002881",
     "created_at": "16/11/2026 20:13:32",
     "dieukien_totnghiep": "Không",
@@ -9806,9 +9806,9 @@
       },
       {
         "ngay": "04/12/2026",
-        "km": 53.9,
-        "gio": 1.93,
-        "phien": 1
+        "km": 165.8,
+        "gio": 5.17,
+        "phien": 2
       }
     ],
     "lythuyet_dat": true,
@@ -9817,19 +9817,19 @@
     "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
     "lythuyet_status": "Đạt",
     "mahv": "52001-20261016-000102",
-    "msg_id": "1578339327010676797",
-    "msg_time": "2026-12-04T09:16:59.686000+00:00",
+    "msg_id": "1578352002486767636",
+    "msg_time": "2026-12-04T10:07:21.755000+00:00",
     "ngaysinh": "28/06/2004",
     "note": "",
-    "overall_pct": 56.6,
-    "pct_gio": 58.2,
-    "pct_km": 55.6,
+    "overall_pct": 70.1,
+    "pct_gio": 71.7,
+    "pct_km": 69.1,
     "pdf_filename": "PHAM_VAN_PHUONG_CD_15C1_phienhoc.pdf",
     "pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577912063353946122/PHAM_VAN_PHUONG_CD_15C1_phienhoc.pdf?ex=6b1248a0&is=6b10f720&hm=e45493d7048ac694f855bde9a77747fd0ad8711c875a129cee8c83ffaf2eee91&",
     "phien_status": "Hợp lệ",
-    "quangduong": 458.29,
+    "quangduong": 570.22,
     "quangduong_dat": false,
-    "quangduong_thieu": 366.7,
+    "quangduong_thieu": 254.8,
     "so_phien_hople": 0,
     "so_phien_loi": 0,
     "songay_dat": true,
@@ -9837,13 +9837,13 @@
     "suckhoe": "Chưa có dữ liệu",
     "target_gio": 24.0,
     "target_km": 825.0,
-    "thoigian": 13.97,
+    "thoigian": 17.21,
     "thoigian_dat": false,
     "thoigian_dem": 1.12,
     "thoigian_dem_dat": false,
     "thoigian_dem_thieu": 0.9,
     "thoigian_dem_toithieu": 2.0,
-    "thoigian_thieu": 10.0,
+    "thoigian_thieu": 6.8,
     "thoigian_tudong": 3.82,
     "thoigian_tudong_dat": true,
     "thoigian_tudong_thieu": 0.0,
@@ -9853,8 +9853,8 @@
         "name": "Số Km thực hành DAT",
         "group": "DAT",
         "status": "FAIL",
-        "value": "458.3 / 825 km",
-        "detail": "Thiếu 366.7 km",
+        "value": "570.2 / 825 km",
+        "detail": "Thiếu 254.8 km",
         "rule": "Định mức tối thiểu 825 km",
         "exempt": false
       },
@@ -9862,8 +9862,8 @@
         "name": "Thời gian thực hành DAT",
         "group": "DAT",
         "status": "FAIL",
-        "value": "14.0 / 24h (Đêm: 1.1h, TĐ: 3.8h)",
-        "detail": "Chưa đạt thời gian (thiếu 10.0h, thiếu đêm (1.1/2.0h))",
+        "value": "17.2 / 24h (Đêm: 1.1h, TĐ: 3.8h)",
+        "detail": "Chưa đạt thời gian (thiếu 6.8h, thiếu đêm (1.1/2.0h))",
         "rule": "Tối thiểu 24h (gồm đêm; tự động 2.0h)",
         "exempt": false
       },
@@ -9969,12 +9969,12 @@
       }
     },
     "totnghiep_failing": [
-      "Số Km DAT (458.3/825 km)",
-      "Thời gian DAT (thiếu 10.0h, thiếu đêm (1.1/2.0h))"
+      "Số Km DAT (570.2/825 km)",
+      "Thời gian DAT (thiếu 6.8h, thiếu đêm (1.1/2.0h))"
     ],
     "totnghiep_has_pdf": true,
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (458.3/825 km), Thời gian DAT (thiếu 10.0h, thiếu đêm (1.1/2.0h))",
-    "updated_at": "04/12/2026 09:17:49",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (570.2/825 km), Thời gian DAT (thiếu 6.8h, thiếu đêm (1.1/2.0h))",
+    "updated_at": "04/12/2026 10:08:03",
     "xe_phan": "81A78293",
     "is_dat_embed": true,
     "is_phien_embed": true
