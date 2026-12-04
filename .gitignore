@@ -10,6 +10,7 @@ data/config.json
 
 # Runtime Data, Backups & Temp Files
 data/backups/
+data/app_profile/
 data/*.tmp
 data/*.corrupt.*
 data/sync_queue.json

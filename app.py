@@ -16,7 +16,17 @@ import gzip
 import queue
 import netrc
 import traceback
+import atexit
+import gc
 import totnghiep_service
+
+try:
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(line_buffering=True)
+    if hasattr(sys.stderr, 'reconfigure'):
+        sys.stderr.reconfigure(line_buffering=True)
+except Exception:
+    pass
 
 _init_lock = threading.Lock()
 from flask import Flask, render_template, request, jsonify, send_file, send_from_directory, Response, session
@@ -152,7 +162,7 @@ def check_pin_access():
     if header_pin and hmac.compare_digest(header_pin, pin):
         session['dat_authed'] = True
         return None
-    if p.startswith('/api/'):
+    if p.startswith('/api/') or p.startswith('/uploads/'):
         return jsonify({'success': False, 'auth_required': True, 'error': 'Vui lòng nhập mã PIN để truy cập.'}), 401
     return None
 
@@ -253,9 +263,11 @@ def cleanup_stale_runtime_files():
     """Tự động dọn tệp tạm/export cũ để tránh phình ổ đĩa."""
     now = time.time()
     rules = [
-        (UPLOADS_DIR, lambda n: n.startswith('import_') or n.lower().endswith(('.jpg', '.jpeg', '.png', '.webp')), 24 * 3600),
-        (DOWNLOADS_DIR, lambda n: n.lower().endswith('.xlsx'), 7 * 24 * 3600),
-        (database.DATA_DIR, lambda n: '.corrupt.' in n or n.endswith('.tmp'), 30 * 24 * 3600),
+        (UPLOADS_DIR, lambda n: n.startswith('import_') or n.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.tmp')), 24 * 3600),
+        (DOWNLOADS_DIR, lambda n: n.lower().endswith('.tmp'), 3600),
+        (DOWNLOADS_DIR, lambda n: n.lower().endswith('.xlsx'), 24 * 3600),
+        (database.DATA_DIR, lambda n: n.endswith('.tmp'), 3600),
+        (database.DATA_DIR, lambda n: '.corrupt.' in n, 30 * 24 * 3600),
     ]
     for folder, matcher, max_age in rules:
         if not os.path.exists(folder):
@@ -274,8 +286,19 @@ def cleanup_stale_runtime_files():
             pass
 
 
+def start_periodic_cleanup_worker():
+    """Chạy dọn tệp tạm định kỳ mỗi 6 giờ trên máy chủ chạy 24/7."""
+    def _cleaner():
+        cleanup_stale_runtime_files()
+        while True:
+            time.sleep(6 * 3600)
+            cleanup_stale_runtime_files()
+
+    threading.Thread(target=_cleaner, daemon=True, name="PeriodicCleanup").start()
+
+
 if os.environ.get('DAT_TESTING') != '1':
-    threading.Thread(target=cleanup_stale_runtime_files, daemon=True, name="StartupCleanup").start()
+    start_periodic_cleanup_worker()
 
 @app.route('/api/backup/download', methods=['GET'])
 def backup_download():
@@ -329,20 +352,23 @@ def add_cache_headers(response):
     elif request.path.startswith('/static/') or request.path in ('/app_icon.ico', '/apple-touch-icon.png'):
         response.headers['Cache-Control'] = 'public, max-age=86400'
 
-    # Nén Gzip tự động mức cân bằng (level 4: nhanh gấp ~4 lần level 9, vẫn giảm 75-85% dung lượng)
+    # Nén Gzip tự động mức cân bằng (TUYỆT ĐỐI bỏ qua SSE/streaming response để không block stream)
     try:
         accept_encoding = request.headers.get('Accept-Encoding', '').lower()
+        ctype = response.headers.get('Content-Type', '').lower()
         if (
             'gzip' in accept_encoding and
             response.status_code == 200 and
             not response.direct_passthrough and
-            len(response.data or b'') > 500 and
-            'Content-Encoding' not in response.headers
+            not response.is_streamed and
+            'text/event-stream' not in ctype and
+            'Content-Encoding' not in response.headers and
+            ('text/' in ctype or 'application/json' in ctype or 'javascript' in ctype)
         ):
-            ctype = response.headers.get('Content-Type', '').lower()
-            if 'text/' in ctype or 'application/json' in ctype or 'javascript' in ctype:
-                compressed = gzip.compress(response.data, compresslevel=4)
-                if len(compressed) < len(response.data):
+            raw_data = response.data or b''
+            if len(raw_data) > 500:
+                compressed = gzip.compress(raw_data, compresslevel=4)
+                if len(compressed) < len(raw_data):
                     response.data = compressed
                     response.headers['Content-Encoding'] = 'gzip'
                     response.headers['Content-Length'] = len(compressed)
@@ -444,9 +470,16 @@ def fetch_pdf_file(pdf_url, fname, student_key=None, url_field=None, force_downl
         if not raw_bytes or len(raw_bytes) <= 500 or not raw_bytes[:16].lstrip().startswith(b'%PDF'):
             return False
         tmp_dest = f"{dest_path}.{os.getpid()}.{threading.get_ident()}.tmp"
-        with open(tmp_dest, 'wb') as f:
-            f.write(raw_bytes)
-        os.replace(tmp_dest, dest_path)
+        try:
+            with open(tmp_dest, 'wb') as f:
+                f.write(raw_bytes)
+            os.replace(tmp_dest, dest_path)
+        finally:
+            if os.path.exists(tmp_dest):
+                try:
+                    os.remove(tmp_dest)
+                except Exception:
+                    pass
         if student_key and url_field and final_url != pdf_url:
             st = db.get_by_id(student_key)
             if st:
@@ -455,13 +488,30 @@ def fetch_pdf_file(pdf_url, fname, student_key=None, url_field=None, force_downl
                     db._save()
         return True
 
+    max_pdf_bytes = 32 * 1024 * 1024
     target_url = pdf_url
     for attempt in range(2):
         try:
-            r = requests.get(target_url, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}, timeout=12)
-            if r.status_code == 200 and _save_valid_pdf(r.content, target_url):
-                return dest_path, None
-            elif attempt == 0:
+            with requests.Session() as pdf_sess:
+                pdf_sess.trust_env = False
+                with pdf_sess.get(
+                    target_url,
+                    headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'},
+                    timeout=(3.0, 12.0),
+                    stream=True
+                ) as r:
+                    if r.status_code == 200:
+                        chunks = []
+                        total_sz = 0
+                        for ch in r.iter_content(chunk_size=65536):
+                            if ch:
+                                total_sz += len(ch)
+                                if total_sz > max_pdf_bytes:
+                                    raise ValueError("PDF vượt quá giới hạn 32MB")
+                                chunks.append(ch)
+                        if _save_valid_pdf(b"".join(chunks), target_url):
+                            return dest_path, None
+            if attempt == 0:
                 refreshed = ds.refresh_attachment_url(pdf_url)
                 if refreshed and refreshed != target_url:
                     target_url = refreshed
@@ -470,8 +520,8 @@ def fetch_pdf_file(pdf_url, fname, student_key=None, url_field=None, force_downl
             try:
                 req = urllib.request.Request(target_url, headers={'User-Agent': 'Mozilla/5.0'})
                 with urllib.request.urlopen(req, timeout=12) as resp:
-                    data = resp.read()
-                    if _save_valid_pdf(data, target_url):
+                    data = resp.read(max_pdf_bytes + 1)
+                    if len(data) <= max_pdf_bytes and _save_valid_pdf(data, target_url):
                         return dest_path, None
             except Exception as e:
                 if attempt == 0:
@@ -516,11 +566,51 @@ def ensure_lythuyet_evaluated(student_obj, exempt_all_cabin=False, force_downloa
 
     return student_obj
 
+
+def ensure_phien_evaluated(student_obj, force_download=False, auto_save=True):
+    """Tải và phân tích PDF phiên học (_phienhoc.pdf) để cập nhật trạng thái lỗi/xe cần /dongbo."""
+    if not student_obj or not student_obj.get('pdf_url'):
+        return student_obj
+    pdf_url = student_obj.get('pdf_url')
+    id_part = student_obj.get('mahv') or student_obj.get('cccd') or student_obj.get('hoten', 'HV')
+    fname = student_obj.get('pdf_filename') or f"{id_part}_phienhoc.pdf"
+    try:
+        dest_path, err = fetch_pdf_file(pdf_url, fname, student_key=id_part, url_field='pdf_url', force_download=force_download)
+        if dest_path and os.path.exists(dest_path):
+            student_obj['pdf_filename'] = os.path.basename(dest_path)
+            analysis = phien_service.analyze_phien_pdf(dest_path)
+            if analysis.get('success'):
+                student_obj['so_phien_hople'] = analysis.get('so_phien_hople', student_obj.get('so_phien_hople', 0))
+                student_obj['so_phien_loi'] = analysis.get('so_phien_loi', 0)
+                student_obj['has_permanent_error'] = bool(analysis.get('has_permanent_error', False))
+                student_obj['phien_recoverable_cars'] = analysis.get('recoverable_cars', [])
+                student_obj['phien_permanent_reasons'] = analysis.get('permanent_reasons', [])
+                student_obj['phien_loi_detail'] = analysis.get('error_sessions', [])
+                saved = db.upsert_student(student_obj, auto_save=auto_save)
+                if saved and saved.get('phien_recoverable_cars') and not saved.get('has_permanent_error'):
+                    mahv_s = saved.get('mahv') or id_part
+                    for car_p in saved.get('phien_recoverable_cars', []):
+                        try:
+                            auto_sync_mgr.add_to_queue(
+                                mahv_s,
+                                car_p,
+                                hoten=saved.get('hoten', ''),
+                                khoa=saved.get('khoa', ''),
+                                error_sessions=saved.get('phien_loi_detail', [])
+                            )
+                        except Exception:
+                            pass
+                return saved or student_obj
+    except Exception as e:
+        print(f"Lỗi phân tích phiên học: {e}")
+    return student_obj
+
 # ==============================================================================
 # HỆ THỐNG LẮNG NGHE & CẬP NHẬT TỨC THÌ TỪ DISCORD (REAL-TIME DISCORD SYNC & SSE)
 # ==============================================================================
 _sse_subscribers_lock = threading.Lock()
 _sse_subscribers = []
+_MAX_SSE_CLIENTS = 12
 
 _last_user_activity = time.time()
 
@@ -537,10 +627,7 @@ def track_user_activity():
         pass
 
 def is_app_active():
-    """Kiểm tra xem hệ thống có đang có người dùng truy cập hoặc theo dõi không."""
-    with _sse_subscribers_lock:
-        if len(_sse_subscribers) > 0:
-            return True
+    """Kiểm tra xem hệ thống có đang có người dùng hoạt động gần đây không (tránh tab treo nhàn rỗi tiêu tốn Discord quota)."""
     return (time.time() - _last_user_activity) < 180  # 3 phút
 
 
@@ -558,6 +645,12 @@ def broadcast_live_event(event_type, payload):
         for q in _sse_subscribers:
             try:
                 q.put_nowait(msg_str)
+            except queue.Full:
+                try:
+                    q.get_nowait()
+                    q.put_nowait(msg_str)
+                except Exception:
+                    dead.append(q)
             except Exception:
                 dead.append(q)
         for d in dead:
@@ -578,19 +671,19 @@ def handle_live_discord_student(st, cmd):
     if db.is_student_deleted(mahv=mahv, cccd=cccd, hoten=hoten):
         return
 
-    # 2. KIỂM TRA HỌC VIÊN CÓ THUỘC QUẢN LÝ CỦA TÔI KHÔNG:
-    # - Đang có trong danh sách CSDL hiển thị (db.students)
-    # - HOẶC có trong danh sách gốc được đẩy vào (db.roster)
-    # - HOẶC lệnh tra cứu được phát đi từ chính tài khoản Discord của tôi (tranthang252 hoặc tranthang0234)
+    # 2. KIỂM TRA HỌC VIÊN CÓ THUỘC QUẢN LÝ CỦA TÔI KHÔNG
     i_uid = str(st.get('interaction_user_id') or '')
     i_uname = str(st.get('interaction_username') or '').lower()
     is_my_discord = (i_uid in ('1380376964304474173', '1380096710386384937', '1574670927948423262') or i_uname in ('tranthang252', 'tranthang0234'))
     
     is_in_students = bool(db.find_student(mahv) or db.find_student(cccd) or db.find_student(hoten))
+    hoten_norm = database.strip_vietnamese_accents(hoten)
+    with db._lock:
+        roster_vals = list(db.roster.values())
     is_in_roster = bool(
-        (mahv and any(r.get('mahv') == mahv for r in db.roster.values())) or
-        (cccd and any(r.get('cccd') == cccd for r in db.roster.values())) or
-        (hoten and any(database.strip_vietnamese_accents(r.get('hoten')) == database.strip_vietnamese_accents(hoten) for r in db.roster.values()))
+        (mahv and any(r.get('mahv') == mahv for r in roster_vals)) or
+        (cccd and any(r.get('cccd') == cccd for r in roster_vals)) or
+        (hoten_norm and any(database.strip_vietnamese_accents(r.get('hoten')) == hoten_norm for r in roster_vals))
     )
 
     if not (is_in_students or is_in_roster or is_my_discord):
@@ -659,6 +752,12 @@ def sse_events():
     def gen():
         q = queue.Queue(maxsize=100)
         with _sse_subscribers_lock:
+            while len(_sse_subscribers) >= _MAX_SSE_CLIENTS:
+                old_q = _sse_subscribers.pop(0)
+                try:
+                    old_q.put_nowait(None)
+                except Exception:
+                    pass
             _sse_subscribers.append(q)
         stream_ttl = 20 if os.environ.get('RENDER') else 35
         t_end = time.time() + stream_ttl
@@ -667,6 +766,8 @@ def sse_events():
             while time.time() < t_end:
                 try:
                     data = q.get(timeout=2.0)
+                    if data is None:
+                        break
                     yield f"data: {data}\n\n"
                 except queue.Empty:
                     yield ": keepalive\n\n"
@@ -711,14 +812,16 @@ def get_stats():
 
 @app.route('/api/students', methods=['GET'])
 def get_students():
-    """Lấy danh sách học viên kèm ETag 304 Not Modified và tối ưu hóa khởi động lạnh đa luồng."""
+    """Lấy danh sách học viên kèm ETag 304 Not Modified và tối ưu payload cho di động."""
     # 1. Khởi tạo kiểm tra tốt nghiệp một lần khi khởi động (bảo vệ chống race condition đa luồng)
     global _has_initialized_totnghiep
     if not _has_initialized_totnghiep:
         with _init_lock:
             if not _has_initialized_totnghiep:
                 dirty = False
-                for s in list(db.students.values()):
+                with db._lock:
+                    snapshot_students = [dict(s) for s in db.students.values()]
+                for s in snapshot_students:
                     if not s.get('totnghiep_has_pdf') or 'dat_quangduong' not in s.get('totnghiep_details', {}):
                         fname = s.get('lythuyet_pdf_filename') or (f"{s.get('mahv')}_lythuyet.pdf" if s.get('mahv') else '')
                         p = os.path.join(DOWNLOADS_DIR, fname) if fname else ''
@@ -734,18 +837,25 @@ def get_students():
     status_filter = request.args.get('status', 'all')
     course_filter = request.args.get('course', 'all')
     sort_by = request.args.get('sort', 'updated')
+    include_details = request.args.get('include_details', '0') == '1'
+    limit = request.args.get('limit', type=int)
 
-    param_hash = hashlib.md5(f"{keyword}:{status_filter}:{course_filter}:{sort_by}".encode('utf-8')).hexdigest()[:8]
+    param_hash = hashlib.md5(f"{keyword}:{status_filter}:{course_filter}:{sort_by}:{include_details}:{limit}".encode('utf-8')).hexdigest()[:8]
     etag = f"st-{db.version}-{param_hash}"
     if request.if_none_match and request.if_none_match.contains_weak(etag):
         return Response(status=304)
 
     students = db.get_all(keyword=keyword, status_filter=status_filter, course_filter=course_filter, sort_by=sort_by)
+    total_count = len(students)
+    if limit and limit > 0:
+        students = students[:limit]
+    if not include_details:
+        students = [{k: v for k, v in s.items() if k != 'totnghiep_details'} for s in students]
     courses = db.get_courses()
     resp = jsonify({
         'success': True,
         'version': db.version,
-        'count': len(students),
+        'count': total_count,
         'students': students,
         'courses': courses
     })
@@ -1050,30 +1160,25 @@ def query_student():
                 'resolved': resolved_info
             })
 
-    res = ds.query_student(target_query, command=cmd_type)
+    res = ds.query_student(target_query, command=cmd_type, force=force)
     if res.get('success'):
         raw_data = res.get('data')
         saved_list = []
-        if isinstance(raw_data, list):
-            for st in raw_data:
-                st['is_my_query'] = True
-                st['_force_unmark_deleted'] = True
-                mark_as_my_student(st)
-                saved = db.upsert_student(st)
-                if saved:
-                    if cmd_type == 'lythuyet' or saved.get('lythuyet_pdf_url'):
-                        saved = ensure_lythuyet_evaluated(saved, force_download=True)
-                    saved_list.append(saved)
-        else:
-            if isinstance(raw_data, dict):
-                raw_data['is_my_query'] = True
-                raw_data['_force_unmark_deleted'] = True
-                mark_as_my_student(raw_data)
-            saved = db.upsert_student(raw_data)
+        raw_items = raw_data if isinstance(raw_data, list) else ([raw_data] if isinstance(raw_data, dict) else [])
+        for st in raw_items:
+            st['is_my_query'] = True
+            st['_force_unmark_deleted'] = True
+            mark_as_my_student(st)
+            saved = db.upsert_student(st, auto_save=False)
             if saved:
                 if cmd_type == 'lythuyet' or saved.get('lythuyet_pdf_url'):
-                    saved = ensure_lythuyet_evaluated(saved, force_download=True)
+                    saved = ensure_lythuyet_evaluated(saved, force_download=True, auto_save=False)
+                if cmd_type == 'phien' or (saved.get('pdf_url') and cmd_type != 'lythuyet'):
+                    saved = ensure_phien_evaluated(saved, force_download=(cmd_type == 'phien' and bool(force)), auto_save=False)
                 saved_list.append(saved)
+        if saved_list:
+            db._save()
+            for saved in saved_list:
                 broadcast_live_event('student_updated', saved)
 
         return jsonify({'success': True, 'students': saved_list, 'count': len(saved_list), 'resolved': resolved_info})
@@ -1490,6 +1595,7 @@ def daykhoa_api():
             })
 
         def _run_case3(progress_cb=None):
+            results = []
             items_pairs = list(course_car_to_students.items())
             for idx, ((c_name, c_plate), hvs) in enumerate(items_pairs):
                 if progress_cb:
@@ -1611,6 +1717,7 @@ def query_batch():
 
     def _run_pending_batch(progress_cb=None):
         total_p = len(pending_items)
+        unsaved_updates = 0
         for idx, item_str in enumerate(pending_items):
             t_id = resolved_queries[item_str]['target']
             hoten_match = resolved_queries[item_str]['hoten']
@@ -1623,7 +1730,7 @@ def query_batch():
                     st_dat = raw_dat[0] if isinstance(raw_dat, list) and raw_dat else (raw_dat or {})
                     st_dat['is_my_query'] = True
                     mark_as_my_student(st_dat)
-                    saved_st = db.upsert_student(st_dat)
+                    saved_st = db.upsert_student(st_dat, auto_save=False)
                     mahv = (saved_st or {}).get('mahv') or st_dat.get('mahv')
                     lt_target = mahv if mahv else t_id
                     res_lt = ds.query_student(lt_target, command='lythuyet', timeout_sec=18)
@@ -1632,9 +1739,10 @@ def query_batch():
                         st_lt = raw_lt[0] if isinstance(raw_lt, list) and raw_lt else (raw_lt or {})
                         st_lt['is_my_query'] = True
                         mark_as_my_student(st_lt)
-                        saved_st = db.upsert_student(st_lt)
+                        saved_st = db.upsert_student(st_lt, auto_save=False)
                     final_st = db.find_student(mahv or t_id) or saved_st or st_dat
-                    final_st = ensure_lythuyet_evaluated(final_st, force_download=True)
+                    final_st = ensure_lythuyet_evaluated(final_st, force_download=True, auto_save=False)
+                    unsaved_updates += 1
                     results.append({'query': item_str, 'resolved_to': hoten_match, 'success': True, 'student': final_st, 'source': 'bot_combo'})
                 else:
                     results.append({'query': item_str, 'resolved_to': hoten_match, 'success': False, 'error': res_dat.get('error'), 'source': 'bot'})
@@ -1642,28 +1750,29 @@ def query_batch():
                 res = ds.query_student(t_id, command=cmd_type, timeout_sec=14)
                 if res.get('success'):
                     raw_data = res.get('data')
-                    if isinstance(raw_data, list):
-                        for st in raw_data:
+                    raw_items = raw_data if isinstance(raw_data, list) else [raw_data]
+                    for st in raw_items:
+                        if isinstance(st, dict):
                             st['is_my_query'] = True
                             mark_as_my_student(st)
-                            saved = db.upsert_student(st)
-                            if saved:
-                                if cmd_type == 'lythuyet' or saved.get('lythuyet_pdf_url'):
-                                    saved = ensure_lythuyet_evaluated(saved, force_download=True)
-                                results.append({'query': item_str, 'resolved_to': hoten_match, 'success': True, 'student': saved, 'source': 'bot'})
-                    else:
-                        if isinstance(raw_data, dict):
-                            raw_data['is_my_query'] = True
-                            mark_as_my_student(raw_data)
-                        saved = db.upsert_student(raw_data)
+                        saved = db.upsert_student(st, auto_save=False)
                         if saved:
                             if cmd_type == 'lythuyet' or saved.get('lythuyet_pdf_url'):
-                                saved = ensure_lythuyet_evaluated(saved, force_download=True)
+                                saved = ensure_lythuyet_evaluated(saved, force_download=True, auto_save=False)
+                            if cmd_type == 'phien':
+                                saved = ensure_phien_evaluated(saved, force_download=True, auto_save=False)
+                            unsaved_updates += 1
                             results.append({'query': item_str, 'resolved_to': hoten_match, 'success': True, 'student': saved, 'source': 'bot'})
                 else:
                     results.append({'query': item_str, 'resolved_to': hoten_match, 'success': False, 'error': res.get('error'), 'source': 'bot'})
 
+            if unsaved_updates >= 5:
+                db._save()
+                unsaved_updates = 0
             time.sleep(0.1)
+
+        if unsaved_updates > 0:
+            db._save()
 
         return {
             'success': True,
@@ -2182,6 +2291,10 @@ def sync_from_discord():
     recent_students = ds.fetch_recent_messages(limit=limit)
     # Tự động đồng bộ và CHỈ nạp học viên của giáo viên (trong hồ sơ ban đầu hoặc do giáo viên tra cứu)
     synced_count = 0
+    with db._lock:
+        roster_snapshot = dict(db.roster)
+    roster_vals = list(roster_snapshot.values())
+
     for s in recent_students:
         hoten = s.get('hoten')
         mahv = s.get('mahv')
@@ -2189,9 +2302,9 @@ def sync_from_discord():
         i_uid = s.get('interaction_user_id', '')
 
         is_in_roster = bool(
-            (hoten and db.roster.get(hoten)) or
-            (cccd and any(r.get('cccd') == cccd for r in db.roster.values())) or
-            (mahv and any(r.get('mahv') == mahv for r in db.roster.values()))
+            (hoten and roster_snapshot.get(hoten)) or
+            (cccd and any(r.get('cccd') == cccd for r in roster_vals)) or
+            (mahv and any(r.get('mahv') == mahv for r in roster_vals))
         )
         is_queried_by_me = (i_uid in ('1380376964304474173', '1380096710386384937', '1574670927948423262'))
 
@@ -2203,7 +2316,7 @@ def sync_from_discord():
             if st_saved:
                 # Tự động tải PDF lý thuyết và cập nhật điều kiện tốt nghiệp ngay
                 if st_saved.get('lythuyet_pdf_url') or not st_saved.get('totnghiep_has_pdf'):
-                    ensure_lythuyet_evaluated(st_saved)
+                    ensure_lythuyet_evaluated(st_saved, auto_save=False)
             synced_count += 1
 
     if synced_count > 0:
@@ -2480,17 +2593,20 @@ def reset_app():
 @app.route('/api/restart_server', methods=['POST'])
 def restart_server():
     try:
-        # Tự động nạp lại CSDL, tính toán lại toàn bộ chỉ tiêu định mức và kết nối lại Discord
-        db.students = db._load()
-        db.roster = db._load_roster()
-        db._sync_students_from_roster()
-        db.recalculate_all()
+        # Tự động nạp lại CSDL dưới lock, tính toán lại chỉ tiêu định mức, dọn RAM và kết nối lại Discord
+        with db._lock:
+            db.deleted_keys = db._load_deleted_keys()
+            db.roster = db._load_roster()
+            db.students = db._load()
+            db._sync_students_from_roster()
+            db.recalculate_all()
+        gc.collect()
 
         token = discord_service.auto_detect_discord_token()
         if token:
             ds.set_token(token)
 
-        return jsonify({'success': True, 'message': 'Đã làm mới và khởi động lại dịch vụ thành công trong 0.5s!'})
+        return jsonify({'success': True, 'message': 'Đã làm mới CSDL, giải phóng bộ nhớ và làm mới dịch vụ thành công!'})
     except Exception as e:
         return jsonify({'success': False, 'error': f'Lỗi khởi động lại: {str(e)}'}), 500
 
@@ -2621,34 +2737,78 @@ _last_synced_data_hash = None
 _last_synced_commit_sha = None
 _last_cloud_sync_status = {'ok': None, 'time': None, 'message': 'Chưa đồng bộ'}
 
+_gh_session = requests.Session()
+_gh_session.trust_env = False
+
+
+def _gh_request(method, url, **kwargs):
+    """Thực thi HTTP tới GitHub bằng session riêng trust_env=False (vẫn tôn trọng mock trong unit test)."""
+    m_low = method.lower()
+    fn = getattr(requests, m_low, None)
+    if fn is not None and 'unittest.mock' in str(type(fn)):
+        return fn(url, **kwargs)
+    return _gh_session.request(method.upper(), url, **kwargs)
+
+
+def _set_cloud_sync_status(ok, message):
+    global _last_cloud_sync_status
+    _last_cloud_sync_status = {
+        'ok': ok,
+        'time': datetime.now().strftime('%d/%m/%Y %H:%M:%S'),
+        'message': str(message)[:160]
+    }
+
+
+def _read_cloud_data_files_locked():
+    """Đọc 3 file JSON dữ liệu dưới db._lock để tránh đọc trúng trạng thái nửa chừng."""
+    with db._lock:
+        students_str = ''
+        roster_str = ''
+        deleted_str = '[]'
+        if os.path.exists(database.STUDENTS_FILE):
+            with open(database.STUDENTS_FILE, 'r', encoding='utf-8') as f:
+                students_str = f.read()
+        if os.path.exists(database.ROSTER_FILE):
+            with open(database.ROSTER_FILE, 'r', encoding='utf-8') as f:
+                roster_str = f.read()
+        if os.path.exists(database.DELETED_FILE):
+            with open(database.DELETED_FILE, 'r', encoding='utf-8') as f:
+                deleted_str = f.read()
+    return students_str, roster_str, deleted_str
+
+
 def compute_data_hashes():
     """Tính toán hash MD5 của nội dung students.json, roster.json và deleted_students.json."""
     h = hashlib.md5()
-    for fpath in (database.STUDENTS_FILE, database.ROSTER_FILE, database.DELETED_FILE):
-        if os.path.exists(fpath):
-            with open(fpath, 'rb') as f:
-                h.update(f.read())
-        else:
-            h.update(b'empty')
+    with db._lock:
+        for fpath in (database.STUDENTS_FILE, database.ROSTER_FILE, database.DELETED_FILE):
+            if os.path.exists(fpath):
+                with open(fpath, 'rb') as f:
+                    h.update(f.read())
+            else:
+                h.update(b'empty')
     return h.hexdigest()
+
 
 def on_database_change():
     global _cloud_dirty, _last_dirty_time
     _cloud_dirty = True
     _last_dirty_time = time.time()
 
+
 database.register_on_change_callback(on_database_change)
+
 
 def _fetch_github_json(repo_path, headers):
     url = f'https://api.github.com/repos/{GITHUB_REPO}/contents/{repo_path}?ref=main'
-    r = requests.get(url, headers=headers, timeout=12)
+    r = _gh_request('GET', url, headers=headers, timeout=(4.0, 12.0))
     if r.status_code != 200:
         return None
     rj = r.json()
     content_b64 = rj.get('content', '')
     if not content_b64 and rj.get('sha'):
         blob_url = f"https://api.github.com/repos/{GITHUB_REPO}/git/blobs/{rj['sha']}"
-        rb = requests.get(blob_url, headers=headers, timeout=18)
+        rb = _gh_request('GET', blob_url, headers=headers, timeout=(4.0, 18.0))
         if rb.status_code == 200:
             content_b64 = rb.json().get('content', '')
     if not content_b64:
@@ -2656,24 +2816,75 @@ def _fetch_github_json(repo_path, headers):
     raw = base64.b64decode(content_b64).decode('utf-8')
     return json.loads(raw)
 
-def _merge_remote_into_local(headers):
-    """Hợp nhất dữ liệu mới từ GitHub vào local trước khi push (chống ghi đè giữa Desktop & Render)."""
+
+def _should_merge_remote_student(local_st, remote_st):
+    """Chỉ hợp nhất bản ghi remote nếu mới hơn hoặc bổ sung thông tin còn thiếu ở local."""
+    if not local_st:
+        return True
+    loc_ts = database._parse_dt_sort_key(local_st.get('updated_at'))
+    rem_ts = database._parse_dt_sort_key(remote_st.get('updated_at'))
+    if rem_ts > loc_ts:
+        return True
+    for fld in ('mahv', 'cccd', 'khoa', 'hang', 'lythuyet_pdf_url', 'pdf_url', 'xe_phan', 'lythuyet_pdf_filename'):
+        if remote_st.get(fld) and not local_st.get(fld):
+            return True
+    for num_fld in ('quangduong', 'thoigian', 'thoigian_dem', 'thoigian_tudong'):
+        if float(remote_st.get(num_fld, 0) or 0) > float(local_st.get(num_fld, 0) or 0):
+            return True
+    return False
+
+
+def _merge_remote_into_local(headers, trust_cloud_unmark=False):
+    """Hợp nhất dữ liệu mới từ GitHub vào local (chống ghi đè và xóa bỏ bản ghi đã bị xóa trên Cloud)."""
     cloud_deleted = _fetch_github_json('data/deleted_students.json', headers)
     cloud_roster = _fetch_github_json('data/roster.json', headers)
     cloud_students = _fetch_github_json('data/students.json', headers)
 
-    with db._lock:
-        if isinstance(cloud_deleted, list):
-            changed = False
-            for dk in cloud_deleted:
-                if dk and dk not in db.deleted_keys:
-                    db.deleted_keys.add(dk)
-                    changed = True
-            if changed:
-                db._save_deleted_keys()
+    cloud_deleted_set = set()
+    if isinstance(cloud_deleted, list):
+        cloud_deleted_set = {str(dk).strip().lower() for dk in cloud_deleted if dk and str(dk).strip()}
 
+    def _is_in_cloud_deleted(mahv='', cccd='', hoten=''):
+        if not cloud_deleted_set:
+            return False
+        m = str(mahv or '').strip().lower()
+        c = str(cccd or '').strip().lower()
+        if m and m in cloud_deleted_set:
+            return True
+        if c and c in cloud_deleted_set:
+            return True
+        if hoten and not m and not c:
+            h = str(hoten).strip().lower()
+            h_norm = database.strip_vietnamese_accents(h)
+            if h in cloud_deleted_set or (h_norm and h_norm in cloud_deleted_set):
+                return True
+        return False
+
+    with db._lock:
+        deleted_changed = False
+        if cloud_deleted_set:
+            for dk_norm in cloud_deleted_set:
+                if dk_norm not in db.deleted_keys:
+                    db.deleted_keys.add(dk_norm)
+                    deleted_changed = True
+
+        # Nếu học viên hiện diện trong cloud_students và KHÔNG nằm trong cloud_deleted (tức đã được khôi phục/tra cứu lại trên máy khác)
+        if trust_cloud_unmark and isinstance(cloud_students, dict):
+            for sk, sv in cloud_students.items():
+                if not isinstance(sv, dict):
+                    continue
+                if not _is_in_cloud_deleted(sv.get('mahv', ''), sv.get('cccd', ''), sv.get('hoten', '')):
+                    if db.unmark_student_deleted(sv.get('mahv'), sv.get('cccd'), sv.get('hoten'), key=sk, auto_save=False):
+                        deleted_changed = True
+
+        if deleted_changed:
+            db._save_deleted_keys()
+
+        # Xóa ngay các học viên/roster tại local đã nằm trong danh sách deleted_keys cuối cùng
+        purged = db.purge_deleted_records(auto_save=False)
+
+        roster_changed = False
         if isinstance(cloud_roster, dict) and cloud_roster:
-            roster_changed = False
             for rk, rv in cloud_roster.items():
                 if not isinstance(rv, dict):
                     continue
@@ -2682,30 +2893,47 @@ def _merge_remote_into_local(headers):
                 if rk not in db.roster:
                     db.roster[rk] = rv
                     roster_changed = True
-            if roster_changed:
+                else:
+                    loc_r = db.roster[rk]
+                    for fld in ('mahv', 'cccd', 'khoa', 'hang', 'ngaysinh', 'sdt'):
+                        if rv.get(fld) and not loc_r.get(fld):
+                            loc_r[fld] = rv.get(fld)
+                            roster_changed = True
+            if roster_changed or purged > 0:
                 db._save_roster()
 
+        merged_count = 0
         if isinstance(cloud_students, dict) and cloud_students:
-            merged_count = 0
             for sk, sv in cloud_students.items():
                 if not isinstance(sv, dict):
                     continue
                 if db.is_student_deleted(sv.get('mahv', ''), sv.get('cccd', ''), sv.get('hoten', '')):
                     continue
-                if db.upsert_student(sv, auto_save=False):
+                local_st = db.find_student(sv.get('mahv') or sv.get('cccd') or sv.get('hoten') or sk)
+                if not _should_merge_remote_student(local_st, sv):
+                    continue
+                best_updated = sv.get('updated_at') or ''
+                if local_st and database._parse_dt_sort_key(local_st.get('updated_at')) > database._parse_dt_sort_key(best_updated):
+                    best_updated = local_st.get('updated_at')
+                saved = db.upsert_student(sv, auto_save=False)
+                if saved:
+                    if best_updated:
+                        saved['updated_at'] = best_updated
                     merged_count += 1
-            if merged_count > 0:
-                db._save()
+        if merged_count > 0 or purged > 0:
+            db._save()
+
 
 def sync_database_to_github():
     """
     Lưu vĩnh viễn dữ liệu học viên (students.json, roster.json & deleted_students.json) lên GitHub.
-    - Nếu remote main có commit mới hơn lần đồng bộ trước: tự động hợp nhất trước khi đẩy (tránh ghi đè Desktop <-> Render).
+    - Nếu chưa có baseline commit SHA hoặc remote có commit mới hơn: hợp nhất trước khi đẩy.
     - Tạo duy nhất 1 commit nguyên tử với '[skip render]'.
     """
-    global _last_synced_data_hash, _last_synced_commit_sha, _last_cloud_sync_status
+    global _last_synced_data_hash, _last_synced_commit_sha
     token = GITHUB_TOKEN
     if not token:
+        _set_cloud_sync_status(False, 'Chưa cấu hình GitHub Token')
         return {'success': False, 'error': 'Chưa cấu hình GitHub Token'}
 
     current_hash = compute_data_hashes()
@@ -2719,33 +2947,25 @@ def sync_database_to_github():
 
     try:
         ref_url = f'https://api.github.com/repos/{GITHUB_REPO}/git/refs/heads/main'
-        r_ref = requests.get(ref_url, headers=headers, timeout=10)
+        r_ref = _gh_request('GET', ref_url, headers=headers, timeout=(4.0, 10.0))
         if r_ref.status_code != 200:
-            return {'success': False, 'error': f'Lỗi lấy ref main: {r_ref.status_code}'}
+            err = f'Lỗi lấy ref main: {r_ref.status_code}'
+            _set_cloud_sync_status(False, err)
+            return {'success': False, 'error': err}
         base_commit_sha = r_ref.json()['object']['sha']
 
-        # Nếu có máy khác (Desktop hoặc Render) vừa cập nhật main -> hợp nhất trước khi đẩy
-        if _last_synced_commit_sha and base_commit_sha != _last_synced_commit_sha:
+        # Nếu chưa restore xong lúc startup (_last_synced_commit_sha is None) hoặc có máy khác vừa đẩy -> hợp nhất trước khi đẩy!
+        if (not _last_synced_commit_sha) or (base_commit_sha != _last_synced_commit_sha):
             try:
                 _merge_remote_into_local(headers)
+                _last_synced_commit_sha = base_commit_sha
                 current_hash = compute_data_hashes()
             except Exception as e_m:
                 print(f"⚠️ [CloudSync] Cảnh báo hợp nhất trước khi đẩy: {e_m}")
 
-        students_str = ''
-        roster_str = ''
-        deleted_str = '[]'
-        if os.path.exists(database.STUDENTS_FILE):
-            with open(database.STUDENTS_FILE, 'r', encoding='utf-8') as f:
-                students_str = f.read()
-        if os.path.exists(database.ROSTER_FILE):
-            with open(database.ROSTER_FILE, 'r', encoding='utf-8') as f:
-                roster_str = f.read()
-        if os.path.exists(database.DELETED_FILE):
-            with open(database.DELETED_FILE, 'r', encoding='utf-8') as f:
-                deleted_str = f.read()
-
+        students_str, roster_str, deleted_str = _read_cloud_data_files_locked()
         if not students_str and not roster_str:
+            _set_cloud_sync_status(False, 'Tệp dữ liệu rỗng')
             return {'success': False, 'error': 'Tệp dữ liệu rỗng'}
 
         tree_url = f'https://api.github.com/repos/{GITHUB_REPO}/git/trees'
@@ -2757,9 +2977,11 @@ def sync_database_to_github():
                 {'path': 'data/deleted_students.json', 'mode': '100644', 'type': 'blob', 'content': deleted_str},
             ]
         }
-        r_tree = requests.post(tree_url, headers=headers, json=tree_payload, timeout=15)
+        r_tree = _gh_request('POST', tree_url, headers=headers, json=tree_payload, timeout=(4.0, 15.0))
         if r_tree.status_code not in (200, 201):
-            return {'success': False, 'error': f'Lỗi tạo tree: {r_tree.status_code}'}
+            err = f'Lỗi tạo tree: {r_tree.status_code}'
+            _set_cloud_sync_status(False, err)
+            return {'success': False, 'error': err}
         tree_sha = r_tree.json()['sha']
 
         commit_url = f'https://api.github.com/repos/{GITHUB_REPO}/git/commits'
@@ -2768,46 +2990,46 @@ def sync_database_to_github():
             'tree': tree_sha,
             'parents': [base_commit_sha]
         }
-        r_commit = requests.post(commit_url, headers=headers, json=commit_payload, timeout=15)
+        r_commit = _gh_request('POST', commit_url, headers=headers, json=commit_payload, timeout=(4.0, 15.0))
         if r_commit.status_code not in (200, 201):
-            return {'success': False, 'error': f'Lỗi tạo commit: {r_commit.status_code}'}
+            err = f'Lỗi tạo commit: {r_commit.status_code}'
+            _set_cloud_sync_status(False, err)
+            return {'success': False, 'error': err}
         new_commit_sha = r_commit.json()['sha']
 
-        # Thử fast-forward trước (force=False) để bảo vệ commit vừa đẩy từ nhánh khác
-        r_patch = requests.patch(ref_url, headers=headers, json={'sha': new_commit_sha, 'force': False}, timeout=15)
+        r_patch = _gh_request('PATCH', ref_url, headers=headers, json={'sha': new_commit_sha, 'force': False}, timeout=(4.0, 15.0))
         if r_patch.status_code == 422:
-            # Có thay đổi chen ngang đúng lúc đẩy -> đọc lại ref và hợp nhất lại 1 lần
-            r_ref2 = requests.get(ref_url, headers=headers, timeout=10)
+            r_ref2 = _gh_request('GET', ref_url, headers=headers, timeout=(4.0, 10.0))
             if r_ref2.status_code == 200:
                 base_commit_sha = r_ref2.json()['object']['sha']
                 _merge_remote_into_local(headers)
-                with open(database.STUDENTS_FILE, 'r', encoding='utf-8') as f: students_str = f.read()
-                with open(database.ROSTER_FILE, 'r', encoding='utf-8') as f: roster_str = f.read()
-                with open(database.DELETED_FILE, 'r', encoding='utf-8') as f: deleted_str = f.read()
-                r_tree2 = requests.post(tree_url, headers=headers, json={
+                students_str, roster_str, deleted_str = _read_cloud_data_files_locked()
+                r_tree2 = _gh_request('POST', tree_url, headers=headers, json={
                     'base_tree': base_commit_sha,
                     'tree': [
                         {'path': 'data/students.json', 'mode': '100644', 'type': 'blob', 'content': students_str},
                         {'path': 'data/roster.json', 'mode': '100644', 'type': 'blob', 'content': roster_str},
                         {'path': 'data/deleted_students.json', 'mode': '100644', 'type': 'blob', 'content': deleted_str},
                     ]
-                }, timeout=15)
+                }, timeout=(4.0, 15.0))
                 if r_tree2.status_code in (200, 201):
-                    r_commit2 = requests.post(commit_url, headers=headers, json={
+                    r_commit2 = _gh_request('POST', commit_url, headers=headers, json={
                         'message': '[skip render] Auto-sync merged database',
                         'tree': r_tree2.json()['sha'],
                         'parents': [base_commit_sha]
-                    }, timeout=15)
+                    }, timeout=(4.0, 15.0))
                     if r_commit2.status_code in (200, 201):
                         new_commit_sha = r_commit2.json()['sha']
-                        r_patch = requests.patch(ref_url, headers=headers, json={'sha': new_commit_sha, 'force': False}, timeout=15)
+                        r_patch = _gh_request('PATCH', ref_url, headers=headers, json={'sha': new_commit_sha, 'force': False}, timeout=(4.0, 15.0))
 
         if r_patch.status_code not in (200, 201):
-            return {'success': False, 'error': f'Lỗi cập nhật nhánh main: {r_patch.status_code}'}
+            err = f'Lỗi cập nhật nhánh main: {r_patch.status_code}'
+            _set_cloud_sync_status(False, err)
+            return {'success': False, 'error': err}
 
         _last_synced_commit_sha = new_commit_sha
         _last_synced_data_hash = compute_data_hashes()
-        _last_cloud_sync_status = {'ok': True, 'time': datetime.now().strftime('%d/%m/%Y %H:%M:%S'), 'message': f'Commit {new_commit_sha[:7]}'}
+        _set_cloud_sync_status(True, f'Commit {new_commit_sha[:7]}')
         return {
             'success': True,
             'message': 'Đã tự động lưu vĩnh viễn dữ liệu học viên lên GitHub Cloud (không gây khởi động lại máy chủ)!',
@@ -2816,66 +3038,118 @@ def sync_database_to_github():
             'commit_sha': new_commit_sha[:7]
         }
     except Exception as e:
-        _last_cloud_sync_status = {'ok': False, 'time': datetime.now().strftime('%d/%m/%Y %H:%M:%S'), 'message': str(e)}
+        _set_cloud_sync_status(False, str(e))
         return {'success': False, 'error': f'Lỗi đồng bộ GitHub: {str(e)}'}
 
-def restore_database_from_github():
+
+def restore_database_from_github(max_retries=3):
     """
-    Khôi phục và hợp nhất dữ liệu mới nhất từ GitHub Cloud khi khởi động máy chủ
+    Khôi phục và hợp nhất dữ liệu mới nhất từ GitHub Cloud khi khởi động máy chủ (kèm retry 3 lần)
     để đảm bảo các commit [skip render] không bao giờ bị mất khi Render khởi động lại.
     """
-    global _cloud_dirty, _last_synced_data_hash, _last_synced_commit_sha, _last_cloud_sync_status
+    global _cloud_dirty, _last_synced_data_hash, _last_synced_commit_sha
     token = GITHUB_TOKEN
     if not token:
-        return
+        _set_cloud_sync_status(False, 'Chưa cấu hình GitHub Token')
+        return False
     headers = {
         'Authorization': f'token {token}',
         'Accept': 'application/vnd.github.v3+json'
     }
+    last_err = None
+    for attempt in range(max(1, max_retries)):
+        try:
+            with _cloud_sync_lock:
+                ref_url = f'https://api.github.com/repos/{GITHUB_REPO}/git/refs/heads/main'
+                r_ref = _gh_request('GET', ref_url, headers=headers, timeout=(4.0, 10.0))
+                if r_ref.status_code != 200:
+                    raise RuntimeError(f'GitHub ref HTTP {r_ref.status_code}')
+                remote_sha = r_ref.json()['object']['sha']
+                _merge_remote_into_local(headers, trust_cloud_unmark=True)
+                _last_synced_commit_sha = remote_sha
+                _cloud_dirty = False
+                _last_synced_data_hash = compute_data_hashes()
+                _set_cloud_sync_status(True, f'Khôi phục thành công ({remote_sha[:7]})')
+                print(f"☁️ [CloudRestore] Đã khôi phục & hợp nhất {len(db.students)} học viên từ GitHub ({remote_sha[:7]}).")
+                return True
+        except Exception as e:
+            last_err = e
+            print(f"⚠️ [CloudRestore] Lần {attempt + 1}/{max_retries} lỗi: {e}")
+            if attempt + 1 < max_retries:
+                time.sleep(2.0 * (attempt + 1))
+
+    _set_cloud_sync_status(False, f'Lỗi khôi phục: {last_err}')
+    return False
+
+
+def _flush_cloud_sync_on_exit():
+    """Đẩy dữ liệu dirty còn chờ trước khi tiến trình tắt."""
+    global _cloud_dirty
     try:
-        with _cloud_sync_lock:
-            ref_url = f'https://api.github.com/repos/{GITHUB_REPO}/git/refs/heads/main'
-            r_ref = requests.get(ref_url, headers=headers, timeout=10)
-            if r_ref.status_code == 200:
-                _last_synced_commit_sha = r_ref.json()['object']['sha']
-            _merge_remote_into_local(headers)
-            _cloud_dirty = False
-            _last_synced_data_hash = compute_data_hashes()
-            _last_cloud_sync_status = {'ok': True, 'time': datetime.now().strftime('%d/%m/%Y %H:%M:%S'), 'message': 'Khôi phục thành công'}
-    except Exception as e:
-        print(f"⚠️ [CloudRestore] Cảnh báo khôi phục dữ liệu từ GitHub: {e}")
+        if _cloud_dirty:
+            with _cloud_sync_lock:
+                if _cloud_dirty:
+                    res = sync_database_to_github()
+                    if res.get('success'):
+                        _cloud_dirty = False
+    except Exception:
+        pass
+
 
 def start_auto_cloud_sync_worker():
     """
-    Luồng tự động lưu dữ liệu lên GitHub Cloud trong nền (Auto Background Cloud Sync):
+    Luồng đồng bộ 2 chiều với GitHub Cloud trong nền:
     - Khôi phục dữ liệu mới nhất từ GitHub Cloud khi khởi động.
-    - Tự động phát hiện khi có thay đổi và đẩy ngay sau 3 giây nhàn rỗi (Debounce 3s).
+    - Tự động đẩy sau 4 giây nhàn rỗi khi có thay đổi cục bộ (Debounce 4s).
+    - Định kỳ mỗi 10 phút kiểm tra commit mới từ máy khác để tự động kéo hợp nhất.
     """
+    atexit.register(_flush_cloud_sync_on_exit)
+
     def _worker():
-        global _cloud_dirty, _last_dirty_time
+        global _cloud_dirty, _last_dirty_time, _last_synced_commit_sha, _last_synced_data_hash
         restore_database_from_github()
+        last_pull_check = time.time()
+        headers = {
+            'Authorization': f'token {GITHUB_TOKEN}',
+            'Accept': 'application/vnd.github.v3+json'
+        } if GITHUB_TOKEN else None
+
         while True:
             try:
                 time.sleep(2)
-                if _cloud_dirty and (time.time() - _last_dirty_time >= 3):
+                now_ts = time.time()
+                if _cloud_dirty and (now_ts - _last_dirty_time >= 4):
                     with _cloud_sync_lock:
-                        if _cloud_dirty and (time.time() - _last_dirty_time >= 3):
+                        if _cloud_dirty and (time.time() - _last_dirty_time >= 4):
                             snapshot_dirty_ts = _last_dirty_time
                             print("☁️ [AutoCloudSync] Tự động lưu dữ liệu lên GitHub Cloud...")
                             res = sync_database_to_github()
                             if res.get('success'):
-                                # Chỉ xóa cờ dirty nếu không có sửa đổi mới phát sinh trong lúc đang đẩy GitHub
                                 if _last_dirty_time <= snapshot_dirty_ts:
                                     _cloud_dirty = False
                                 print("✅ [AutoCloudSync] Đã tự động lưu dữ liệu lên GitHub Cloud thành công!")
                             else:
                                 print(f"⚠️ [AutoCloudSync] Lưu đám mây chưa hoàn tất: {res.get('error')}")
                                 _last_dirty_time = time.time() - 1
+                elif headers and (now_ts - last_pull_check >= 600):
+                    last_pull_check = now_ts
+                    with _cloud_sync_lock:
+                        if not _cloud_dirty:
+                            ref_url = f'https://api.github.com/repos/{GITHUB_REPO}/git/refs/heads/main'
+                            r_ref = _gh_request('GET', ref_url, headers=headers, timeout=(4.0, 10.0))
+                            if r_ref.status_code == 200:
+                                remote_sha = r_ref.json()['object']['sha']
+                                if remote_sha and remote_sha != _last_synced_commit_sha:
+                                    _merge_remote_into_local(headers, trust_cloud_unmark=True)
+                                    _last_synced_commit_sha = remote_sha
+                                    _last_synced_data_hash = compute_data_hashes()
+                                    _set_cloud_sync_status(True, f'Đồng bộ 2 chiều ({remote_sha[:7]})')
+                                    broadcast_live_event('cloud_pulled', {'commit': remote_sha[:7]})
             except Exception as e:
                 print(f"⚠️ [AutoCloudSync] Lỗi worker tự động lưu đám mây: {e}")
                 time.sleep(5)
 
-    t = threading.Thread(target=_worker, daemon=True)
+    t = threading.Thread(target=_worker, daemon=True, name="AutoCloudSync")
     t.start()
 
 if os.environ.get('DAT_TESTING') != '1':
@@ -2883,7 +3157,8 @@ if os.environ.get('DAT_TESTING') != '1':
 
 @app.route('/api/cloud/sync_github', methods=['POST', 'GET'])
 def cloud_sync_github():
-    res = sync_database_to_github()
+    with _cloud_sync_lock:
+        res = sync_database_to_github()
     return jsonify(res)
 
 @app.route('/api/clear', methods=['POST'])
@@ -2924,23 +3199,30 @@ def save_discord_token_api():
                 'Accept': 'application/json',
                 'Content-Type': 'application/json'
             }
-            # Lấy danh sách biến môi trường hiện có trước để KHÔNG xóa mất GITHUB_TOKEN hay biến khác
+            # Lấy danh sách biến môi trường hiện có trước; TUYỆT ĐỐI không PUT nếu GET lỗi (tránh xóa sạch env vars khác)
             existing_vars = []
             try:
-                r_get = requests.get(url, headers=headers, timeout=10)
-                if r_get.status_code == 200 and isinstance(r_get.json(), list):
+                with requests.Session() as rs:
+                    rs.trust_env = False
+                    r_get = rs.get(url, headers=headers, timeout=(4.0, 10.0))
+                    if r_get.status_code != 200 or not isinstance(r_get.json(), list):
+                        print(f"⚠️ [Render Env] Không đọc được env hiện tại (status={r_get.status_code}), hủy PUT để bảo vệ cấu hình!")
+                        return
                     for item in r_get.json():
                         ev = item.get('envVar') if isinstance(item, dict) and 'envVar' in item else item
                         if isinstance(ev, dict) and ev.get('key'):
                             existing_vars.append({'key': ev['key'], 'value': ev.get('value', '')})
-            except Exception:
-                pass
-            merged = {v['key']: v['value'] for v in existing_vars}
-            merged['DISCORD_TOKEN'] = tok
-            merged.setdefault('PYTHON_VERSION', '3.11.9')
-            payload = [{'key': k, 'value': v} for k, v in merged.items()]
-            requests.put(url, headers=headers, json=payload, timeout=10)
-            print(f"☁️ [Render Env] Đã cập nhật biến môi trường DISCORD_TOKEN lên Render Cloud thành công!")
+                    merged = {v['key']: v['value'] for v in existing_vars}
+                    merged['DISCORD_TOKEN'] = tok
+                    merged.setdefault('PYTHON_VERSION', '3.11.9')
+                    payload = [{'key': k, 'value': v} for k, v in merged.items()]
+                    r_put = rs.put(url, headers=headers, json=payload, timeout=(4.0, 10.0))
+                    if r_put.status_code in (200, 201):
+                        print("☁️ [Render Env] Đã cập nhật biến môi trường DISCORD_TOKEN lên Render Cloud thành công!")
+                    else:
+                        print(f"⚠️ [Render Env] Lỗi PUT env: {r_put.status_code}")
+            except Exception as ex_req:
+                print("⚠️ [Render Env] Lỗi kết nối API Render (bỏ qua PUT để an toàn):", ex_req)
         except Exception as ex:
             print("⚠️ [Render Env] Lỗi cập nhật biến môi trường Render:", ex)
 

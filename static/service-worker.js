@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dat-manager-v8.2';
+const CACHE_NAME = 'dat-manager-v8.3';
 const ASSETS_TO_CACHE = [
   '/manifest.json',
   '/static/icons/apple-touch-icon.png',
@@ -55,7 +55,7 @@ self.addEventListener('fetch', (event) => {
           });
         }
         return networkResponse;
-      }).catch(() => {});
+      }).catch(() => cachedResponse || Response.error());
 
       return cachedResponse || fetchPromise;
     })

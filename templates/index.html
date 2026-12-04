@@ -3460,21 +3460,32 @@
             }
         }
 
-        async function pollBackgroundJob(jobId, onProgress) {
-            while (true) {
+        async function pollBackgroundJob(jobId, onProgress, maxWaitMs = 600000) {
+            const startedAt = Date.now();
+            while (Date.now() - startedAt < maxWaitMs) {
                 await new Promise(r => setTimeout(r, 900));
-                const res = await fetch(`/api/jobs/${encodeURIComponent(jobId)}`);
-                const d = await safeJson(res);
-                const job = d.job;
-                if (!job) throw new Error('Không tìm thấy trạng thái tác vụ.');
-                if (onProgress) onProgress(job);
-                if (job.status === 'completed') {
-                    return job.result || { success: true, message: job.message };
-                }
-                if (job.status === 'failed') {
-                    throw new Error(job.error || 'Tác vụ nền thất bại.');
+                const ctrl = new AbortController();
+                const t = setTimeout(() => ctrl.abort(), 15000);
+                try {
+                    const res = await fetch(`/api/jobs/${encodeURIComponent(jobId)}`, { signal: ctrl.signal });
+                    const d = await safeJson(res);
+                    const job = d.job;
+                    if (!job) throw new Error('Không tìm thấy trạng thái tác vụ.');
+                    if (onProgress) onProgress(job);
+                    if (job.status === 'completed') {
+                        return job.result || { success: true, message: job.message };
+                    }
+                    if (job.status === 'failed') {
+                        throw new Error(job.error || 'Tác vụ nền thất bại.');
+                    }
+                } catch (err) {
+                    if (err && err.name === 'AbortError') continue;
+                    throw err;
+                } finally {
+                    clearTimeout(t);
                 }
             }
+            throw new Error('Tác vụ nền quá thời gian chờ tối đa (10 phút).');
         }
 
         function escHtml(str) {
@@ -3530,14 +3541,18 @@
             // 2. Chỉ tạo 1 timer Poll duy nhất (giãn nhịp 10s khi SSE đang mở, 2s khi SSE mất kết nối)
             if (!_livePollTimer) {
                 let _lastPollAt = 0;
+                let _isLivePolling = false;
                 _livePollTimer = setInterval(async () => {
-                    if (document.hidden) return;
+                    if (document.hidden || _isLivePolling) return;
                     const sseOpen = _sseSource && _sseSource.readyState === EventSource.OPEN;
                     const minGapMs = sseOpen ? 10000 : 2000;
                     if (Date.now() - _lastPollAt < minGapMs) return;
                     _lastPollAt = Date.now();
+                    _isLivePolling = true;
+                    const ctrl = new AbortController();
+                    const t = setTimeout(() => ctrl.abort(), 8000);
                     try {
-                        const res = await fetch(`/api/live_updates?version=${_lastServerVersion}`);
+                        const res = await fetch(`/api/live_updates?version=${_lastServerVersion}`, { signal: ctrl.signal });
                         if (res.ok) {
                             const data = await res.json();
                             if (data.has_update) {
@@ -3546,7 +3561,10 @@
                                 await loadStudents();
                             }
                         }
-                    } catch (_) {}
+                    } catch (_) {} finally {
+                        clearTimeout(t);
+                        _isLivePolling = false;
+                    }
                 }, 2000);
             }
 
@@ -3571,6 +3589,9 @@
             }
         }
 
+        let _liveStatsDebounce = null;
+        let _liveRenderDebounce = null;
+
         function onLiveStudentUpdated(updated) {
             if (!updated) return;
             const identifier = updated.mahv || updated.cccd || updated.hoten;
@@ -3580,8 +3601,11 @@
             const hasFilter = !!(activeSearch || activeCourse !== 'all' || activeStatus !== 'all');
 
             if (hasFilter) {
-                loadStudents();
-                loadStats();
+                clearTimeout(_liveRenderDebounce);
+                _liveRenderDebounce = setTimeout(() => {
+                    loadStudents();
+                    loadStats();
+                }, 250);
                 return;
             }
 
@@ -3602,10 +3626,17 @@
             const badgeCount = document.getElementById('badge-count');
             if (badgeCount) badgeCount.innerText = currentStudents.length;
 
-            // Render lại bảng tức thì
-            renderTable(currentStudents);
-            highlightUpdatedRow(identifier);
-            loadStats();
+            // Gom nhịp render & thống kê để mượt khi nhận burst sự kiện liên tiếp
+            clearTimeout(_liveRenderDebounce);
+            _liveRenderDebounce = setTimeout(() => {
+                renderTable(currentStudents);
+                highlightUpdatedRow(identifier);
+            }, 120);
+
+            clearTimeout(_liveStatsDebounce);
+            _liveStatsDebounce = setTimeout(() => {
+                loadStats();
+            }, 400);
 
             // Hiển thị hiệu ứng cập nhật trên thanh trạng thái Live Pill
             const pillText = document.getElementById('discord-live-text');
@@ -4985,9 +5016,23 @@ function createStudentRow(s, idx) {
 
                 const safeCellId = 'km-btn-' + stIdSafe;
 
-                const escapedStId = stId.replace(/'/g, "\\'");
+                const escapedStId = escHtml(stId.replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
 
-                const escapedHoten = (s.hoten || '').replace(/'/g, "\\'");
+                const escapedHoten = escHtml((s.hoten || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+
+                const escapedTargetId = escHtml((s.mahv || s.cccd || s.hoten || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+
+                const escapedPdfId = escHtml((s.mahv || s.cccd || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+
+                const safeHotenText = escHtml(s.hoten || 'Chưa rõ tên');
+
+                const safeKhoaText = escHtml(s.khoa || 'Chưa rõ khóa');
+
+                const safeHangText = escHtml(s.hang || 'B2');
+
+                const safeCccdText = escHtml(s.cccd || '—');
+
+                const safeMahvText = escHtml(s.mahv || '');
 
             const kmCell = `
 
@@ -5134,19 +5179,21 @@ function createStudentRow(s, idx) {
 
             if (s.totnghiep_has_pdf) {
                 if (s.lythuyet_dat) {
-                    ltCell = `<button onclick="previewLyThuyetPdf('${s.mahv || s.cccd}', '${s.hoten || ''}')" class="px-2 py-1 rounded-md text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200 transition inline-flex items-center shadow-2xs whitespace-nowrap" title="Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Đạt (PDF)</button>`;
+                    ltCell = `<button onclick="previewLyThuyetPdf('${escapedPdfId}', '${escapedHoten}')" class="px-2 py-1 rounded-md text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200 transition inline-flex items-center shadow-2xs whitespace-nowrap" title="Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Đạt (PDF)</button>`;
                 } else {
-                    const failReason = s.lythuyet_reason || 'Chưa hoàn thành đủ các môn lý thuyết bắt buộc';
-                    ltCell = `<button onclick="previewLyThuyetPdf('${s.mahv || s.cccd}', '${s.hoten || ''}')" class="px-2 py-1 rounded-md text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 hover:bg-rose-200 transition inline-flex items-center shadow-2xs whitespace-nowrap" title="${failReason} (Bấm xem PDF)"><i class="fa-solid fa-circle-xmark text-rose-600 mr-1"></i>Chưa Đạt (PDF)</button>`;
+                    const failReason = escHtml(s.lythuyet_reason || 'Chưa hoàn thành đủ các môn lý thuyết bắt buộc');
+                    ltCell = `<button onclick="previewLyThuyetPdf('${escapedPdfId}', '${escapedHoten}')" class="px-2 py-1 rounded-md text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 hover:bg-rose-200 transition inline-flex items-center shadow-2xs whitespace-nowrap" title="${failReason} (Bấm xem PDF)"><i class="fa-solid fa-circle-xmark text-rose-600 mr-1"></i>Chưa Đạt (PDF)</button>`;
                 }
             } else if (s.has_lythuyet || s.lythuyet_pdf_url) {
-                ltCell = `<button onclick="previewLyThuyetPdf('${s.mahv || s.cccd}', '${s.hoten || ''}')" class="px-2 py-1 rounded-md text-[11px] font-extrabold bg-blue-100 text-blue-800 border border-blue-300 hover:bg-blue-200 transition inline-flex items-center shadow-2xs whitespace-nowrap" title="Đã có link báo cáo lý thuyết (Bấm tải và xem PDF)"><i class="fa-solid fa-file-arrow-down text-blue-600 mr-1"></i>Đã Có (Tải PDF)</button>`;
+                ltCell = `<button onclick="previewLyThuyetPdf('${escapedPdfId}', '${escapedHoten}')" class="px-2 py-1 rounded-md text-[11px] font-extrabold bg-blue-100 text-blue-800 border border-blue-300 hover:bg-blue-200 transition inline-flex items-center shadow-2xs whitespace-nowrap" title="Đã có link báo cáo lý thuyết (Bấm tải và xem PDF)"><i class="fa-solid fa-file-arrow-down text-blue-600 mr-1"></i>Đã Có (Tải PDF)</button>`;
             } else {
-                ltCell = `<button onclick="reQueryStudent('${s.mahv || s.cccd || s.hoten}', 'lythuyet')" class="px-2 py-1 rounded-md text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 hover:bg-rose-200 transition inline-flex items-center shadow-2xs whitespace-nowrap" title="Bấm để tự động kiểm tra lý thuyết (/lythuyet)"><i class="fa-solid fa-arrows-rotate text-rose-600 mr-1"></i>Chưa Có (Tra)</button>`;
+                ltCell = `<button onclick="reQueryStudent('${escapedTargetId}', 'lythuyet')" class="px-2 py-1 rounded-md text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 hover:bg-rose-200 transition inline-flex items-center shadow-2xs whitespace-nowrap" title="Bấm để tự động kiểm tra lý thuyết (/lythuyet)"><i class="fa-solid fa-arrows-rotate text-rose-600 mr-1"></i>Chưa Có (Tra)</button>`;
             }
 
             if (s.xe_phan) {
-                ltCell = `<div class="inline-flex flex-col items-center">${ltCell}<span class="text-[9px] font-mono text-slate-700 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-300 mt-0.5 inline-flex items-center" title="Xe được phân: ${s.xe_phan}${s.last_daykhoa_time ? ' (Đã /daykhoa: ' + s.last_daykhoa_time + ')' : ''}"><i class="fa-solid fa-car text-[8px] text-amber-600 mr-1"></i>${s.xe_phan}</span></div>`;
+                const safeXe = escHtml(s.xe_phan);
+                const safeDayKhoaTime = escHtml(s.last_daykhoa_time || '');
+                ltCell = `<div class="inline-flex flex-col items-center">${ltCell}<span class="text-[9px] font-mono text-slate-700 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-300 mt-0.5 inline-flex items-center" title="Xe được phân: ${safeXe}${safeDayKhoaTime ? ' (Đã /daykhoa: ' + safeDayKhoaTime + ')' : ''}"><i class="fa-solid fa-car text-[8px] text-amber-600 mr-1"></i>${safeXe}</span></div>`;
             }
 
 // 8. Báo cáo phiên học & Tự động đồng bộ phiên (/dongbo)
@@ -5280,9 +5327,9 @@ tr.innerHTML = `
 
                     <div class="flex items-center space-x-1.5">
 
-                        <button onclick="reQueryStudent('${s.mahv || s.cccd || s.hoten}', 'dat')" class="font-extrabold text-slate-900 hover:text-blue-600 hover:underline text-xs text-left cursor-pointer transition inline-flex items-center group" title="Nhấp vào tên để tra cứu nhanh /dat tức thì">
+                        <button onclick="reQueryStudent('${escapedTargetId}', 'dat')" class="font-extrabold text-slate-900 hover:text-blue-600 hover:underline text-xs text-left cursor-pointer transition inline-flex items-center group" title="Nhấp vào tên để tra cứu nhanh /dat tức thì">
 
-                            <span>${s.hoten || 'Chưa rõ tên'}</span>
+                            <span>${safeHotenText}</span>
 
                             <i class="fa-solid fa-arrows-rotate text-[10px] text-blue-500 opacity-40 group-hover:opacity-100 group-hover:rotate-180 transition-all ml-1.5"></i>
 
@@ -5292,21 +5339,21 @@ tr.innerHTML = `
 
                     <div class="text-[10px] text-slate-500 font-mono flex items-center space-x-1.5 mt-0.5">
 
-                        <span>CCCD: <b class="text-blue-700">${s.cccd || '—'}</b></span>
+                        <span>CCCD: <b class="text-blue-700">${safeCccdText}</b></span>
 
-                        ${s.ngaysinh ? `<span>· ${s.ngaysinh}</span>` : ''}
+                        ${s.ngaysinh ? `<span>· ${escHtml(s.ngaysinh)}</span>` : ''}
 
                     </div>
 
-                    ${s.mahv ? `<div class="text-[9px] text-purple-700 font-mono font-medium">Mã: ${s.mahv}</div>` : ''}
+                    ${safeMahvText ? `<div class="text-[9px] text-purple-700 font-mono font-medium">Mã: ${safeMahvText}</div>` : ''}
 
                 </td>
 
                 <td class="py-3 px-3">
 
-                    <div class="font-bold text-slate-800 text-xs">${s.khoa || 'Chưa rõ khóa'}</div>
+                    <div class="font-bold text-slate-800 text-xs">${safeKhoaText}</div>
 
-                    <span class="text-[10px] font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 inline-block mt-0.5 font-mono">Hạng: ${s.hang || 'B2'}</span>
+                    <span class="text-[10px] font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 inline-block mt-0.5 font-mono">Hạng: ${safeHangText}</span>
 
                 </td>
 
@@ -9637,28 +9684,28 @@ function copyIphoneUrl() {
             if (isLyThuyetUpdating) return;
             triggerHaptic();
 
-            let targetKeys = [];
+            let reqPayload = null;
             let displayTargetName = '';
+            let total = 0;
 
             if (activeLyThuyetTab === 'course') {
-                const course = document.getElementById('lt-sync-course-select')?.value;
+                const course = (document.getElementById('lt-sync-course-select')?.value || '').trim();
                 if (!course) {
                     showToast('Vui lòng chọn khóa học cần cập nhật!', false);
                     return;
                 }
-                const list = (typeof currentStudents !== 'undefined' && Array.isArray(currentStudents)) ? currentStudents : [];
-                const courseStudents = list.filter(s => (s.khoa || '').trim() === course.trim());
-                targetKeys = courseStudents.map(s => s.mahv || s.cccd || s.hoten).filter(Boolean);
+                reqPayload = { mode: 'course', course: course, async: true };
                 displayTargetName = `Khóa ${course}`;
             } else {
                 const checked = Array.from(document.querySelectorAll('.lt-student-cb:checked'));
-                targetKeys = checked.map(cb => cb.value.trim()).filter(Boolean);
+                const targetKeys = checked.map(cb => cb.value.trim()).filter(Boolean);
+                if (targetKeys.length === 0) {
+                    showToast('Chưa chọn học viên nào để cập nhật!', false);
+                    return;
+                }
+                reqPayload = { mode: 'students', student_keys: targetKeys, async: true };
                 displayTargetName = `${targetKeys.length} học viên`;
-            }
-
-            if (targetKeys.length === 0) {
-                showToast('Chưa chọn học viên nào để cập nhật!', false);
-                return;
+                total = targetKeys.length;
             }
 
             isLyThuyetUpdating = true;
@@ -9675,7 +9722,6 @@ function copyIphoneUrl() {
             if (progressBox) progressBox.classList.remove('hidden');
 
             let successCount = 0;
-            const total = targetKeys.length;
 
             showToast(`🚀 Bắt đầu gửi lệnh /lythuyet cập nhật PDF cho ${displayTargetName}...`);
 
@@ -9683,25 +9729,29 @@ function copyIphoneUrl() {
                 const res = await fetch('/api/lythuyet/update_pdf', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ mode: 'students', student_keys: targetKeys, async: true })
+                    body: JSON.stringify(reqPayload)
                 });
                 let data = await safeJson(res);
                 if (!res.ok || data.success === false) {
                     throw new Error(data.error || `Lỗi máy chủ (${res.status})`);
                 }
+                total = data.total || total;
                 if (data.async && data.job_id) {
                     data = await pollBackgroundJob(data.job_id, (job) => {
-                        const pct = job.total > 0 ? Math.min(99, Math.round((job.done / job.total) * 100)) : 0;
+                        const jTotal = job.total || total;
+                        if (jTotal > 0) total = jTotal;
+                        const pct = jTotal > 0 ? Math.min(99, Math.round((job.done / jTotal) * 100)) : 0;
                         if (progressBar) progressBar.style.width = `${pct}%`;
                         if (progressPercent) progressPercent.innerText = `${pct}%`;
                         if (progressText) {
                             progressText.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-blue-600"></i> ${escHtml(job.message || 'Đang xử lý...')}`;
                         }
                         if (progressSub) {
-                            progressSub.innerText = `Đang tải file PDF mới nhất từ Discord Bot (${job.done}/${job.total})...`;
+                            progressSub.innerText = `Đang tải file PDF mới nhất từ Discord Bot (${job.done}/${jTotal})...`;
                         }
                     });
                 }
+                total = data.total || total;
                 successCount = data.success_count || 0;
                 if (progressBar) progressBar.style.width = '100%';
                 if (progressPercent) progressPercent.innerText = '100%';

@@ -22,6 +22,38 @@ def strip_vietnamese_accents(s):
     nfkd = unicodedata.normalize('NFKD', s)
     return ''.join([c for c in nfkd if not unicodedata.combining(c)]).lower().strip()
 
+_CONFIG_LOCK = threading.Lock()
+
+
+def _save_discord_token_config(token, base_dir=None):
+    """Lưu token Discord vào data/config.json một cách an toàn đa luồng."""
+    if not token:
+        return
+    root_dir = base_dir or os.path.dirname(os.path.abspath(__file__))
+    data_dir = os.path.join(root_dir, 'data')
+    config_file = os.path.join(data_dir, 'config.json')
+    with _CONFIG_LOCK:
+        os.makedirs(data_dir, exist_ok=True)
+        cfg_data = {}
+        if os.path.exists(config_file):
+            try:
+                with open(config_file, 'r', encoding='utf-8') as rf:
+                    cfg_data = json.load(rf) or {}
+            except Exception:
+                cfg_data = {}
+        cfg_data['discord_token'] = token
+        tmp_cf = f"{config_file}.{os.getpid()}.{threading.get_ident()}.tmp"
+        try:
+            with open(tmp_cf, 'w', encoding='utf-8') as cf:
+                json.dump(cfg_data, cf, ensure_ascii=False, indent=2)
+            os.replace(tmp_cf, config_file)
+        finally:
+            if os.path.exists(tmp_cf):
+                try:
+                    os.remove(tmp_cf)
+                except Exception:
+                    pass
+
 # Constants for Discord Server & Bot
 GUILD_ID = "1100763300180017182"       # Trường CĐ Cơ điện - Xây dựng và Nông Lâm Trung Bộ
 CHANNEL_ID = "1100763300180017185"     # Kênh tra cứu điều kiện DAT
@@ -215,19 +247,7 @@ def auto_detect_discord_token():
                         )
                         with urllib.request.urlopen(req, timeout=3) as resp:
                             if resp.status == 200:
-                                os.makedirs(os.path.join(base_dir, 'data'), exist_ok=True)
-                                cfg_data = {}
-                                if os.path.exists(config_file):
-                                    try:
-                                        with open(config_file, 'r', encoding='utf-8') as rf:
-                                            cfg_data = json.load(rf) or {}
-                                    except Exception:
-                                        cfg_data = {}
-                                cfg_data['discord_token'] = candidate
-                                tmp_cf = f"{config_file}.{os.getpid()}.tmp"
-                                with open(tmp_cf, 'w', encoding='utf-8') as cf:
-                                    json.dump(cfg_data, cf, ensure_ascii=False, indent=2)
-                                os.replace(tmp_cf, config_file)
+                                _save_discord_token_config(candidate, base_dir=base_dir)
                                 return candidate
                     except Exception:
                         pass
@@ -355,8 +375,8 @@ class DiscordDATService:
                 print(f"[DAT Trace] WALL TIMEOUT {wall_timeout}s on {method.upper()} {url}\n{stack_str}", flush=True)
             except Exception:
                 pass
-            # Hủy bỏ session của thread hiện tại để không tái sử dụng socket/pool lỗi
-            self._thread_local.session = None
+            # Hủy bỏ session của thread hiện tại để không tái sử dụng socket/pool lỗi và giải phóng pool
+            self._reset_thread_session()
             raise requests.exceptions.Timeout(f"Discord HTTP wall-timeout after {wall_timeout}s")
 
         if result_box[1] is not None:
@@ -375,21 +395,7 @@ class DiscordDATService:
         self._cached_user_info = None
         self._last_conn_check = 0
         # Cập nhật cache an toàn
-        base_dir = os.path.dirname(os.path.abspath(__file__))
-        config_file = os.path.join(base_dir, 'data', 'config.json')
-        os.makedirs(os.path.join(base_dir, 'data'), exist_ok=True)
-        cfg_data = {}
-        if os.path.exists(config_file):
-            try:
-                with open(config_file, 'r', encoding='utf-8') as rf:
-                    cfg_data = json.load(rf) or {}
-            except Exception:
-                cfg_data = {}
-        cfg_data['discord_token'] = token
-        tmp_cf = f"{config_file}.{os.getpid()}.tmp"
-        with open(tmp_cf, 'w', encoding='utf-8') as cf:
-            json.dump(cfg_data, cf, ensure_ascii=False, indent=2)
-        os.replace(tmp_cf, config_file)
+        _save_discord_token_config(token)
 
     def get_recent_messages_cached(self, limit=10, max_age=3.0):
         """Cache các tin nhắn gần nhất trong 1.5s để nhiều luồng tra cứu cùng lúc không làm ngập Discord."""
@@ -588,6 +594,34 @@ class DiscordDATService:
         except (TypeError, ValueError):
             return str(mid) > str(latest_id)
 
+    @staticmethod
+    def _build_poll_url(after_id, limit=10, fallback_limit=5):
+        if after_id:
+            return f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?after={after_id}&limit={limit}"
+        return f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit={fallback_limit}"
+
+    def _advance_poll_cursor(self, raw_msgs, current_after_id, limit):
+        """Chỉ tịnh tiến cursor ?after= khi trang đầy (>= limit) để không trôi tin nhắn nếu kênh bận."""
+        if not isinstance(raw_msgs, list) or len(raw_msgs) < limit:
+            return current_after_id
+        best = current_after_id
+        for m in raw_msgs:
+            mid = m.get('id')
+            if mid and self._is_newer_msg(mid, best):
+                best = mid
+        return best
+
+    def _is_other_user_interaction(self, msg, my_uid):
+        """Trả True nếu tin nhắn gắn rõ với user khác (tránh bắt nhầm lệnh giáo viên khác trên kênh chung)."""
+        if not my_uid:
+            return False
+        inter = msg.get('interaction') or {}
+        i_uid = str(inter.get('user', {}).get('id') or '')
+        if not i_uid:
+            return False
+        allowed = {str(my_uid), '1380376964304474173', '1380096710386384937', '1574670927948423262'}
+        return i_uid not in allowed
+
     def is_connected(self):
         if not self.token:
             return False
@@ -625,11 +659,13 @@ class DiscordDATService:
         if not token_to_test or len(str(token_to_test).strip()) < 20:
             return None
         try:
-            resp = requests.get(
-                'https://discord.com/api/v9/users/@me',
-                headers=get_discord_desktop_headers(token_to_test, content_type=None),
-                timeout=5
-            )
+            with requests.Session() as s:
+                s.trust_env = False
+                resp = s.get(
+                    'https://discord.com/api/v9/users/@me',
+                    headers=get_discord_desktop_headers(token_to_test, content_type=None),
+                    timeout=(2.0, 4.0)
+                )
             if resp.status_code == 200:
                 return resp.json()
         except Exception:
@@ -1123,18 +1159,15 @@ class DiscordDATService:
 
         # BƯỚC 3: Chờ và bóc tách phản hồi Bot (dùng ?after= để không bị tin nhắn khác đẩy trôi)
         my_info = self.get_user_info(allow_network=False)
-        my_uid = my_info.get('id') if my_info else None
+        my_uid = str(my_info.get('id') or '') if my_info else ''
         t_start = time.time()
         poll_deadline = min(overall_deadline, t_start + float(timeout_sec))
         time.sleep(0.22)
         multi_courses_detected = None
+        poll_after_id = latest_id
 
         while time.time() < poll_deadline:
-            poll_url = (
-                f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?after={latest_id}&limit=25"
-                if latest_id else
-                f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=15"
-            )
+            poll_url = self._build_poll_url(poll_after_id, limit=25, fallback_limit=15)
             try:
                 r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=3.8)
                 if r_poll.status_code == 429:
@@ -1150,6 +1183,7 @@ class DiscordDATService:
                     raw_msgs.sort(key=lambda x: int(x.get('id') or 0))
                 except Exception:
                     pass
+                poll_after_id = self._advance_poll_cursor(raw_msgs, poll_after_id, 25)
 
             for m in raw_msgs:
                 mid = m.get('id')
@@ -1262,22 +1296,21 @@ class DiscordDATService:
             return {'success': False, 'error': f'Không thể gửi lệnh: {str(e)}'}
 
         time.sleep(0.25)
-        poll_url = (
-            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?after={latest_id}&limit=10"
-            if latest_id else
-            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=5"
-        )
+        my_uid = str((self.get_user_info(allow_network=False) or {}).get('id') or '')
+        poll_after_id = latest_id
         while time.time() - t_start < timeout_sec:
+            poll_url = self._build_poll_url(poll_after_id, limit=10, fallback_limit=5)
             try:
                 r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=4.0)
                 raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
             except Exception:
                 raw_msgs = []
+            poll_after_id = self._advance_poll_cursor(raw_msgs, poll_after_id, 10)
 
             for m in raw_msgs:
                 mid = m.get('id')
-                if latest_id is None or int(mid) > int(latest_id):
-                    if m.get('author', {}).get('id') == APP_ID:
+                if latest_id is None or self._is_newer_msg(mid, latest_id):
+                    if m.get('author', {}).get('id') == APP_ID and not self._is_other_user_interaction(m, my_uid):
                         content = m.get('content', '')
                         desc = m.get('embeds', [{}])[0].get('description', '') if m.get('embeds') else ''
                         full_text = (content + ' ' + desc).strip()
@@ -1323,24 +1356,23 @@ class DiscordDATService:
             return {'success': False, 'error': f'Không thể gửi lệnh /daykhoa: {str(e)}'}
 
         time.sleep(0.25)
-        poll_url = (
-            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?after={latest_id}&limit=10"
-            if latest_id else
-            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=5"
-        )
+        my_uid = str((self.get_user_info(allow_network=False) or {}).get('id') or '')
+        poll_after_id = latest_id
         while time.time() - t_start < timeout_sec:
+            poll_url = self._build_poll_url(poll_after_id, limit=10, fallback_limit=5)
             try:
                 r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=4.0)
                 raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
             except Exception:
                 raw_msgs = []
+            poll_after_id = self._advance_poll_cursor(raw_msgs, poll_after_id, 10)
 
             for m in raw_msgs:
                 mid = m.get('id')
-                if latest_id is None or int(mid) > int(latest_id):
+                if latest_id is None or self._is_newer_msg(mid, latest_id):
                     author_id = m.get('author', {}).get('id')
                     author_name = m.get('author', {}).get('username', '')
-                    if author_id == APP_ID or author_name == 'NLTB_Bot':
+                    if (author_id == APP_ID or author_name == 'NLTB_Bot') and not self._is_other_user_interaction(m, my_uid):
                         content = m.get('content', '')
                         embeds = m.get('embeds', [])
                         e_desc = embeds[0].get('description', '') if embeds else ''
@@ -1415,22 +1447,21 @@ class DiscordDATService:
             return {'online': False, 'details': f'Không thể gửi lệnh /xeonline: {e}'}
 
         time.sleep(0.35)
-        poll_url = (
-            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?after={latest_id}&limit=10"
-            if latest_id else
-            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=4"
-        )
+        my_uid = str((self.get_user_info(allow_network=False) or {}).get('id') or '')
+        poll_after_id = latest_id
         while time.time() - t_start < timeout_sec:
+            poll_url = self._build_poll_url(poll_after_id, limit=10, fallback_limit=4)
             try:
                 r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=4.0)
                 raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
             except Exception:
                 raw_msgs = []
+            poll_after_id = self._advance_poll_cursor(raw_msgs, poll_after_id, 10)
 
             for m in raw_msgs:
                 mid = m.get('id')
-                if latest_id is None or int(mid) > int(latest_id):
-                    if m.get('author', {}).get('id') == APP_ID:
+                if latest_id is None or self._is_newer_msg(mid, latest_id):
+                    if m.get('author', {}).get('id') == APP_ID and not self._is_other_user_interaction(m, my_uid):
                         content = m.get('content', '')
                         embeds = m.get('embeds', [])
                         first_e = embeds[0] if embeds else {}
@@ -1484,25 +1515,24 @@ class DiscordDATService:
             return {'success': False, 'error': f'Không thể gửi lệnh /dongbo: {e}'}
 
         time.sleep(0.55)
-        poll_url = (
-            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?after={latest_id}&limit=10"
-            if latest_id else
-            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=4"
-        )
+        my_uid = str((self.get_user_info(allow_network=False) or {}).get('id') or '')
+        poll_after_id = latest_id
         admin_blocked = False
         bot_message = ""
 
         while time.time() - t_start < timeout_sec:
+            poll_url = self._build_poll_url(poll_after_id, limit=10, fallback_limit=4)
             try:
                 r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=4.0)
                 raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
             except Exception:
                 raw_msgs = []
+            poll_after_id = self._advance_poll_cursor(raw_msgs, poll_after_id, 10)
 
             for m in raw_msgs:
                 mid = m.get('id')
-                if latest_id is None or int(mid) > int(latest_id):
-                    if m.get('author', {}).get('id') == APP_ID:
+                if latest_id is None or self._is_newer_msg(mid, latest_id):
+                    if m.get('author', {}).get('id') == APP_ID and not self._is_other_user_interaction(m, my_uid):
                         content = m.get('content', '')
                         embeds = m.get('embeds', [])
                         e_desc = embeds[0].get('description', '') if embeds else ''
@@ -1630,18 +1660,21 @@ class DiscordDATService:
             return {'success': False, 'error': f'Lỗi kết nối khi gửi ảnh cabin: {e}'}
 
         time.sleep(1.5)
-        poll_url = f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=4"
+        my_uid = str((self.get_user_info(allow_network=False) or {}).get('id') or '')
+        poll_after_id = latest_id
         while time.time() - t_start < timeout_sec:
+            poll_url = self._build_poll_url(poll_after_id, limit=10, fallback_limit=4)
             try:
                 r_poll = self._http_request('GET', poll_url, timeout=(2.0, 3.5), wall_timeout=5.0)
                 raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
             except Exception:
                 raw_msgs = []
+            poll_after_id = self._advance_poll_cursor(raw_msgs, poll_after_id, 10)
 
             for m in raw_msgs:
                 mid = m.get('id')
-                if latest_id is None or int(mid) > int(latest_id):
-                    if m.get('author', {}).get('id') == APP_ID:
+                if latest_id is None or self._is_newer_msg(mid, latest_id):
+                    if m.get('author', {}).get('id') == APP_ID and not self._is_other_user_interaction(m, my_uid):
                         content = m.get('content', '')
                         embeds = m.get('embeds', [])
                         e_desc = embeds[0].get('description', '') if embeds else ''
@@ -1682,18 +1715,16 @@ class DiscordDATService:
 
         my_uid = str((self.get_user_info(allow_network=False) or {}).get('id') or '')
         time.sleep(0.3)
-        poll_url = (
-            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?after={latest_id}&limit=10"
-            if latest_id else
-            f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=6"
-        )
+        poll_after_id = latest_id
 
         while time.time() - t_start < timeout_sec:
+            poll_url = self._build_poll_url(poll_after_id, limit=10, fallback_limit=6)
             try:
                 r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=4.0)
                 raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
             except Exception:
                 raw_msgs = []
+            poll_after_id = self._advance_poll_cursor(raw_msgs, poll_after_id, 10)
 
             for m in raw_msgs:
                 mid = m.get('id')

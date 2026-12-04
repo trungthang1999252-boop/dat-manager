@@ -1,4 +1,7 @@
-import fitz  # PyMuPDF
+try:
+    import pymupdf as fitz
+except ImportError:
+    import fitz  # PyMuPDF
 import re
 import requests
 
@@ -26,7 +29,9 @@ def analyze_phien_pdf(pdf_path_or_bytes):
             doc = fitz.open(stream=pdf_path_or_bytes, filetype="pdf")
         elif str(pdf_path_or_bytes).startswith(('http://', 'https://')):
             try:
-                resp = requests.get(pdf_path_or_bytes, timeout=15)
+                with requests.Session() as sess:
+                    sess.trust_env = False
+                    resp = sess.get(pdf_path_or_bytes, timeout=(3.0, 15.0))
             except Exception as req_err:
                 return {'success': False, 'error': f'Lỗi tải PDF: {req_err}'}
             if resp.status_code != 200:

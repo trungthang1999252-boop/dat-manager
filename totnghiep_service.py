@@ -11,10 +11,10 @@ Quy tắc xét điều kiện thi tốt nghiệp (theo yêu cầu của thầy):
 import os
 import re
 try:
-    import fitz
+    import pymupdf as fitz
 except ImportError:
     try:
-        import pymupdf as fitz
+        import fitz
     except ImportError:
         fitz = None
 
@@ -35,6 +35,26 @@ ROW_DEFINITIONS = [
     ('hinh_cabin', 'Nhận diện Cabin (Hình cabin)', 681, True)  # Luôn miễn trừ theo yêu cầu của thầy
 ]
 
+def _extract_car_from_doc(doc):
+    """Trích xuất biển số xe từ đối tượng PyMuPDF Document đã mở."""
+    if not doc:
+        return None
+    for page in doc:
+        text = page.get_text()
+        m = re.search(r'Phân\s*Xe:\s*([^\n\r]+)', text, re.IGNORECASE)
+        if not m:
+            m = re.search(r'Biển\s*số\s*xe:\s*([^\n\r]+)', text, re.IGNORECASE)
+        if m:
+            raw_val = m.group(1).strip()
+            m_plate = re.search(r'\b(\d{2}[A-Za-z]{1,2}[-\s.]?\d{4,6})\b', raw_val)
+            if m_plate:
+                return re.sub(r'[^A-Za-z0-9]', '', m_plate.group(1)).upper()
+            clean = re.sub(r'[^A-Za-z0-9]', '', raw_val).upper()
+            if clean:
+                return clean
+    return None
+
+
 def extract_car_from_lythuyet_pdf(pdf_path):
     """
     Trích xuất biển số xe được phân trong file PDF báo cáo lý thuyết (_lythuyet.pdf).
@@ -45,19 +65,7 @@ def extract_car_from_lythuyet_pdf(pdf_path):
     doc = None
     try:
         doc = fitz.open(pdf_path)
-        for page in doc:
-            text = page.get_text()
-            m = re.search(r'Phân\s*Xe:\s*([^\n\r]+)', text, re.IGNORECASE)
-            if not m:
-                m = re.search(r'Biển\s*số\s*xe:\s*([^\n\r]+)', text, re.IGNORECASE)
-            if m:
-                raw_val = m.group(1).strip()
-                m_plate = re.search(r'\b(\d{2}[A-Za-z]{1,2}[-\s.]?\d{4,6})\b', raw_val)
-                if m_plate:
-                    return re.sub(r'[^A-Za-z0-9]', '', m_plate.group(1)).upper()
-                clean = re.sub(r'[^A-Za-z0-9]', '', raw_val).upper()
-                if clean:
-                    return clean
+        return _extract_car_from_doc(doc)
     except Exception as e:
         print("Lỗi trích xuất xe từ PDF lý thuyết:", e)
     finally:
@@ -191,13 +199,15 @@ def evaluate_pdf_file(pdf_path, exempt_all_cabin=False):
             }
 
         is_dat = (len(failing_items) == 0)
+        xe_phan = _extract_car_from_doc(doc)
 
         return {
             'ketqua_totnghiep': 'Đạt' if is_dat else 'Không',
             'is_dat': is_dat,
             'failing_items': failing_items,
             'passed_items': passed_items,
-            'details': details
+            'details': details,
+            'xe_phan': xe_phan
         }
     except Exception as e:
         print(f"Lỗi phân tích PDF tốt nghiệp ({pdf_path}):", e)
@@ -332,10 +342,10 @@ def evaluate_student(student_record, downloads_dir, exempt_all_cabin=False):
     lt_fails = []
     if pdf_path and os.path.exists(pdf_path):
         has_pdf = True
-        car = extract_car_from_lythuyet_pdf(pdf_path)
+        res = evaluate_pdf_file(pdf_path, exempt_all_cabin=exempt_all_cabin)
+        car = res.get('xe_phan')
         if car:
             student_record['xe_phan'] = car
-        res = evaluate_pdf_file(pdf_path, exempt_all_cabin=exempt_all_cabin)
         pdf_details = res.get('details', {})
         if pdf_details:
             for k, v in pdf_details.items():

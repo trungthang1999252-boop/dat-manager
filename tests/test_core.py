@@ -484,6 +484,138 @@ class TestDiscordAndFlask(unittest.TestCase):
         finally:
             os.remove(tmp_pdf)
 
+    def test_optimization_sse_payload_sync_and_guards(self):
+        import time as _time
+        import fitz
+        import app as dat_app
+
+        # 1. SSE /api/events must stream immediately and skip gzip even with Accept-Encoding: gzip
+        client = dat_app.app.test_client()
+        dat_app.broadcast_live_event("ping_test", {"ok": True})
+        sse_resp = client.get("/api/events", headers={"Accept-Encoding": "gzip"}, buffered=False)
+        self.assertEqual(sse_resp.status_code, 200)
+        self.assertIn("text/event-stream", sse_resp.headers.get("Content-Type", ""))
+        self.assertNotIn("gzip", sse_resp.headers.get("Content-Encoding", ""))
+        first_chunk = next(sse_resp.response)
+        self.assertIn(b"keepalive", first_chunk)
+        sse_resp.close()
+
+        # 2. /api/students omits heavy totnghiep_details by default, honors include_details=1 & limit=1
+        with dat_app.db._lock:
+            orig_st = dict(dat_app.db.students)
+            orig_r = dict(dat_app.db.roster)
+            orig_del = set(dat_app.db.deleted_keys)
+        try:
+            with patch.object(dat_app.db, "_save"), \
+                 patch.object(dat_app.db, "_save_roster"), \
+                 patch.object(dat_app.db, "_save_deleted_keys"):
+                dat_app.db.upsert_student({"mahv": "52001-T1", "hoten": "TEST ONE", "hang": "B"}, auto_save=False)
+                dat_app.db.upsert_student({"mahv": "52001-T2", "hoten": "TEST TWO", "hang": "B"}, auto_save=False)
+
+                r_slim = client.get("/api/students?limit=1")
+                self.assertEqual(r_slim.status_code, 200)
+                d_slim = r_slim.get_json()
+                self.assertEqual(len(d_slim["students"]), 1)
+                self.assertNotIn("totnghiep_details", d_slim["students"][0])
+
+                r_full = client.get("/api/students?include_details=1")
+                d_full = r_full.get_json()
+                self.assertIn("totnghiep_details", d_full["students"][0])
+
+                # 3. purge_deleted_records cleans both students & roster
+                with dat_app.db._lock:
+                    dat_app.db.deleted_keys.add("52001-t1")
+                    purged = dat_app.db.purge_deleted_records(auto_save=False)
+                self.assertGreaterEqual(purged, 1)
+                self.assertIsNone(dat_app.db.find_student("52001-T1"))
+        finally:
+            with dat_app.db._lock:
+                dat_app.db.students = orig_st
+                dat_app.db.roster = orig_r
+                dat_app.db.deleted_keys = orig_del
+
+        # 4. totnghiep_service.evaluate_pdf_file returns xe_phan in single pass
+        tmp_pdf = os.path.join(tempfile.gettempdir(), "test_single_pass_car.pdf")
+        doc = fitz.open()
+        doc.new_page().insert_text((50, 50), "Phân Xe: 81A-782.93")
+        doc.save(tmp_pdf)
+        doc.close()
+        try:
+            ev_car = totnghiep_service.evaluate_pdf_file(tmp_pdf)
+            self.assertEqual(ev_car["xe_phan"], "81A78293")
+        finally:
+            os.remove(tmp_pdf)
+
+        # 5. _advance_poll_cursor advances only when page is full
+        svc = discord_service.DiscordDATService(token="fake_token_12345678901234567890")
+        self.assertEqual(svc._advance_poll_cursor([{"id": "100"}, {"id": "200"}], "50", 10), "50")
+        self.assertEqual(svc._advance_poll_cursor([{"id": str(i)} for i in range(100, 110)], "50", 10), "109")
+
+        # 6. daykhoa Case 3 (/api/daykhoa) returns cleanly without NameError
+        with dat_app.db._lock:
+            orig_st2 = dict(dat_app.db.students)
+        try:
+            with dat_app.db._lock:
+                dat_app.db.students["52001-DK3"] = {
+                    "mahv": "52001-DK3", "hoten": "DK CASE3", "khoa": "CD_TEST_DK3",
+                    "hang": "B", "totnghiep_has_pdf": True, "lythuyet_dat": True,
+                    "lythuyet_status": "Đạt", "xe_phan": "77A12345"
+                }
+            with patch.object(dat_app.ds, "send_daykhoa", return_value={"success": True, "message": "OK"}), \
+                 patch.object(dat_app.db, "_save"), \
+                 patch.object(dat_app.db, "_save_roster"):
+                dk_resp = client.post("/api/daykhoa", json={"courses": ["CD_TEST_DK3"]})
+                self.assertEqual(dk_resp.status_code, 200)
+                dk_json = dk_resp.get_json()
+                self.assertTrue(dk_json["success"])
+                self.assertEqual(dk_json["car_count"], 1)
+        finally:
+            with dat_app.db._lock:
+                dat_app.db.students = orig_st2
+
+        # 7. _merge_remote_into_local purges remotely deleted students and keeps newer local records
+        with dat_app.db._lock:
+            orig_st3 = dict(dat_app.db.students)
+            orig_r3 = dict(dat_app.db.roster)
+            orig_del3 = set(dat_app.db.deleted_keys)
+        try:
+            with dat_app.db._lock:
+                dat_app.db.students = {
+                    "52001-DEL": {"mahv": "52001-DEL", "hoten": "DA XOA", "hang": "B", "updated_at": "01/12/2026 10:00:00"},
+                    "52001-NEW": {"mahv": "52001-NEW", "hoten": "LOCAL MOI", "hang": "B", "quangduong": 500.0, "updated_at": "04/12/2026 07:00:00"},
+                }
+                dat_app.db.roster = {"52001-DEL": {"mahv": "52001-DEL", "hoten": "DA XOA"}}
+                dat_app.db.deleted_keys = set()
+
+            def _fake_gh_json(path, hdrs):
+                if "deleted_students" in path:
+                    return ["52001-del"]
+                if "roster" in path:
+                    return {"52001-NEW": {"mahv": "52001-NEW", "hoten": "LOCAL MOI", "khoa": "CD_1"}}
+                if "students" in path:
+                    return {
+                        "52001-DEL": {"mahv": "52001-DEL", "hoten": "DA XOA"},
+                        "52001-NEW": {"mahv": "52001-NEW", "hoten": "LOCAL MOI", "quangduong": 100.0, "updated_at": "01/12/2026 10:00:00"},
+                        "52001-ADD": {"mahv": "52001-ADD", "hoten": "MOI TU CLOUD", "hang": "B", "updated_at": "03/12/2026 12:00:00"},
+                    }
+                return None
+
+            with patch.object(dat_app, "_fetch_github_json", side_effect=_fake_gh_json), \
+                 patch.object(dat_app.db, "_save"), \
+                 patch.object(dat_app.db, "_save_roster"), \
+                 patch.object(dat_app.db, "_save_deleted_keys"):
+                dat_app._merge_remote_into_local({})
+
+            self.assertIsNone(dat_app.db.find_student("52001-DEL"))
+            self.assertNotIn("52001-DEL", dat_app.db.roster)
+            self.assertIsNotNone(dat_app.db.find_student("52001-ADD"))
+            self.assertEqual(dat_app.db.find_student("52001-NEW")["quangduong"], 500.0)
+        finally:
+            with dat_app.db._lock:
+                dat_app.db.students = orig_st3
+                dat_app.db.roster = orig_r3
+                dat_app.db.deleted_keys = orig_del3
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

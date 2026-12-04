@@ -316,11 +316,13 @@ class StudentDatabase:
                 self.students = unique_students
 
     def recalculate_all(self):
-        """Tính toán lại tất cả các chỉ số theo định mức chuẩn mới cập nhật."""
+        """Tính toán lại tất cả các chỉ số theo định mức chuẩn mới cập nhật (chỉ ghi đĩa khi có thay đổi)."""
         with self._lock:
+            before = json.dumps(self.students, sort_keys=True, ensure_ascii=False)
             for k, s in list(self.students.items()):
                 self.students[k] = self.calculate_progress(s)
-            if self.students or not self._corrupt_load:
+            after = json.dumps(self.students, sort_keys=True, ensure_ascii=False)
+            if (after != before) or ((self.students or not self._corrupt_load) and not os.path.exists(STUDENTS_FILE)):
                 self._save()
 
     def purge_foreign_students(self):
@@ -439,6 +441,34 @@ class StudentDatabase:
             if added and auto_save:
                 self._save_deleted_keys()
             return added
+
+    def purge_deleted_records(self, auto_save=True):
+        """Xóa khỏi bộ nhớ (students & roster) các học viên có mặt trong danh sách deleted_keys."""
+        with self._lock:
+            if not self.deleted_keys:
+                return 0
+            removed_st = 0
+            for sk in list(self.students.keys()):
+                s = self.students[sk]
+                if not isinstance(s, dict):
+                    continue
+                if self.is_student_deleted(s.get('mahv'), s.get('cccd'), s.get('hoten')) or str(sk).strip().lower() in self.deleted_keys:
+                    self.students.pop(sk, None)
+                    removed_st += 1
+            removed_r = 0
+            for rk in list(self.roster.keys()):
+                r = self.roster[rk]
+                if not isinstance(r, dict):
+                    continue
+                if self.is_student_deleted(r.get('mahv'), r.get('cccd'), r.get('hoten')) or str(rk).strip().lower() in self.deleted_keys:
+                    self.roster.pop(rk, None)
+                    removed_r += 1
+            if auto_save:
+                if removed_r > 0:
+                    self._save_roster()
+                if removed_st > 0:
+                    self._save()
+            return removed_st + removed_r
 
     def unmark_student_deleted(self, mahv=None, cccd=None, hoten=None, key=None, auto_save=True):
         """Xóa học viên khỏi danh sách đã xóa khi người dùng chủ động nạp lại."""
@@ -1142,6 +1172,7 @@ class StudentDatabase:
         with self._lock:
             if self._stats_cache is not None:
                 return dict(self._stats_cache)
+            calc_version = self.version
             students_list = list(self.students.values())
 
         total = len(students_list)
@@ -1193,8 +1224,9 @@ class StudentDatabase:
             'total_km': round(total_km, 2)
         }
         with self._lock:
-            self._stats_cache = res
-        return res
+            if self.version == calc_version:
+                self._stats_cache = res
+        return dict(res)
 
     def get_courses(self):
         """Trả về danh sách khóa học đã sắp xếp (tận dụng cache thống kê, thread-safe)."""

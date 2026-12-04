@@ -80,11 +80,20 @@ class AutoSyncManager:
                 with open(QUEUE_FILE, 'r', encoding='utf-8') as f:
                     data = json.load(f)
                     if isinstance(data, dict):
-                        # Khôi phục các tác vụ bị kẹt ở 'syncing' do crash/restart trước đó
+                        now_ts = time.time()
+                        cleaned = {}
+                        # Khôi phục các tác vụ bị kẹt ở 'syncing' và dọn các tác vụ hoàn tất quá 7 ngày
                         for tid, t in data.items():
-                            if isinstance(t, dict) and t.get('status') == 'syncing':
+                            if not isinstance(t, dict):
+                                continue
+                            if t.get('status') == 'syncing':
                                 t['status'] = 'pending'
-                        return data
+                            if t.get('status') == 'completed':
+                                last_ts = float(t.get('last_attempt_ts') or 0.0)
+                                if last_ts > 0 and (now_ts - last_ts) > 7 * 24 * 3600:
+                                    continue
+                            cleaned[tid] = t
+                        return cleaned
             except Exception as e:
                 print(f"⚠️ Lỗi đọc sync_queue.json ({e}), sao lưu file lỗi...")
                 try:
@@ -95,9 +104,9 @@ class AutoSyncManager:
         return {}
 
     def _save_queue(self):
+        tmp = f"{QUEUE_FILE}.{os.getpid()}.{threading.get_ident()}.tmp"
         try:
             os.makedirs(DATA_DIR, exist_ok=True)
-            tmp = f"{QUEUE_FILE}.{os.getpid()}.{threading.get_ident()}.tmp"
             with open(tmp, 'w', encoding='utf-8') as f:
                 json.dump(self.queue, f, ensure_ascii=False, indent=2)
                 f.flush()
@@ -105,6 +114,12 @@ class AutoSyncManager:
             os.replace(tmp, QUEUE_FILE)
         except Exception as e:
             print(f"⚠️ Lỗi lưu sync_queue: {e}")
+        finally:
+            if os.path.exists(tmp):
+                try:
+                    os.remove(tmp)
+                except Exception:
+                    pass
 
     def add_to_queue(self, mahv, biensoxe, hoten="", khoa="", error_sessions=None):
         """Thêm học viên và xe bị lỗi phiên vào hàng đợi tự động đồng bộ."""
