@@ -9971,10 +9971,15 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (570.2/825 km), Thời gian DAT (thiếu 6.8h, thiếu đêm (1.1/2.0h))",
-    "updated_at": "04/12/2026 10:45:48",
+    "updated_at": "04/12/2026 10:46:43",
     "xe_phan": "81A78293",
     "is_dat_embed": true,
-    "is_phien_embed": true
+    "is_phien_embed": true,
+    "last_daykhoa_time": "04/12/2026 10:46:43",
+    "last_daykhoa_res": {
+      "success": true,
+      "message": "Đã đẩy khóa CD_15C1 xuống xe 81A78293 thành công!"
+    }
   },
   "52001-20261012-000051": {
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1575861972694597794/avatar.jpg?ex=6b0ad354&is=6b0981d4&hm=f317184e61ac17384b1cd3b7a1f8a7ca4486e767f50a4e2b66ba6caf7de4ee80&",
