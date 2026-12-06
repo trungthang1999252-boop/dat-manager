@@ -610,14 +610,6 @@
     "created_at": "27/11/2026 08:49:17",
     "updated_at": "06/12/2026 12:23:48"
   },
-  "LỮ THÀNH CÔNG": {
-    "hoten": "LỮ THÀNH CÔNG",
-    "cccd": "",
-    "mahv": "52001-20261022-000008",
-    "khoa": "",
-    "hang": "",
-    "ngaysinh": ""
-  },
   "052306001691": {
     "hoten": "TRẦN THỊ THANH NHÀN",
     "cccd": "052306001691",
@@ -833,5 +825,16 @@
     "ghichu": "GV: Nguyễn Văn Hiến",
     "created_at": "06/12/2026 12:23:48",
     "updated_at": "06/12/2026 12:23:48"
+  },
+  "051099007930": {
+    "hoten": "LỮ THÀNH CÔNG",
+    "cccd": "051099007930",
+    "mahv": "52001-20261022-000008",
+    "khoa": "CD_239B",
+    "hang": "B",
+    "ngaysinh": "20/08/1999",
+    "sdt": "",
+    "ghichu": "GV: Phạm Xuân Sự",
+    "updated_at": "06/12/2026 12:24:21"
   }
 }
