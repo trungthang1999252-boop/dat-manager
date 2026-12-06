@@ -8289,7 +8289,7 @@
     "xe_phan": "77A31059"
   },
   "52001-20261007-000022": {
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1574557490866290778/avatar.jpg?ex=6b06146f&is=6b04c2ef&hm=32b7993f9ec6dfecb13dddd725710a8d546ec63edc0b0c67866f03fce2024f1b&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1579076936984961024/avatar.jpg?ex=6b16857f&is=6b1533ff&hm=f3e4932ac95f2a3e95425fdb27169cc3a98aa994f21239db86596ec58a53b965&",
     "cccd": "051206009958",
     "created_at": "20/11/2026 04:42:59",
     "dieukien_totnghiep": "Không",
@@ -8297,8 +8297,8 @@
     "has_lythuyet": true,
     "has_phien_pdf": true,
     "hoten": "HUỲNH TẤN MẠNH",
-    "interaction_user_id": "1380376964304474173",
-    "interaction_username": "tranthang252",
+    "interaction_user_id": "1574670927948423262",
+    "interaction_username": "tranthang0234",
     "is_dat_embed": true,
     "is_my_query": true,
     "is_phien_embed": true,
@@ -8342,8 +8342,8 @@
     "lythuyet_reason": "Đang chờ tải báo cáo lý thuyết",
     "lythuyet_status": "Đang tải",
     "mahv": "52001-20261007-000022",
-    "msg_id": "1574557470595219616",
-    "msg_time": "2026-11-23T22:49:14.853000+00:00",
+    "msg_id": "1579076918882476042",
+    "msg_time": "2026-12-06T10:07:55.292000+00:00",
     "ngaysinh": "02/05/2006",
     "note": "",
     "overall_pct": 58.0,
@@ -8513,7 +8513,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (521.6/825 km), Thời gian DAT (thiếu 12.0h), Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "01/12/2026 17:13:07",
+    "updated_at": "06/12/2026 10:08:00",
     "_force_unmark_deleted": true
   },
   "52001-20261004-000028": {
