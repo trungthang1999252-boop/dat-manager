@@ -1289,7 +1289,7 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Thời gian DAT (thiếu 1.0h)",
-    "updated_at": "06/12/2026 03:32:56",
+    "updated_at": "06/12/2026 10:44:59",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -1323,10 +1323,10 @@
         "phien": 1
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1575001095804031006/avatar.jpg?ex=6b07b193&is=6b066013&hm=84dbaf3c32e11fa7dc55e9cbf826f6a9bb29c0acf1cb43ddd6a8910084055d88&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1579086150839304324/avatar.jpg?ex=6b168e14&is=6b153c94&hm=32073321f837cf26d4ddf284df9156a57d3206c30a3b9131501f7b3e677a49c7&",
     "is_dat_embed": true,
-    "msg_id": "1576797193153806447",
-    "msg_time": "2026-11-30T03:09:06.323000+00:00",
+    "msg_id": "1579086126176804974",
+    "msg_time": "2026-12-06T10:44:30.482000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "lythuyet_pdf_filename": "52001-20260920-000004_lythuyet.pdf",
@@ -9808,7 +9808,7 @@
     "totnghiep_failing": [],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Đủ điều kiện thi tốt nghiệp: Đủ Km, Giờ, Ngày đường thực hành DAT và các môn Lý thuyết (Miễn trừ hình cabin)",
-    "updated_at": "06/12/2026 10:44:30",
+    "updated_at": "06/12/2026 10:44:59",
     "xe_phan": "81A78293",
     "is_dat_embed": true,
     "is_phien_embed": true,
@@ -10246,7 +10246,7 @@
     "totnghiep_failing": [],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Đủ điều kiện thi tốt nghiệp: Đủ Km, Giờ, Ngày đường thực hành DAT và các môn Lý thuyết (Miễn trừ hình cabin)",
-    "updated_at": "06/12/2026 10:44:23",
+    "updated_at": "06/12/2026 10:44:58",
     "xe_phan": "81A78293",
     "is_dat_embed": true
   },
