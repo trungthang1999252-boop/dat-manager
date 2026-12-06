@@ -618,22 +618,6 @@
     "hang": "",
     "ngaysinh": ""
   },
-  "BÙI TƯỜNG TẤN": {
-    "hoten": "BÙI TƯỜNG TẤN",
-    "cccd": "",
-    "mahv": "52001-20261022-000144",
-    "khoa": "",
-    "hang": "",
-    "ngaysinh": ""
-  },
-  "NGUYỄN THANH TIÊN": {
-    "hoten": "NGUYỄN THANH TIÊN",
-    "cccd": "",
-    "mahv": "52001-20261022-000149",
-    "khoa": "",
-    "hang": "",
-    "ngaysinh": ""
-  },
   "PHẠM VĂN CHĂN": {
     "hoten": "PHẠM VĂN CHĂN",
     "cccd": "",
@@ -765,12 +749,38 @@
     "ghichu": "GV: Cao Như Hùng",
     "updated_at": "04/12/2026 02:01:16"
   },
-  "095088000066": {
-    "hoten": "LÝ VĂN TOÀN",
-    "cccd": "095088000066",
-    "mahv": "52001-20261116-000105",
-    "khoa": "CD_30CE",
-    "hang": "Cm-CE",
-    "ngaysinh": "22/04/1988"
+  "052075003332": {
+    "hoten": "NGUYỄN THÁI DŨNG",
+    "cccd": "052075003332",
+    "mahv": "52001-20261022-000104",
+    "ngaysinh": "12/02/1975",
+    "hang": "B",
+    "khoa": "CD_239B",
+    "sdt": "",
+    "ghichu": "GV: Cao Như Hùng",
+    "created_at": "06/12/2026 12:23:23",
+    "updated_at": "06/12/2026 12:23:23"
+  },
+  "051090006473": {
+    "hoten": "BÙI TƯỜNG TẤN",
+    "cccd": "051090006473",
+    "mahv": "52001-20261022-000144",
+    "khoa": "CD_239B",
+    "hang": "B",
+    "ngaysinh": "06/03/1990",
+    "sdt": "",
+    "ghichu": "GV: Cao Như Hùng",
+    "updated_at": "06/12/2026 12:23:23"
+  },
+  "051096001419": {
+    "hoten": "NGUYỄN THANH TIÊN",
+    "cccd": "051096001419",
+    "mahv": "52001-20261022-000149",
+    "khoa": "CD_239B",
+    "hang": "B",
+    "ngaysinh": "15/12/1996",
+    "sdt": "",
+    "ghichu": "GV: Cao Như Hùng",
+    "updated_at": "06/12/2026 12:23:23"
   }
 }
