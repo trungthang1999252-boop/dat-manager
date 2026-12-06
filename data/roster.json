@@ -596,7 +596,7 @@
     "sdt": "",
     "ghichu": "GV: Nguyễn Văn Hiến",
     "created_at": "27/11/2026 08:49:17",
-    "updated_at": "06/12/2026 12:23:48"
+    "updated_at": "27/11/2026 08:49:17"
   },
   "051192002350": {
     "hoten": "HỒ THỊ TRI",
@@ -608,7 +608,39 @@
     "sdt": "",
     "ghichu": "GV: Nguyễn Văn Hiến",
     "created_at": "27/11/2026 08:49:17",
-    "updated_at": "06/12/2026 12:23:48"
+    "updated_at": "27/11/2026 08:49:17"
+  },
+  "LỮ THÀNH CÔNG": {
+    "hoten": "LỮ THÀNH CÔNG",
+    "cccd": "051099007930",
+    "mahv": "52001-20261022-000008",
+    "khoa": "CD_239B",
+    "hang": "B",
+    "ngaysinh": ""
+  },
+  "BÙI TƯỜNG TẤN": {
+    "hoten": "BÙI TƯỜNG TẤN",
+    "cccd": "051090006473",
+    "mahv": "52001-20261022-000144",
+    "khoa": "CD_239B",
+    "hang": "B",
+    "ngaysinh": ""
+  },
+  "NGUYỄN THANH TIÊN": {
+    "hoten": "NGUYỄN THANH TIÊN",
+    "cccd": "051096001419",
+    "mahv": "52001-20261022-000149",
+    "khoa": "CD_239B",
+    "hang": "B",
+    "ngaysinh": ""
+  },
+  "PHẠM VĂN CHĂN": {
+    "hoten": "PHẠM VĂN CHĂN",
+    "cccd": "051089002175",
+    "mahv": "52001-20261022-000007",
+    "khoa": "CD_239B",
+    "hang": "B",
+    "ngaysinh": ""
   },
   "052306001691": {
     "hoten": "TRẦN THỊ THANH NHÀN",
@@ -620,7 +652,7 @@
     "sdt": "",
     "ghichu": "GV: Nguyễn Văn Hiến",
     "created_at": "01/12/2026 13:35:07",
-    "updated_at": "06/12/2026 12:23:48"
+    "updated_at": "01/12/2026 13:35:07"
   },
   "052199001701": {
     "hoten": "TRẦN THỊ NHUNG",
@@ -632,7 +664,7 @@
     "sdt": "",
     "ghichu": "GV: Nguyễn Văn Hiến",
     "created_at": "01/12/2026 13:35:07",
-    "updated_at": "06/12/2026 12:23:48"
+    "updated_at": "01/12/2026 13:35:07"
   },
   "52001-20261022-000011": {
     "hoten": "TRẦN VĂN BINH",
@@ -672,6 +704,14 @@
     "mahv": "52001-20261022-000012",
     "khoa": "",
     "hang": "",
+    "ngaysinh": ""
+  },
+  "52001-20261012-000053": {
+    "hoten": "TRẦN BÍCH UYÊN",
+    "cccd": "056196005062",
+    "mahv": "52001-20261012-000053",
+    "khoa": "CD_112B.01",
+    "hang": "B.01",
     "ngaysinh": ""
   },
   "052196000314": {
