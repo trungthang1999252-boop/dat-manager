@@ -596,7 +596,7 @@
     "sdt": "",
     "ghichu": "GV: Nguyễn Văn Hiến",
     "created_at": "27/11/2026 08:49:17",
-    "updated_at": "27/11/2026 08:49:17"
+    "updated_at": "06/12/2026 12:23:48"
   },
   "051192002350": {
     "hoten": "HỒ THỊ TRI",
@@ -608,20 +608,12 @@
     "sdt": "",
     "ghichu": "GV: Nguyễn Văn Hiến",
     "created_at": "27/11/2026 08:49:17",
-    "updated_at": "27/11/2026 08:49:17"
+    "updated_at": "06/12/2026 12:23:48"
   },
   "LỮ THÀNH CÔNG": {
     "hoten": "LỮ THÀNH CÔNG",
     "cccd": "",
     "mahv": "52001-20261022-000008",
-    "khoa": "",
-    "hang": "",
-    "ngaysinh": ""
-  },
-  "PHẠM VĂN CHĂN": {
-    "hoten": "PHẠM VĂN CHĂN",
-    "cccd": "",
-    "mahv": "52001-20261022-000007",
     "khoa": "",
     "hang": "",
     "ngaysinh": ""
@@ -636,7 +628,7 @@
     "sdt": "",
     "ghichu": "GV: Nguyễn Văn Hiến",
     "created_at": "01/12/2026 13:35:07",
-    "updated_at": "01/12/2026 13:35:07"
+    "updated_at": "06/12/2026 12:23:48"
   },
   "052199001701": {
     "hoten": "TRẦN THỊ NHUNG",
@@ -648,7 +640,7 @@
     "sdt": "",
     "ghichu": "GV: Nguyễn Văn Hiến",
     "created_at": "01/12/2026 13:35:07",
-    "updated_at": "01/12/2026 13:35:07"
+    "updated_at": "06/12/2026 12:23:48"
   },
   "52001-20261022-000011": {
     "hoten": "TRẦN VĂN BINH",
@@ -782,5 +774,64 @@
     "sdt": "",
     "ghichu": "GV: Cao Như Hùng",
     "updated_at": "06/12/2026 12:23:23"
+  },
+  "052184007489": {
+    "hoten": "NGUYỄN THỊ THOẠI",
+    "cccd": "052184007489",
+    "mahv": "52001-20260814-000046",
+    "ngaysinh": "16/09/1984",
+    "hang": "B",
+    "khoa": "CD_237B",
+    "sdt": "",
+    "ghichu": "GV: Nguyễn Văn Hiến",
+    "created_at": "06/12/2026 12:23:48",
+    "updated_at": "06/12/2026 12:23:48"
+  },
+  "051089002175": {
+    "hoten": "PHẠM VĂN CHĂN",
+    "cccd": "051089002175",
+    "mahv": "52001-20261022-000007",
+    "khoa": "CD_239B",
+    "hang": "B",
+    "ngaysinh": "01/04/1989",
+    "sdt": "",
+    "ghichu": "GV: Nguyễn Văn Hiến",
+    "updated_at": "06/12/2026 12:23:48"
+  },
+  "052087007017": {
+    "hoten": "PHẠM VĂN HOAN",
+    "cccd": "052087007017",
+    "mahv": "52001-20261007-000073",
+    "ngaysinh": "25/02/1987",
+    "hang": "C1",
+    "khoa": "CD_14C1",
+    "sdt": "",
+    "ghichu": "GV: Nguyễn Văn Hiến",
+    "created_at": "06/12/2026 12:23:48",
+    "updated_at": "06/12/2026 12:23:48"
+  },
+  "075095017506": {
+    "hoten": "TRẦN QUỐC TRƯỜNG",
+    "cccd": "075095017506",
+    "mahv": "52001-20261007-000072",
+    "ngaysinh": "07/11/1995",
+    "hang": "C1",
+    "khoa": "CD_14C1",
+    "sdt": "",
+    "ghichu": "GV: Nguyễn Văn Hiến",
+    "created_at": "06/12/2026 12:23:48",
+    "updated_at": "06/12/2026 12:23:48"
+  },
+  "062097000967": {
+    "hoten": "LÊ THANH TÚ",
+    "cccd": "062097000967",
+    "mahv": "52001-20261007-000071",
+    "ngaysinh": "28/02/1997",
+    "hang": "C1",
+    "khoa": "CD_14C1",
+    "sdt": "",
+    "ghichu": "GV: Nguyễn Văn Hiến",
+    "created_at": "06/12/2026 12:23:48",
+    "updated_at": "06/12/2026 12:23:48"
   }
 }
