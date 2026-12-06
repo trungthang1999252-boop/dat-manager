@@ -9554,7 +9554,7 @@
     "_force_unmark_deleted": true
   },
   "52001-20261007-000002": {
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576614703298256906/avatar.jpg?ex=6b0d905d&is=6b0c3edd&hm=226ba2517b156cf33c6a5d3ed8c2798382c7b971197d019a319981634b221fd6&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1579262937158131722/avatar.jpg?ex=6b1732b9&is=6b15e139&hm=561b87dd1730c17f84069255c41eb546a43de8f635b5abed2787b7677eb9da4e&",
     "cccd": "051099005951",
     "created_at": "23/11/2026 05:21:08",
     "dieukien_totnghiep": "Không",
@@ -9566,7 +9566,7 @@
     "interaction_username": "tranthang0234",
     "is_dat_embed": true,
     "is_my_query": true,
-    "ketqua": "Chưa Đạt",
+    "ketqua": "Đạt",
     "khoa": "CD_14C1",
     "lich_trinh_ngay": [
       {
@@ -9595,28 +9595,28 @@
       },
       {
         "ngay": "25/11/2026",
-        "km": 75.3,
-        "gio": 3.69,
-        "phien": 2
+        "km": 98.2,
+        "gio": 4.5,
+        "phien": 3
       }
     ],
     "lythuyet_dat": false,
     "lythuyet_reason": "Chưa tra cứu lý thuyết (/lythuyet)",
     "lythuyet_status": "Chưa tra",
     "mahv": "52001-20261007-000002",
-    "msg_id": "1576614685762134168",
-    "msg_time": "2026-11-29T15:03:53.170000+00:00",
+    "msg_id": "1579262921370902609",
+    "msg_time": "2026-12-06T22:27:01.741000+00:00",
     "ngaysinh": "22/06/1999",
     "note": "",
-    "overall_pct": 97.1,
-    "pct_gio": 96.8,
-    "pct_km": 97.3,
+    "overall_pct": 100.0,
+    "pct_gio": 100.0,
+    "pct_km": 100.0,
     "pdf_filename": null,
     "pdf_url": null,
     "phien_status": "Chưa tra phiên",
-    "quangduong": 802.63,
-    "quangduong_dat": false,
-    "quangduong_thieu": 22.4,
+    "quangduong": 825.56,
+    "quangduong_dat": true,
+    "quangduong_thieu": 0.0,
     "so_phien_hople": 0,
     "so_phien_loi": 0,
     "songay_dat": true,
@@ -9624,13 +9624,13 @@
     "suckhoe": "Chưa có dữ liệu",
     "target_gio": 24.0,
     "target_km": 825.0,
-    "thoigian": 23.24,
-    "thoigian_dat": false,
+    "thoigian": 24.05,
+    "thoigian_dat": true,
     "thoigian_dem": 3.58,
     "thoigian_dem_dat": true,
     "thoigian_dem_thieu": 0.0,
     "thoigian_dem_toithieu": 2.0,
-    "thoigian_thieu": 0.8,
+    "thoigian_thieu": 0.0,
     "thoigian_tudong": 4.27,
     "thoigian_tudong_dat": true,
     "thoigian_tudong_thieu": 0.0,
@@ -9639,18 +9639,18 @@
       "dat_quangduong": {
         "name": "Số Km thực hành DAT",
         "group": "DAT",
-        "status": "FAIL",
-        "value": "802.6 / 825 km",
-        "detail": "Thiếu 22.4 km",
+        "status": "PASS",
+        "value": "825.6 / 825 km",
+        "detail": "Đã hoàn thành 825.6 / 825 km",
         "rule": "Định mức tối thiểu 825 km",
         "exempt": false
       },
       "dat_thoigian": {
         "name": "Thời gian thực hành DAT",
         "group": "DAT",
-        "status": "FAIL",
-        "value": "23.2 / 24h (Đêm: 3.6h, TĐ: 4.3h)",
-        "detail": "Chưa đạt thời gian (thiếu 0.8h)",
+        "status": "PASS",
+        "value": "24.1 / 24h (Đêm: 3.6h, TĐ: 4.3h)",
+        "detail": "Đã hoàn thành 24.1 / 24h",
         "rule": "Tối thiểu 24h (gồm đêm; tự động 2.0h)",
         "exempt": false
       },
@@ -9769,13 +9769,11 @@
       }
     },
     "totnghiep_failing": [
-      "Số Km DAT (802.6/825 km)",
-      "Thời gian DAT (thiếu 0.8h)",
       "Chưa tra cứu lý thuyết (/lythuyet)"
     ],
     "totnghiep_has_pdf": false,
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (802.6/825 km), Thời gian DAT (thiếu 0.8h), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "01/12/2026 17:13:07",
+    "totnghiep_reason": "Chưa đạt: Chưa tra cứu lý thuyết (/lythuyet)",
+    "updated_at": "06/12/2026 22:27:08",
     "_force_unmark_deleted": true
   },
   "52001-20261016-000102": {
