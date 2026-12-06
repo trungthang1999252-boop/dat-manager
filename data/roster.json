@@ -706,30 +706,6 @@
     "hang": "",
     "ngaysinh": ""
   },
-  "052194001768": {
-    "hoten": "NGUYỄN THỊ NGHĨA",
-    "cccd": "052194001768",
-    "mahv": "52001-20261012-000032",
-    "ngaysinh": "10/04/1994",
-    "hang": "B.01",
-    "khoa": "CD_112B.01",
-    "sdt": "",
-    "ghichu": "GV: Cao Như Hùng",
-    "created_at": "04/12/2026 02:01:16",
-    "updated_at": "04/12/2026 02:01:16"
-  },
-  "051094011964": {
-    "hoten": "NGUYỄN VĂN TIẾN",
-    "cccd": "051094011964",
-    "mahv": "52001-20261012-000038",
-    "ngaysinh": "15/08/1994",
-    "hang": "B.01",
-    "khoa": "CD_112B.01",
-    "sdt": "",
-    "ghichu": "GV: Cao Như Hùng",
-    "created_at": "04/12/2026 02:01:16",
-    "updated_at": "04/12/2026 02:01:16"
-  },
   "052075003332": {
     "hoten": "NGUYỄN THÁI DŨNG",
     "cccd": "052075003332",
