@@ -756,8 +756,8 @@ def handle_live_discord_student(st, cmd):
 def _start_watcher_bg():
     time.sleep(0.8)
     try:
-        # Trên Render (IP dùng chung), giãn nhịp 12s để tiết kiệm quota IP, tránh bị Discord chặn 429; Local dùng 2.2s
-        watcher_interval = 12.0 if os.environ.get('RENDER') else 2.2
+        # Trên Render (IP dùng chung), giãn nhịp 18s để tiết kiệm quota IP, tránh bị Discord chặn 429; Local dùng 2.2s
+        watcher_interval = 18.0 if os.environ.get('RENDER') else 2.2
         ds.start_live_watcher(
             on_student_parsed_cb=handle_live_discord_student,
             interval_sec=watcher_interval,

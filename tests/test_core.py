@@ -616,6 +616,26 @@ class TestDiscordAndFlask(unittest.TestCase):
                 dat_app.db.roster = orig_r3
                 dat_app.db.deleted_keys = orig_del3
 
+        # 8. Discord 429 handling: B1 429 skips B2 when retry_after > 4s, and send_interaction retries short global 429
+        svc429 = discord_service.DiscordDATService(token="fake_token_12345678901234567890")
+        resp_429_long = MagicMock(status_code=429, text='{"message":"exceeding global rate limits","retry_after":12.0}')
+        resp_429_long.json.return_value = {"retry_after": 12.0, "global": True}
+        with patch.object(svc429, "_http_request", return_value=resp_429_long), \
+             patch.object(svc429, "send_interaction") as mock_send:
+            res_long = svc429._do_query_student("52001-1", command="dat", timeout_sec=5, force=True)
+            self.assertFalse(res_long["success"])
+            self.assertIn("429", res_long["error"])
+            mock_send.assert_not_called()
+            self.assertGreater(svc429._rate_limit_until, _time.time())
+
+        svc429_short = discord_service.DiscordDATService(token="fake_token_12345678901234567890")
+        resp_429_short = MagicMock(status_code=429, text='{"global":true,"retry_after":0.05}')
+        resp_429_short.json.return_value = {"retry_after": 0.05, "global": True}
+        resp_204 = MagicMock(status_code=204, text="")
+        with patch.object(svc429_short, "_http_request", side_effect=[resp_429_short, resp_204]):
+            r_retry = svc429_short.send_interaction({"type": 2})
+            self.assertEqual(r_retry.status_code, 204)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

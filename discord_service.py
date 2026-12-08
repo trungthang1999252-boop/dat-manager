@@ -289,6 +289,7 @@ class DiscordDATService:
         self._interaction_lock = threading.Lock()
         self._last_interaction_time = 0.0
         self._last_429_ts = 0.0
+        self._rate_limit_until = 0.0
         self._in_flight_queries = {}
         self._in_flight_lock = threading.Lock()
         self._channel_cache = None
@@ -569,19 +570,35 @@ class DiscordDATService:
             self._last_conn_check = time.time()
 
         if resp.status_code == 429:
-            self._last_429_ts = time.time()
+            retry_after = self._record_429(resp)
+            if retry_after <= 4.5:
+                time.sleep(retry_after + 0.3)
+                with self._interaction_lock:
+                    self._last_interaction_time = max(time.time(), self._last_interaction_time)
+                resp = self._http_request('POST', interaction_url, json=payload, timeout=timeout, wall_timeout=7.5)
+                if resp.status_code == 429:
+                    self._record_429(resp)
+        return resp
+
+    def _record_429(self, resp):
+        """Ghi nhận mốc giới hạn 429 từ Discord/Cloudflare và đặt cooldown toàn cục."""
+        now_ts = time.time()
+        self._last_429_ts = now_ts
+        retry_after = 5.0
+        try:
+            data = resp.json()
+            if isinstance(data, dict) and data.get('retry_after') is not None:
+                retry_after = float(data.get('retry_after'))
+        except Exception:
             try:
-                r_429 = resp.json()
-                retry_after = float(r_429.get('retry_after', 2.0))
-                is_global = bool(r_429.get('global')) or ('exceeding global' in resp.text.lower()) or ('blocked from accessing' in resp.text.lower())
-                if not is_global and retry_after <= 4.5:
-                    time.sleep(retry_after + 0.3)
-                    with self._interaction_lock:
-                        self._last_interaction_time = max(time.time(), self._last_interaction_time)
-                    resp = self._http_request('POST', interaction_url, json=payload, timeout=timeout, wall_timeout=7.5)
+                hdr_ra = resp.headers.get('Retry-After') if hasattr(resp, 'headers') else None
+                if hdr_ra:
+                    retry_after = float(hdr_ra)
             except Exception:
                 pass
-        return resp
+        retry_after = max(0.05, min(retry_after, 120.0))
+        self._rate_limit_until = max(getattr(self, '_rate_limit_until', 0.0), now_ts + retry_after)
+        return retry_after
 
     @staticmethod
     def _is_newer_msg(mid, latest_id):
@@ -1067,10 +1084,22 @@ class DiscordDATService:
         q_clean = str(query_text).strip()
         q_lower = q_clean.lower()
 
+        # Nếu IP đang trong thời gian cooldown 429 từ Discord: chờ nếu ngắn (<=4.5s), hoặc báo ngay không spam thêm
+        rl_rem = getattr(self, '_rate_limit_until', 0.0) - t_entry
+        if rl_rem > 0:
+            if rl_rem <= 4.5:
+                time.sleep(rl_rem + 0.25)
+            else:
+                return {
+                    'success': False,
+                    'error': f'Máy chủ Cloud (Render) đang bị Discord giới hạn tạm thời (429). Vui lòng thử lại sau ~{int(rl_rem) + 1} giây hoặc dùng bản Local trên máy tính!'
+                }
+
         # BƯỚC 1: FAST SCAN & lấy neo tin nhắn mới nhất (anchor_id)
         latest_id = self.latest_msg_id
         q_no_acc = strip_vietnamese_accents(q_lower)
-        skip_b1 = bool(force and latest_id and (time.time() - getattr(self, '_latest_msg_ts', 0.0) < 35.0))
+        b1_cache_window = 90.0 if getattr(self, '_watcher_running', False) else 35.0
+        skip_b1 = bool(force and latest_id and (time.time() - getattr(self, '_latest_msg_ts', 0.0) < b1_cache_window))
         if not skip_b1:
             try:
                 scan_limit = 15 if not force else 1
@@ -1082,7 +1111,16 @@ class DiscordDATService:
                     wall_timeout=3.0
                 )
                 print(f"[DAT Trace] B1 status={r_l.status_code}", flush=True)
-                if r_l.status_code == 200:
+                if r_l.status_code == 429:
+                    ra = self._record_429(r_l)
+                    if ra <= 4.0:
+                        time.sleep(ra + 0.25)
+                    else:
+                        return {
+                            'success': False,
+                            'error': f'Máy chủ Cloud (Render) đang bị Discord giới hạn tạm thời (429). Vui lòng thử lại sau ~{int(ra) + 1} giây hoặc dùng bản Local trên máy tính!'
+                        }
+                elif r_l.status_code == 200:
                     raw_recent = r_l.json()
                     if raw_recent and isinstance(raw_recent, list):
                         latest_id = raw_recent[0].get('id')
@@ -1831,15 +1869,16 @@ class DiscordDATService:
                             time.sleep(4)
                             continue
 
+                    rl_wait = getattr(self, '_rate_limit_until', 0.0) - time.time()
+                    if rl_wait > 0:
+                        time.sleep(min(rl_wait + 1.0, 120.0))
+                        continue
+
                     r = self._http_request('GET', f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=10", timeout=(2.0, 3.0), wall_timeout=5.0)
                     
                     if r.status_code == 429:
-                        self._last_429_ts = time.time()
-                        try:
-                            retry_after = float(r.json().get('retry_after', 2.0))
-                            time.sleep(min(retry_after + 0.5, 8.0))
-                        except Exception:
-                            time.sleep(3)
+                        retry_after = self._record_429(r)
+                        time.sleep(min(max(retry_after + 1.0, 15.0), 120.0))
                         continue
 
                     if r.status_code == 200:
