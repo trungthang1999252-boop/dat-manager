@@ -636,6 +636,56 @@ class TestDiscordAndFlask(unittest.TestCase):
             r_retry = svc429_short.send_interaction({"type": 2})
             self.assertEqual(r_retry.status_code, 204)
 
+        # 9. Discord 429 Cloudflare HTML fallback, X-RateLimit header pacing, and GET single-flight coalescing
+        svc_cf = discord_service.DiscordDATService(token="fake_token_12345678901234567890")
+        resp_html_429 = MagicMock(status_code=429, text="<html>Error 1015 Rate Limited</html>", headers={"Retry-After": "0.12"})
+        resp_html_429.json.side_effect = ValueError("not json")
+        ra_cf = svc_cf._record_429(resp_html_429, bucket="messages")
+        self.assertAlmostEqual(ra_cf, 0.12, places=2)
+        self.assertGreater(svc_cf._rl_global_until, _time.time())
+
+        # Proactive X-RateLimit-Remaining=0 sets bucket cooldown without 429
+        svc_hdr = discord_service.DiscordDATService(token="fake_token_12345678901234567890")
+        resp_hdr_ok = MagicMock(status_code=200, headers={"X-RateLimit-Remaining": "0", "X-RateLimit-Reset-After": "0.25"})
+        svc_hdr._observe_rate_limit_headers(resp_hdr_ok, bucket="messages")
+        self.assertGreater(svc_hdr._get_bucket_cooldown("messages"), 0.1)
+        self.assertEqual(svc_hdr._get_bucket_cooldown("interactions"), 0.0)
+
+        # 5 concurrent callers share exactly 1 HTTP GET via single-flight coalescing + cache
+        svc_coal = discord_service.DiscordDATService(token="fake_token_12345678901234567890")
+        call_count = {"n": 0}
+        def _fake_get_msgs(method, url, **kwargs):
+            call_count["n"] += 1
+            _time.sleep(0.08)
+            r = MagicMock(status_code=200, headers={})
+            r.json.return_value = [{"id": "999999999999999999", "content": "ok"}]
+            return r
+
+        results_coal = []
+        def _worker_coal():
+            results_coal.append(svc_coal._fetch_channel_messages(limit=10, max_cache_age=2.0))
+
+        with patch.object(svc_coal, "_http_request", side_effect=_fake_get_msgs):
+            threads = [threading.Thread(target=_worker_coal) for _ in range(5)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(timeout=3.0)
+        self.assertEqual(call_count["n"], 1)
+        self.assertEqual(len(results_coal), 5)
+        self.assertTrue(all(st == 200 and len(msgs) == 1 for st, msgs, _ in results_coal))
+
+        # Adaptive wait budget: with timeout_sec=20, a 6s 429 (simulated via patched sleep) succeeds without error
+        svc_6s = discord_service.DiscordDATService(token="fake_token_12345678901234567890")
+        resp_429_6s = MagicMock(status_code=429, text='{"retry_after":6.0,"global":true}', headers={})
+        resp_429_6s.json.return_value = {"retry_after": 6.0, "global": True}
+        resp_204_ok = MagicMock(status_code=204, text="", headers={})
+        with patch.object(discord_service.time, "sleep") as mock_sleep, \
+             patch.object(svc_6s, "_http_request", side_effect=[resp_429_6s, resp_204_ok]):
+            r_6s = svc_6s.send_interaction({"type": 2}, max_retry_wait=15.0)
+            self.assertEqual(r_6s.status_code, 204)
+            self.assertTrue(any(c.args and c.args[0] >= 6.0 for c in mock_sleep.call_args_list))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
