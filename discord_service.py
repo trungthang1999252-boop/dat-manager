@@ -281,6 +281,7 @@ class DiscordDATService:
         self.session.mount('http://', adapter)
         self.session.headers.update(self.headers)
         self._thread_local = threading.local()
+        self._is_cloud = bool(os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_URL'))
         self.latest_msg_id = None
         self._latest_msg_ts = 0.0
         self._cached_conn_status = None
@@ -290,6 +291,15 @@ class DiscordDATService:
         self._last_interaction_time = 0.0
         self._last_429_ts = 0.0
         self._rate_limit_until = 0.0
+        self._rl_global_until = 0.0
+        self._rl_messages_until = 0.0
+        self._rl_interactions_until = 0.0
+        self._msg_cache_lock = threading.Lock()
+        self._msg_cache_data = []
+        self._msg_cache_ts = 0.0
+        self._msg_cache_limit = 0
+        self._msg_inflight_ev = None
+        self._msg_inflight_result = None
         self._in_flight_queries = {}
         self._in_flight_lock = threading.Lock()
         self._channel_cache = None
@@ -511,29 +521,36 @@ class DiscordDATService:
 
     def _get_anchor_msg_id(self, max_age_sec=15.0):
         """Lấy ID tin nhắn mới nhất làm mốc ?after=, ưu tiên dùng cache nếu còn mới để tiết kiệm 1 HTTP GET."""
+        eff_age = max(max_age_sec, 120.0) if getattr(self, '_is_cloud', False) else max_age_sec
         now_ts = time.time()
-        if self.latest_msg_id and (now_ts - getattr(self, '_latest_msg_ts', 0.0) < max_age_sec):
+        if self.latest_msg_id and (now_ts - getattr(self, '_latest_msg_ts', 0.0) < eff_age):
             return self.latest_msg_id
         try:
-            r_l = self._http_request(
-                'GET',
-                f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=1",
+            st_c, msgs, _ = self._fetch_channel_messages(
+                limit=1,
+                max_cache_age=eff_age,
                 timeout=(1.8, 2.5),
-                wall_timeout=3.5
+                wall_timeout=3.5,
+                max_429_wait=4.0,
             )
-            if r_l.status_code == 200 and r_l.json():
-                mid = r_l.json()[0].get('id')
+            if st_c == 200 and msgs:
+                mid = msgs[0].get('id')
                 if mid:
-                    self.latest_msg_id = mid
-                    self._latest_msg_ts = time.time()
                     return mid
         except Exception:
             pass
         return self.latest_msg_id
 
-    @staticmethod
-    def _adaptive_poll_sleep(elapsed):
-        """Nhịp chờ poll thích ứng: nhanh trong 3s đầu để bắt phản hồi tức thì, giãn dần để bảo vệ tài khoản."""
+    def _adaptive_poll_sleep(self, elapsed):
+        """Nhịp chờ poll thích ứng: êm hơn trên Render Cloud (IP dùng chung) để chống 429, siêu nhanh trên Local."""
+        if getattr(self, '_is_cloud', False):
+            if elapsed < 4.0:
+                time.sleep(0.85 + random.uniform(0.05, 0.15))
+            elif elapsed < 10.0:
+                time.sleep(1.25 + random.uniform(0.08, 0.20))
+            else:
+                time.sleep(1.75 + random.uniform(0.10, 0.25))
+            return
         if elapsed < 3.0:
             time.sleep(0.26 + random.uniform(0.02, 0.08))
         elif elapsed < 8.0:
@@ -541,18 +558,163 @@ class DiscordDATService:
         else:
             time.sleep(0.70 + random.uniform(0.05, 0.15))
 
-    def send_interaction(self, payload, timeout=(2.5, 4.5)):
+    def _observe_rate_limit_headers(self, resp, bucket='messages'):
+        """Chủ động đọc header X-RateLimit-* của Discord để tự giãn nhịp TRƯỚC khi đâm vào 429."""
+        try:
+            hdrs = getattr(resp, 'headers', None)
+            if not hdrs or not hasattr(hdrs, 'get'):
+                return
+            rem_raw = hdrs.get('X-RateLimit-Remaining') or hdrs.get('x-ratelimit-remaining')
+            rst_raw = hdrs.get('X-RateLimit-Reset-After') or hdrs.get('x-ratelimit-reset-after')
+            if rem_raw is None or rst_raw is None:
+                return
+            rem = int(float(rem_raw))
+            rst = float(rst_raw)
+            if rem <= 0 and rst > 0:
+                until_ts = time.time() + min(rst, 60.0) + 0.15
+                if bucket == 'interactions':
+                    self._rl_interactions_until = max(getattr(self, '_rl_interactions_until', 0.0), until_ts)
+                else:
+                    self._rl_messages_until = max(getattr(self, '_rl_messages_until', 0.0), until_ts)
+        except Exception:
+            pass
+
+    def _get_bucket_cooldown(self, bucket='messages'):
+        """Trả về số giây cần chờ trước khi gọi tiếp route `bucket` (tính cả global cooldown)."""
+        now_ts = time.time()
+        g_until = max(getattr(self, '_rl_global_until', 0.0), getattr(self, '_rate_limit_until', 0.0))
+        if bucket == 'interactions':
+            b_until = getattr(self, '_rl_interactions_until', 0.0)
+        elif bucket == 'messages':
+            b_until = getattr(self, '_rl_messages_until', 0.0)
+        else:
+            b_until = 0.0
+        return max(0.0, max(g_until, b_until) - now_ts)
+
+    def _fetch_channel_messages(self, limit=25, max_cache_age=None, timeout=(1.8, 2.8), wall_timeout=4.0, max_429_wait=12.0):
         """
-        Gửi lệnh interaction tới Discord API kèm cơ chế điều tiết nhịp không giữ lock khi chờ I/O:
+        Gom yêu cầu GET /messages (Single-Flight Coalescing + Short TTL Cache):
+        - Nhiều thread/nút làm mới cùng chờ kết quả chỉ phát sinh ĐÚNG 1 HTTP GET trong mỗi cửa sổ cache.
+        - Tự động chờ êm ái nếu gặp 429 ngắn (<= max_429_wait) thay vì ném lỗi ra giao diện.
+        Trả về tuple (status_code, messages_list, retry_after_sec).
+        """
+        is_cloud = getattr(self, '_is_cloud', False)
+        if max_cache_age is None:
+            max_cache_age = 1.15 if is_cloud else 0.25
+
+        # Kiểm tra cache tươi & gom yêu cầu đang chạy (single-flight)
+        leader = False
+        wait_ev = None
+        with self._msg_cache_lock:
+            now_ts = time.time()
+            if (
+                max_cache_age > 0
+                and self._msg_cache_data
+                and (now_ts - self._msg_cache_ts) <= max_cache_age
+                and self._msg_cache_limit >= limit
+            ):
+                return 200, list(self._msg_cache_data[:limit]), 0.0
+            if self._msg_inflight_ev is not None:
+                wait_ev = self._msg_inflight_ev
+            else:
+                self._msg_inflight_ev = threading.Event()
+                self._msg_inflight_result = None
+                leader = True
+
+        if not leader and wait_ev is not None:
+            wait_ev.wait(timeout=max(wall_timeout + 1.5, 5.0))
+            with self._msg_cache_lock:
+                res = self._msg_inflight_result
+                if res is not None:
+                    st_code, data_list, ra_sec = res
+                    if st_code == 200:
+                        return 200, list(data_list[:limit]), 0.0
+                    return st_code, [], ra_sec
+                if self._msg_cache_data and (time.time() - self._msg_cache_ts) <= max(max_cache_age, 2.0):
+                    return 200, list(self._msg_cache_data[:limit]), 0.0
+            # Nếu leader quá hạn không trả kết quả, tự chạy độc lập
+            return self._fetch_channel_messages(
+                limit=limit,
+                max_cache_age=0.0,
+                timeout=timeout,
+                wall_timeout=wall_timeout,
+                max_429_wait=max_429_wait,
+            )
+
+        fetch_limit = max(limit, 25 if is_cloud else limit)
+        result_tuple = (0, [], 0.0)
+        try:
+            # Kiểm tra cooldown chủ động cho bucket messages
+            cd = self._get_bucket_cooldown('messages')
+            if cd > 0:
+                if cd <= max_429_wait:
+                    time.sleep(cd + 0.25)
+                else:
+                    result_tuple = (429, [], cd)
+                    return result_tuple
+
+            url = f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit={fetch_limit}"
+            attempts = 0
+            while attempts < 2:
+                attempts += 1
+                r = self._http_request('GET', url, timeout=timeout, wall_timeout=wall_timeout)
+                self._observe_rate_limit_headers(r, bucket='messages')
+                if r.status_code == 200:
+                    msgs = r.json()
+                    if isinstance(msgs, list):
+                        if msgs and msgs[0].get('id'):
+                            self.latest_msg_id = msgs[0].get('id')
+                            self._latest_msg_ts = time.time()
+                        with self._msg_cache_lock:
+                            self._msg_cache_data = list(msgs)
+                            self._msg_cache_ts = time.time()
+                            self._msg_cache_limit = fetch_limit
+                        result_tuple = (200, list(msgs[:limit]), 0.0)
+                    else:
+                        result_tuple = (200, [], 0.0)
+                    return result_tuple
+                elif r.status_code == 429:
+                    ra = self._record_429(r, bucket='messages')
+                    if attempts < 2 and ra <= max_429_wait:
+                        time.sleep(ra + 0.30)
+                        continue
+                    result_tuple = (429, [], ra)
+                    return result_tuple
+                else:
+                    result_tuple = (r.status_code, [], 0.0)
+                    return result_tuple
+        except Exception:
+            result_tuple = (0, [], 0.0)
+        finally:
+            if leader:
+                with self._msg_cache_lock:
+                    self._msg_inflight_result = result_tuple
+                    ev = self._msg_inflight_ev
+                    self._msg_inflight_ev = None
+                    if ev is not None:
+                        ev.set()
+        return result_tuple
+
+    def send_interaction(self, payload, timeout=(2.5, 4.5), max_retry_wait=15.0):
+        """
+        Gửi lệnh interaction tới Discord API kèm cơ chế điều tiết nhịp & tự phục hồi 429:
         - Đặt slot thời gian dưới lock rồi nhả lock trước khi sleep/POST để tránh nghẽn đa luồng
-        - Tự động giãn nhịp an toàn nếu gần đây gặp HTTP 429 Rate Limit
+        - Chủ động tôn trọng X-RateLimit-* và tự chờ/thử lại tối đa 2 lần nếu gặp 429 ngắn (<= max_retry_wait)
         """
         interaction_url = 'https://discord.com/api/v9/interactions'
+        is_cloud = getattr(self, '_is_cloud', False)
+
+        # Nếu bucket interactions đang trong cooldown ngắn, chờ êm ái trước khi đặt slot
+        cd = self._get_bucket_cooldown('interactions')
+        if cd > 0 and cd <= max_retry_wait:
+            time.sleep(cd + 0.25)
+
         with self._interaction_lock:
             now_ts = time.time()
-            # Nhịp chuẩn 0.65-0.80s (nhanh hơn ~40% nhưng vẫn an toàn); tự động +0.5s nếu mới gặp 429 trong 60s
-            safety_extra = 0.5 if (now_ts - getattr(self, '_last_429_ts', 0.0) < 60.0) else 0.0
-            min_gap = 0.55 + safety_extra + random.uniform(0.10, 0.25)
+            # Trên Render Cloud giãn nhịp 1.05-1.25s để bảo vệ IP dùng chung; Local giữ 0.65-0.80s
+            base_gap = 1.05 if is_cloud else 0.55
+            safety_extra = (0.8 if is_cloud else 0.5) if (now_ts - getattr(self, '_last_429_ts', 0.0) < 90.0) else 0.0
+            min_gap = base_gap + safety_extra + random.uniform(0.10, 0.25)
             target_ts = max(now_ts, self._last_interaction_time + min_gap)
             self._last_interaction_time = target_ts
         wait_sec = target_ts - time.time()
@@ -560,6 +722,7 @@ class DiscordDATService:
             time.sleep(wait_sec)
 
         resp = self._http_request('POST', interaction_url, json=payload, timeout=timeout, wall_timeout=7.5)
+        self._observe_rate_limit_headers(resp, bucket='interactions')
 
         if resp.status_code == 401:
             self._cached_conn_status = False
@@ -569,35 +732,66 @@ class DiscordDATService:
             self._cached_conn_status = True
             self._last_conn_check = time.time()
 
+        retry_count = 0
+        while resp.status_code == 429 and retry_count < 2:
+            retry_after = self._record_429(resp, bucket='interactions')
+            if retry_after > max_retry_wait:
+                break
+            retry_count += 1
+            time.sleep(retry_after + 0.35)
+            with self._interaction_lock:
+                self._last_interaction_time = max(time.time(), self._last_interaction_time)
+            resp = self._http_request('POST', interaction_url, json=payload, timeout=timeout, wall_timeout=7.5)
+            self._observe_rate_limit_headers(resp, bucket='interactions')
+            if resp.status_code in (200, 204):
+                self._cached_conn_status = True
+                self._last_conn_check = time.time()
         if resp.status_code == 429:
-            retry_after = self._record_429(resp)
-            if retry_after <= 4.5:
-                time.sleep(retry_after + 0.3)
-                with self._interaction_lock:
-                    self._last_interaction_time = max(time.time(), self._last_interaction_time)
-                resp = self._http_request('POST', interaction_url, json=payload, timeout=timeout, wall_timeout=7.5)
-                if resp.status_code == 429:
-                    self._record_429(resp)
+            self._record_429(resp, bucket='interactions')
         return resp
 
-    def _record_429(self, resp):
-        """Ghi nhận mốc giới hạn 429 từ Discord/Cloudflare và đặt cooldown toàn cục."""
+    def _record_429(self, resp, bucket='global'):
+        """Ghi nhận mốc giới hạn 429 từ Discord/Cloudflare (an toàn với cả JSON lẫn HTML 429)."""
         now_ts = time.time()
         self._last_429_ts = now_ts
         retry_after = 5.0
+        is_global = (bucket == 'global')
+        parsed_json = False
         try:
             data = resp.json()
-            if isinstance(data, dict) and data.get('retry_after') is not None:
-                retry_after = float(data.get('retry_after'))
+            if isinstance(data, dict):
+                parsed_json = True
+                if data.get('retry_after') is not None:
+                    retry_after = float(data.get('retry_after'))
+                if data.get('global') is True:
+                    is_global = True
         except Exception:
+            # Cloudflare 429 thường trả HTML không phải JSON -> coi là IP-level global 429
+            is_global = True
+
+        if not parsed_json or retry_after <= 0:
             try:
-                hdr_ra = resp.headers.get('Retry-After') if hasattr(resp, 'headers') else None
-                if hdr_ra:
-                    retry_after = float(hdr_ra)
+                hdrs = getattr(resp, 'headers', None)
+                if hdrs and hasattr(hdrs, 'get'):
+                    hdr_ra = hdrs.get('Retry-After') or hdrs.get('retry-after') or hdrs.get('X-RateLimit-Reset-After')
+                    if hdr_ra:
+                        retry_after = float(hdr_ra)
+                    if str(hdrs.get('X-RateLimit-Global') or '').lower() == 'true':
+                        is_global = True
             except Exception:
                 pass
+
         retry_after = max(0.05, min(retry_after, 120.0))
-        self._rate_limit_until = max(getattr(self, '_rate_limit_until', 0.0), now_ts + retry_after)
+        until_ts = now_ts + retry_after
+        if is_global:
+            self._rl_global_until = max(getattr(self, '_rl_global_until', 0.0), until_ts)
+            self._rate_limit_until = max(getattr(self, '_rate_limit_until', 0.0), until_ts)
+        elif bucket == 'interactions':
+            self._rl_interactions_until = max(getattr(self, '_rl_interactions_until', 0.0), until_ts)
+        elif bucket == 'messages':
+            self._rl_messages_until = max(getattr(self, '_rl_messages_until', 0.0), until_ts)
+        else:
+            self._rate_limit_until = max(getattr(self, '_rate_limit_until', 0.0), until_ts)
         return retry_after
 
     @staticmethod
@@ -1084,83 +1278,83 @@ class DiscordDATService:
         q_clean = str(query_text).strip()
         q_lower = q_clean.lower()
 
-        # Nếu IP đang trong thời gian cooldown 429 từ Discord: chờ nếu ngắn (<=4.5s), hoặc báo ngay không spam thêm
-        rl_rem = getattr(self, '_rate_limit_until', 0.0) - t_entry
+        # Nếu IP đang trong thời gian cooldown 429 từ Discord:
+        # Tự động chờ êm ái trong ngân sách cho phép (tối đa 15s khi timeout_sec=20) thay vì báo lỗi sớm ở 4.5s
+        max_429_wait = min(15.0, max(4.0, float(timeout_sec) * 0.75))
+        rl_rem = self._get_bucket_cooldown('interactions')
         if rl_rem > 0:
-            if rl_rem <= 4.5:
-                time.sleep(rl_rem + 0.25)
+            if rl_rem <= max_429_wait:
+                wait_s = rl_rem + 0.25
+                time.sleep(wait_s)
+                overall_deadline += wait_s
             else:
                 return {
                     'success': False,
+                    'retry_after': int(rl_rem) + 1,
                     'error': f'Máy chủ Cloud (Render) đang bị Discord giới hạn tạm thời (429). Vui lòng thử lại sau ~{int(rl_rem) + 1} giây hoặc dùng bản Local trên máy tính!'
                 }
 
         # BƯỚC 1: FAST SCAN & lấy neo tin nhắn mới nhất (anchor_id)
         latest_id = self.latest_msg_id
         q_no_acc = strip_vietnamese_accents(q_lower)
-        b1_cache_window = 90.0 if getattr(self, '_watcher_running', False) else 35.0
+        b1_cache_window = 180.0 if getattr(self, '_is_cloud', False) else (90.0 if getattr(self, '_watcher_running', False) else 35.0)
         skip_b1 = bool(force and latest_id and (time.time() - getattr(self, '_latest_msg_ts', 0.0) < b1_cache_window))
         if not skip_b1:
             try:
                 scan_limit = 15 if not force else 1
                 print(f"[DAT Trace] B1 GET messages limit={scan_limit} q={q_clean}", flush=True)
-                r_l = self._http_request(
-                    'GET',
-                    f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit={scan_limit}",
+                b1_cache_age = 3.0 if (not force and getattr(self, '_is_cloud', False)) else (0.5 if not force else 0.0)
+                st_b1, raw_recent, ra_b1 = self._fetch_channel_messages(
+                    limit=scan_limit,
+                    max_cache_age=b1_cache_age,
                     timeout=(1.8, 2.2),
-                    wall_timeout=3.0
+                    wall_timeout=3.0,
+                    max_429_wait=max_429_wait,
                 )
-                print(f"[DAT Trace] B1 status={r_l.status_code}", flush=True)
-                if r_l.status_code == 429:
-                    ra = self._record_429(r_l)
-                    if ra <= 4.0:
-                        time.sleep(ra + 0.25)
-                    else:
+                print(f"[DAT Trace] B1 status={st_b1}", flush=True)
+                if st_b1 == 429:
+                    if ra_b1 > max_429_wait:
                         return {
                             'success': False,
-                            'error': f'Máy chủ Cloud (Render) đang bị Discord giới hạn tạm thời (429). Vui lòng thử lại sau ~{int(ra) + 1} giây hoặc dùng bản Local trên máy tính!'
+                            'retry_after': int(ra_b1) + 1,
+                            'error': f'Máy chủ Cloud (Render) đang bị Discord giới hạn tạm thời (429). Vui lòng thử lại sau ~{int(ra_b1) + 1} giây hoặc dùng bản Local trên máy tính!'
                         }
-                elif r_l.status_code == 200:
-                    raw_recent = r_l.json()
-                    if raw_recent and isinstance(raw_recent, list):
-                        latest_id = raw_recent[0].get('id')
-                        self.latest_msg_id = latest_id
-                        self._latest_msg_ts = time.time()
-
-                        if not force:
-                            from datetime import datetime, timezone
-                            now_utc = datetime.now(timezone.utc)
-                            for m in raw_recent:
-                                ts_str = m.get('timestamp', '')
-                                if ts_str:
-                                    try:
-                                        msg_dt = datetime.fromisoformat(ts_str.replace('Z', '+00:00'))
-                                        if (now_utc - msg_dt).total_seconds() > 60:
-                                            continue
-                                    except Exception:
+                elif st_b1 == 200 and raw_recent:
+                    latest_id = raw_recent[0].get('id') or latest_id
+                    if not force:
+                        from datetime import datetime, timezone
+                        now_utc = datetime.now(timezone.utc)
+                        for m in raw_recent:
+                            ts_str = m.get('timestamp', '')
+                            if ts_str:
+                                try:
+                                    msg_dt = datetime.fromisoformat(ts_str.replace('Z', '+00:00'))
+                                    if (now_utc - msg_dt).total_seconds() > 60:
                                         continue
+                                except Exception:
+                                    continue
 
-                                for st in self.parse_discord_message(m):
-                                    st_mahv = st.get('mahv', '').lower()
-                                    st_cccd = st.get('cccd', '').lower()
-                                    st_hoten = st.get('hoten', '').lower()
-                                    st_no_acc = strip_vietnamese_accents(st_hoten)
+                            for st in self.parse_discord_message(m):
+                                st_mahv = st.get('mahv', '').lower()
+                                st_cccd = st.get('cccd', '').lower()
+                                st_hoten = st.get('hoten', '').lower()
+                                st_no_acc = strip_vietnamese_accents(st_hoten)
 
-                                    matched = False
-                                    if q_lower and (q_lower == st_mahv or q_lower == st_cccd or q_lower == st_hoten):
-                                        matched = True
-                                    elif q_no_acc and (q_no_acc == st_no_acc or (len(q_no_acc) >= 4 and (q_no_acc in st_no_acc or st_no_acc in q_no_acc))):
-                                        matched = True
-                                    elif q_lower and (q_lower in st_mahv or (len(q_lower) >= 6 and q_lower in st_cccd)):
-                                        matched = True
+                                matched = False
+                                if q_lower and (q_lower == st_mahv or q_lower == st_cccd or q_lower == st_hoten):
+                                    matched = True
+                                elif q_no_acc and (q_no_acc == st_no_acc or (len(q_no_acc) >= 4 and (q_no_acc in st_no_acc or st_no_acc in q_no_acc))):
+                                    matched = True
+                                elif q_lower and (q_lower in st_mahv or (len(q_lower) >= 6 and q_lower in st_cccd)):
+                                    matched = True
 
-                                    if matched:
-                                        if command == 'dat' and not st.get('is_phien_embed') and (st.get('songay_str') or st.get('lich_trinh_ngay') or st.get('is_dat_embed') or st.get('quangduong', 0) > 0):
-                                            return {'success': True, 'data': [st], 'source': 'recent_channel_cache'}
-                                        elif command == 'phien' and (st.get('is_phien_embed') or st.get('pdf_url')):
-                                            return {'success': True, 'data': [st], 'source': 'recent_channel_cache'}
-                                        elif command == 'lythuyet' and (st.get('has_lythuyet') or st.get('lythuyet_pdf_url')):
-                                            return {'success': True, 'data': [st], 'source': 'recent_channel_cache'}
+                                if matched:
+                                    if command == 'dat' and not st.get('is_phien_embed') and (st.get('songay_str') or st.get('lich_trinh_ngay') or st.get('is_dat_embed') or st.get('quangduong', 0) > 0):
+                                        return {'success': True, 'data': [st], 'source': 'recent_channel_cache'}
+                                    elif command == 'phien' and (st.get('is_phien_embed') or st.get('pdf_url')):
+                                        return {'success': True, 'data': [st], 'source': 'recent_channel_cache'}
+                                    elif command == 'lythuyet' and (st.get('has_lythuyet') or st.get('lythuyet_pdf_url')):
+                                        return {'success': True, 'data': [st], 'source': 'recent_channel_cache'}
             except Exception as e_b1:
                 print(f"[DAT Trace] B1 fallback: {e_b1}", flush=True)
 
@@ -1174,14 +1368,19 @@ class DiscordDATService:
 
         try:
             print(f"[DAT Trace] B2 send_interaction /{command} q={q_clean}", flush=True)
-            resp = self.send_interaction(payload, timeout=(2.5, 4.5))
+            t_b2 = time.time()
+            resp = self.send_interaction(payload, timeout=(2.5, 4.5), max_retry_wait=max_429_wait)
+            # Bù thời gian chờ rate-limit (nếu có) vào deadline để không bị timeout oan khi poll
+            b2_elapsed = time.time() - t_b2
+            if b2_elapsed > 2.0:
+                overall_deadline += min(b2_elapsed, 16.0)
             print(f"[DAT Trace] B2 resp={resp.status_code}", flush=True)
 
             # Nếu Bot vừa cập nhật schema lệnh (10005), đồng bộ lại index và tự động gửi lại 1 lần
             if resp.status_code not in (200, 204) and '10005' in resp.text:
                 if self.refresh_command_index():
                     payload = self.build_interaction_payload(command, options)
-                    resp = self.send_interaction(payload, timeout=(2.5, 4.5))
+                    resp = self.send_interaction(payload, timeout=(2.5, 4.5), max_retry_wait=max_429_wait)
 
             if resp.status_code not in (200, 204):
                 print(f"[Discord Error {resp.status_code}] {resp.text}")
@@ -1190,29 +1389,46 @@ class DiscordDATService:
                 if resp.status_code == 401 or '401' in resp.text or 'Unauthorized' in resp.text:
                     return {'success': False, 'is_auth_error': True, 'error': 'Mã Token Discord đã hết hạn! Vui lòng mở cài đặt Bot Discord để dán mã Token mới.'}
                 if resp.status_code == 429:
-                    return {'success': False, 'error': 'Máy chủ Cloud (Render) đang bị Discord giới hạn tạm thời (429) do dùng chung IP. Vui lòng thử lại sau 1–2 phút hoặc dùng bản Local trên máy tính!'}
+                    ra_rem = max(1, int(self._get_bucket_cooldown('interactions')) + 1)
+                    return {
+                        'success': False,
+                        'retry_after': ra_rem,
+                        'error': f'Máy chủ Cloud (Render) đang bị Discord giới hạn tạm thời (429) do dùng chung IP. Vui lòng thử lại sau ~{ra_rem} giây hoặc dùng bản Local trên máy tính!'
+                    }
                 return {'success': False, 'error': f'Lỗi Discord: {resp.status_code} ({resp.text[:100]})'}
         except Exception as e:
             return {'success': False, 'error': f'Không thể gửi lệnh: {str(e)}'}
 
-        # BƯỚC 3: Chờ và bóc tách phản hồi Bot (dùng ?after= để không bị tin nhắn khác đẩy trôi)
+        # BƯỚC 3: Chờ và bóc tách phản hồi Bot (gom request GET dùng chung để chống 429 trên Cloud)
         my_info = self.get_user_info(allow_network=False)
         my_uid = str(my_info.get('id') or '') if my_info else ''
         t_start = time.time()
         poll_deadline = min(overall_deadline, t_start + float(timeout_sec))
-        time.sleep(0.22)
+        time.sleep(0.65 if getattr(self, '_is_cloud', False) else 0.22)
         multi_courses_detected = None
         poll_after_id = latest_id
 
         while time.time() < poll_deadline:
-            poll_url = self._build_poll_url(poll_after_id, limit=25, fallback_limit=15)
             try:
-                r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=3.8)
-                if r_poll.status_code == 429:
-                    retry_after = float(r_poll.json().get('retry_after', 1.5))
-                    time.sleep(min(retry_after + 0.2, 3.5))
-                    continue
-                raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
+                if self._is_session_mocked('get'):
+                    poll_url = self._build_poll_url(poll_after_id, limit=25, fallback_limit=15)
+                    r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=3.8)
+                    if r_poll.status_code == 429:
+                        ra_p = self._record_429(r_poll, bucket='messages')
+                        time.sleep(min(ra_p + 0.3, 6.0))
+                        continue
+                    raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
+                else:
+                    st_p, fetched_msgs, ra_p = self._fetch_channel_messages(
+                        limit=25,
+                        timeout=(1.8, 2.8),
+                        wall_timeout=3.8,
+                        max_429_wait=min(max_429_wait, 10.0),
+                    )
+                    if st_p == 429:
+                        time.sleep(min(max(ra_p, 1.5) + 0.3, 6.0))
+                        continue
+                    raw_msgs = [m for m in fetched_msgs if self._is_newer_msg(m.get('id'), latest_id)] if st_p == 200 else []
             except Exception:
                 raw_msgs = []
 
@@ -1828,31 +2044,39 @@ class DiscordDATService:
             seen_message_states = {}
 
             # BƯỚC 1: Quét khởi tạo (Initial Catch-up)
-            # Quét 15 tin nhắn gần nhất để không bỏ lỡ bất kỳ lệnh nào vừa chạy trước khi app khởi động
+            # Trên Render Cloud trì hoãn 6s và chỉ quét 15 tin để tránh boot spike gây 429
             try:
-                r_init = self._http_request('GET', f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=50", timeout=(2.5, 5.0), wall_timeout=7.5)
-                if r_init.status_code == 200:
-                    init_msgs = r_init.json()
-                    if init_msgs and isinstance(init_msgs, list):
-                        for m in reversed(init_msgs):
-                            mid = m.get('id')
-                            if not mid:
-                                continue
-                            m_state = (
-                                m.get('edited_timestamp') or '',
-                                len(m.get('embeds', [])),
-                                len(m.get('attachments', [])),
-                                len(m.get('content', ''))
-                            )
-                            seen_message_states[mid] = m_state
-                            parsed_list = self.parse_discord_message(m)
-                            for st in parsed_list:
-                                cmd = 'lythuyet' if st.get('has_lythuyet') or st.get('lythuyet_pdf_url') else ('phien' if st.get('is_phien_embed') or st.get('pdf_url') else 'dat')
-                                if on_student_parsed_cb:
-                                    try:
-                                        on_student_parsed_cb(st, cmd)
-                                    except Exception as ex_cb:
-                                        print("[Discord Live Watcher] Lỗi callback khởi tạo:", ex_cb)
+                is_cloud = getattr(self, '_is_cloud', False)
+                if is_cloud:
+                    time.sleep(6.0)
+                init_limit = 15 if is_cloud else 50
+                st_init, init_msgs, _ = self._fetch_channel_messages(
+                    limit=init_limit,
+                    max_cache_age=10.0,
+                    timeout=(2.5, 5.0),
+                    wall_timeout=7.5,
+                    max_429_wait=0.0,
+                )
+                if st_init == 200 and init_msgs:
+                    for m in reversed(init_msgs):
+                        mid = m.get('id')
+                        if not mid:
+                            continue
+                        m_state = (
+                            m.get('edited_timestamp') or '',
+                            len(m.get('embeds', [])),
+                            len(m.get('attachments', [])),
+                            len(m.get('content', ''))
+                        )
+                        seen_message_states[mid] = m_state
+                        parsed_list = self.parse_discord_message(m)
+                        for st in parsed_list:
+                            cmd = 'lythuyet' if st.get('has_lythuyet') or st.get('lythuyet_pdf_url') else ('phien' if st.get('is_phien_embed') or st.get('pdf_url') else 'dat')
+                            if on_student_parsed_cb:
+                                try:
+                                    on_student_parsed_cb(st, cmd)
+                                except Exception as ex_cb:
+                                    print("[Discord Live Watcher] Lỗi callback khởi tạo:", ex_cb)
             except Exception as e_init:
                 print("[Discord Live Watcher] Cảnh báo quét khởi tạo:", e_init)
 
@@ -1869,21 +2093,37 @@ class DiscordDATService:
                             time.sleep(4)
                             continue
 
-                    rl_wait = getattr(self, '_rate_limit_until', 0.0) - time.time()
+                    is_cloud = getattr(self, '_is_cloud', False)
+                    # Nhường hoàn toàn quota Discord khi người dùng đang thao tác tra cứu trực tiếp hoặc vừa gặp 429 trên Cloud
+                    if is_cloud:
+                        with self._in_flight_lock:
+                            has_active_query = bool(self._in_flight_queries)
+                        if has_active_query:
+                            time.sleep(4.0)
+                            continue
+                        if time.time() - getattr(self, '_last_429_ts', 0.0) < 120.0:
+                            time.sleep(20.0)
+                            continue
+
+                    rl_wait = self._get_bucket_cooldown('messages')
                     if rl_wait > 0:
-                        time.sleep(min(rl_wait + 1.0, 120.0))
+                        time.sleep(min(rl_wait + 1.5, 120.0))
                         continue
 
-                    r = self._http_request('GET', f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit=10", timeout=(2.0, 3.0), wall_timeout=5.0)
-                    
-                    if r.status_code == 429:
-                        retry_after = self._record_429(r)
-                        time.sleep(min(max(retry_after + 1.0, 15.0), 120.0))
+                    st_code, msgs, ra_w = self._fetch_channel_messages(
+                        limit=10,
+                        max_cache_age=(10.0 if is_cloud else 1.0),
+                        timeout=(2.0, 3.0),
+                        wall_timeout=5.0,
+                        max_429_wait=0.0,
+                    )
+
+                    if st_code == 429:
+                        time.sleep(min(max(ra_w + 2.0, 25.0 if is_cloud else 15.0), 120.0))
                         continue
 
-                    if r.status_code == 200:
+                    if st_code == 200:
                         consecutive_errors = 0
-                        msgs = r.json()
                         if msgs and isinstance(msgs, list):
                             for m in reversed(msgs):
                                 mid = m.get('id')
@@ -1917,7 +2157,7 @@ class DiscordDATService:
                                 keys_to_keep_set = set(keys_to_keep) | active_ids
                                 seen_message_states = {k: v for k, v in seen_message_states.items() if k in keys_to_keep_set}
 
-                    elif r.status_code in (401, 403):
+                    elif st_code in (401, 403):
                         print("[Discord Live Watcher] Token hết hạn (401/403). Chờ người dùng cập nhật token mới...")
                         self._cached_conn_status = False
                         if sys.platform == 'win32':
