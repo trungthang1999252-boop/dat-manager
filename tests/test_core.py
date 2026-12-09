@@ -686,6 +686,23 @@ class TestDiscordAndFlask(unittest.TestCase):
             self.assertEqual(r_6s.status_code, 204)
             self.assertTrue(any(c.args and c.args[0] >= 6.0 for c in mock_sleep.call_args_list))
 
+        # 10. Custom DISCORD_API_BASE relay rewrite & automatic multi-host rotation on 429
+        svc_relay = discord_service.DiscordDATService(token="fake_token_12345678901234567890")
+        with patch.dict(os.environ, {"DISCORD_API_BASE": "https://my-relay.workers.dev/"}):
+            self.assertEqual(
+                svc_relay._rewrite_discord_url("https://discord.com/api/v9/interactions"),
+                "https://my-relay.workers.dev/api/v9/interactions",
+            )
+        with patch.dict(os.environ, {"DISCORD_API_BASE": ""}, clear=False):
+            self.assertEqual(svc_relay._get_active_api_base(), "https://discord.com/api/v9")
+            r_cf_429 = MagicMock(status_code=429, text="<html>Error 1015</html>", headers={})
+            r_cf_429.json.side_effect = ValueError("html")
+            svc_relay._record_429(r_cf_429, bucket="interactions")
+            self.assertEqual(svc_relay._get_active_api_base(), "https://canary.discord.com/api/v9")
+            self.assertEqual(svc_relay._last_429_detail["type"], "cloudflare_html_429")
+            svc_relay._record_429(r_cf_429, bucket="interactions")
+            self.assertEqual(svc_relay._get_active_api_base(), "https://ptb.discord.com/api/v9")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
