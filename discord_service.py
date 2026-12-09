@@ -282,6 +282,13 @@ class DiscordDATService:
         self.session.headers.update(self.headers)
         self._thread_local = threading.local()
         self._is_cloud = bool(os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_URL'))
+        self._discord_hosts = (
+            'https://discord.com/api/v9',
+            'https://canary.discord.com/api/v9',
+            'https://ptb.discord.com/api/v9',
+        )
+        self._active_host_idx = 0
+        self._last_429_detail = None
         self.latest_msg_id = None
         self._latest_msg_ts = 0.0
         self._cached_conn_status = None
@@ -313,12 +320,40 @@ class DiscordDATService:
         attr = getattr(self.session, method_name.lower(), None)
         return attr is not None and 'unittest.mock' in str(type(attr))
 
+    def _get_custom_api_base(self):
+        raw = (os.environ.get('DISCORD_API_BASE') or '').strip().rstrip('/')
+        if not raw:
+            return ''
+        if not raw.endswith('/api/v9'):
+            if raw.endswith('/api'):
+                raw = raw + '/v9'
+            else:
+                raw = raw + '/api/v9'
+        return raw
+
+    def _get_active_api_base(self):
+        custom = self._get_custom_api_base()
+        if custom:
+            return custom
+        hosts = getattr(self, '_discord_hosts', ('https://discord.com/api/v9',))
+        idx = getattr(self, '_active_host_idx', 0) % len(hosts)
+        return hosts[idx]
+
+    def _rewrite_discord_url(self, url):
+        prefix = 'https://discord.com/api/v9'
+        if isinstance(url, str) and url.startswith(prefix):
+            return self._get_active_api_base() + url[len(prefix):]
+        return url
+
     def _get_thread_session(self):
         """Mỗi thread dùng Session riêng để tránh xung đột CookieJar/ConnectionPool của requests.Session."""
         if self._is_session_mocked('get') or self._is_session_mocked('post'):
             return self.session
+        proxy_url = (os.environ.get('DISCORD_PROXY_URL') or '').strip()
+        relay_secret = (os.environ.get('DISCORD_RELAY_SECRET') or '').strip()
         sess = getattr(self._thread_local, 'session', None)
-        if sess is None or sess.headers.get('Authorization') != (self.token or ''):
+        cur_proxy = getattr(self._thread_local, 'proxy_url', '')
+        if sess is None or sess.headers.get('Authorization') != (self.token or '') or cur_proxy != proxy_url:
             if sess is not None:
                 try:
                     sess.close()
@@ -328,6 +363,8 @@ class DiscordDATService:
             from requests.adapters import HTTPAdapter
             sess = requests.Session()
             sess.trust_env = False
+            if proxy_url:
+                sess.proxies = {'http': proxy_url, 'https': proxy_url}
             adapter = HTTPAdapter(
                 pool_connections=8,
                 pool_maxsize=8,
@@ -337,7 +374,10 @@ class DiscordDATService:
             sess.mount('http://', adapter)
             sess.headers.update(self.headers)
             sess.headers['Authorization'] = self.token or ''
+            if relay_secret:
+                sess.headers['X-Relay-Secret'] = relay_secret
             self._thread_local.session = sess
+            self._thread_local.proxy_url = proxy_url
         return sess
 
     def _reset_thread_session(self):
@@ -352,12 +392,13 @@ class DiscordDATService:
     def _http_request(self, method, url, wall_timeout=6.0, **kwargs):
         """
         Thực thi HTTP request với giới hạn thời gian tuyệt đối (wall-clock deadline).
-        Ngăn chặn triệt để tình trạng socket/DNS/urllib3 bị treo vô hạn trong thread Gunicorn.
+        Tự động định tuyến qua DISCORD_API_BASE (Cloudflare Worker/Vercel Relay), Proxy hoặc xoay host dự phòng.
         """
+        eff_url = self._rewrite_discord_url(url)
         m_low = method.lower()
         if self._is_session_mocked(m_low):
             fn = getattr(self.session, m_low)
-            return fn(url, **kwargs)
+            return fn(eff_url, **kwargs)
 
         sess = self._get_thread_session()
         done_ev = threading.Event()
@@ -367,7 +408,7 @@ class DiscordDATService:
         def _worker():
             worker_ident[0] = threading.get_ident()
             try:
-                result_box[0] = sess.request(method.upper(), url, **kwargs)
+                result_box[0] = sess.request(method.upper(), eff_url, **kwargs)
             except Exception as ex:
                 result_box[1] = ex
             finally:
@@ -383,7 +424,7 @@ class DiscordDATService:
                 wid = worker_ident[0]
                 frame = sys._current_frames().get(wid) if wid else None
                 stack_str = "".join(traceback.format_stack(frame)) if frame else "no_frame"
-                print(f"[DAT Trace] WALL TIMEOUT {wall_timeout}s on {method.upper()} {url}\n{stack_str}", flush=True)
+                print(f"[DAT Trace] WALL TIMEOUT {wall_timeout}s on {method.upper()} {eff_url}\n{stack_str}", flush=True)
             except Exception:
                 pass
             # Hủy bỏ session của thread hiện tại để không tái sử dụng socket/pool lỗi và giải phóng pool
@@ -792,6 +833,29 @@ class DiscordDATService:
             self._rl_messages_until = max(getattr(self, '_rl_messages_until', 0.0), until_ts)
         else:
             self._rate_limit_until = max(getattr(self, '_rate_limit_until', 0.0), until_ts)
+
+        # Ghi nhận chi tiết nguyên nhân 429 (Cloudflare HTML 1015 vs Discord JSON) để chẩn đoán chính xác
+        try:
+            raw_txt = str(getattr(resp, 'text', '') or '')
+            clean_snip = re.sub(r'<[^>]+>', ' ', raw_txt)
+            clean_snip = re.sub(r'\s+', ' ', clean_snip).strip()[:160]
+        except Exception:
+            clean_snip = ''
+        self._last_429_detail = {
+            'type': 'discord_json_429' if parsed_json else 'cloudflare_html_429',
+            'bucket': bucket,
+            'global': bool(is_global),
+            'retry_after': round(retry_after, 2),
+            'host': self._get_active_api_base(),
+            'snippet': clean_snip,
+            'time': time.strftime('%Y-%m-%d %H:%M:%S'),
+        }
+
+        # Nếu chưa cấu hình Relay riêng, tự động xoay sang host chính chủ dự phòng (canary/ptb) cho lần thử kế tiếp
+        if not self._get_custom_api_base():
+            hosts = getattr(self, '_discord_hosts', ())
+            if len(hosts) > 1:
+                self._active_host_idx = (getattr(self, '_active_host_idx', 0) + 1) % len(hosts)
         return retry_after
 
     @staticmethod
