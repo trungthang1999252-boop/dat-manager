@@ -9551,7 +9551,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (480.0/710 km), Thời gian DAT (thiếu 0.2h, thiếu đêm (2.0/2.5h)), Số ngày đường (3/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "09/12/2026 01:23:08",
+    "updated_at": "09/12/2026 01:23:40",
     "xe": "76A33872",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
@@ -9574,10 +9574,10 @@
         "phien": 2
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1580030469393613034/avatar.jpg?ex=6b19fd8b&is=6b18ac0b&hm=c83f2907ae490340c4232bfa64923246b13af8adc070ed20c38a2f668c8a079d&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1580032131369799834/avatar.jpg?ex=6b19ff17&is=6b18ad97&hm=cbc3fe59690ebe7c2a7578e7fb0dd0ca5af757a52461d0d4c78d16dac93b6443&",
     "is_dat_embed": true,
-    "msg_id": "1580030353203142846",
-    "msg_time": "2026-12-09T01:16:31.748000+00:00",
+    "msg_id": "1580032011010187265",
+    "msg_time": "2026-12-09T01:23:07+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "_force_unmark_deleted": true
