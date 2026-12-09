@@ -958,7 +958,7 @@ def query_student():
     # 1. KHI BẤM /DAT: Chỉ tra cứu điều kiện DAT (km, giờ, đêm, tự động, số ngày) - KHÔNG tra cứu lý thuyết
     if cmd_type == 'dat':
         print(f"[API /query] start /dat target={target_query} force={force}", flush=True)
-        res_dat = ds.query_student(target_query, command='dat', timeout_sec=20, force=force)
+        res_dat = ds.query_student(target_query, command='dat', timeout_sec=40, force=force)
         print(f"[API /query] done /dat ok={res_dat.get('success')} err={res_dat.get('error')}", flush=True)
         if not res_dat.get('success'):
             return jsonify({'success': False, 'error': res_dat.get('error', 'Lỗi tra cứu DAT.')})
@@ -996,7 +996,7 @@ def query_student():
 
     # 1b. KHI BẤM COMBO: Tra cứu liên hoàn DAT ➔ Tự động lấy Mã HV ➔ Tra cứu Lý thuyết (/lythuyet) ➔ Tự động tải PDF & Chấm điểm
     if cmd_type == 'combo':
-        res_dat = ds.query_student(target_query, command='dat', timeout_sec=16, force=force)
+        res_dat = ds.query_student(target_query, command='dat', timeout_sec=32, force=force)
         if not res_dat.get('success'):
             return jsonify({'success': False, 'error': res_dat.get('error', 'Lỗi tra cứu DAT.')})
 
@@ -1014,7 +1014,7 @@ def query_student():
         # (ds.send_interaction đã tự điều tiết nhịp an toàn dưới _interaction_lock)
         if lt_target:
             try:
-                res_lt = ds.query_student(lt_target, command='lythuyet', timeout_sec=15, force=force)
+                res_lt = ds.query_student(lt_target, command='lythuyet', timeout_sec=25, force=force)
                 if res_lt.get('success'):
                     raw_lt = res_lt.get('data')
                     st_lt = raw_lt[0] if isinstance(raw_lt, list) and raw_lt else (raw_lt or {})
@@ -1052,7 +1052,7 @@ def query_student():
 
     # 2. KHI BẤM /LYTHUYET: Tra cứu lý thuyết ➔ Tự động tải PDF & Đánh giá ngay
     if cmd_type == 'lythuyet':
-        res_lt = ds.query_student(target_query, command='lythuyet', timeout_sec=20, force=force)
+        res_lt = ds.query_student(target_query, command='lythuyet', timeout_sec=40, force=force)
         if not res_lt.get('success'):
             return jsonify({'success': False, 'error': res_lt.get('error', 'Lỗi tra cứu lý thuyết.')})
 
