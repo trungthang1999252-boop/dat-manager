@@ -9551,7 +9551,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (480.0/710 km), Thời gian DAT (thiếu 0.2h, thiếu đêm (2.0/2.5h)), Số ngày đường (3/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "09/12/2026 02:11:40",
+    "updated_at": "09/12/2026 02:12:07",
     "xe": "76A33872",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
@@ -10243,7 +10243,7 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (163.7/710 km), Thời gian DAT (thiếu 6.9h, thiếu đêm (1.9/2.5h)), Số ngày đường (2/5 ngày), Note Cabin (Bài cabin), Giờ Cabin",
-    "updated_at": "09/12/2026 02:11:41",
+    "updated_at": "09/12/2026 02:12:08",
     "xe_phan": "76A33872",
     "_force_unmark_deleted": true
   },
