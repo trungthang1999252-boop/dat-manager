@@ -589,8 +589,8 @@ class DiscordDATService:
         return self.latest_msg_id
 
     def _adaptive_poll_sleep(self, elapsed):
-        """Nhịp chờ poll thích ứng: êm hơn trên Render Cloud (IP dùng chung) để chống 429, siêu nhanh trên Local."""
-        if getattr(self, '_is_cloud', False):
+        """Nhịp chờ poll thích ứng: nhanh tức thì khi dùng Relay/Local, giãn nhẹ khi Cloud đi trực tiếp."""
+        if getattr(self, '_is_cloud', False) and not self._get_custom_api_base():
             if elapsed < 4.0:
                 time.sleep(0.85 + random.uniform(0.05, 0.15))
             elif elapsed < 10.0:
@@ -646,8 +646,9 @@ class DiscordDATService:
         Trả về tuple (status_code, messages_list, retry_after_sec).
         """
         is_cloud = getattr(self, '_is_cloud', False)
+        has_relay = bool(self._get_custom_api_base())
         if max_cache_age is None:
-            max_cache_age = 1.15 if is_cloud else 0.25
+            max_cache_age = 0.25 if (has_relay or not is_cloud) else 1.15
 
         # Kiểm tra cache tươi & gom yêu cầu đang chạy (single-flight)
         leader = False
@@ -750,6 +751,7 @@ class DiscordDATService:
         """
         interaction_url = 'https://discord.com/api/v9/interactions'
         is_cloud = getattr(self, '_is_cloud', False)
+        has_relay = bool(self._get_custom_api_base())
 
         # Nếu bucket interactions đang trong cooldown ngắn, chờ êm ái trước khi đặt slot
         cd = self._get_bucket_cooldown('interactions')
@@ -758,10 +760,10 @@ class DiscordDATService:
 
         with self._interaction_lock:
             now_ts = time.time()
-            # Trên Render Cloud giãn nhịp 1.05-1.25s để bảo vệ IP dùng chung; Local giữ 0.65-0.80s
-            base_gap = 1.05 if is_cloud else 0.55
-            safety_extra = (0.8 if is_cloud else 0.5) if (now_ts - getattr(self, '_last_429_ts', 0.0) < 90.0) else 0.0
-            min_gap = base_gap + safety_extra + random.uniform(0.10, 0.25)
+            # Khi đi qua Edge Relay sạch: gửi siêu nhanh (0.30-0.42s); Cloud trực tiếp giãn 1.05s để tránh 429
+            base_gap = 0.30 if has_relay else (1.05 if is_cloud else 0.55)
+            safety_extra = (0.8 if (is_cloud and not has_relay) else 0.4) if (now_ts - getattr(self, '_last_429_ts', 0.0) < 90.0) else 0.0
+            min_gap = base_gap + safety_extra + random.uniform(0.05, 0.12 if has_relay else 0.25)
             target_ts = max(now_ts, self._last_interaction_time + min_gap)
             self._last_interaction_time = target_ts
         wait_sec = target_ts - time.time()
@@ -1367,8 +1369,12 @@ class DiscordDATService:
         # BƯỚC 1: FAST SCAN & lấy neo tin nhắn mới nhất (anchor_id)
         latest_id = self.latest_msg_id
         q_no_acc = strip_vietnamese_accents(q_lower)
+        has_relay = bool(self._get_custom_api_base())
         b1_cache_window = 180.0 if getattr(self, '_is_cloud', False) else (90.0 if getattr(self, '_watcher_running', False) else 35.0)
-        skip_b1 = bool(force and latest_id and (time.time() - getattr(self, '_latest_msg_ts', 0.0) < b1_cache_window))
+        # Khi force=True và đang dùng Edge Relay: bắn lệnh POST ngay tức thì (dùng snowflake mốc 2s trước), bỏ qua B1 GET dư thừa!
+        skip_b1 = bool(force and (has_relay or (latest_id and (time.time() - getattr(self, '_latest_msg_ts', 0.0) < b1_cache_window))))
+        if skip_b1 and force and has_relay:
+            latest_id = str(int((time.time() - 2.0) * 1000 - 1420070400000) << 22)
         if not skip_b1:
             try:
                 scan_limit = 15 if not force else 1
@@ -1474,7 +1480,7 @@ class DiscordDATService:
         my_uid = str(my_info.get('id') or '') if my_info else ''
         t_start = time.time()
         poll_deadline = min(overall_deadline, t_start + float(timeout_sec))
-        time.sleep(0.65 if getattr(self, '_is_cloud', False) else 0.22)
+        time.sleep(0.25 if (has_relay or not getattr(self, '_is_cloud', False)) else 0.65)
         multi_courses_detected = None
         poll_after_id = latest_id
 
