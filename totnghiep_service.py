@@ -10,6 +10,8 @@ Quy tắc xét điều kiện thi tốt nghiệp (theo yêu cầu của thầy):
 
 import os
 import re
+import copy
+import threading
 try:
     import pymupdf as fitz
 except ImportError:
@@ -17,6 +19,9 @@ except ImportError:
         import fitz
     except ImportError:
         fitz = None
+
+_PDF_EVAL_CACHE_LOCK = threading.Lock()
+_PDF_EVAL_CACHE = {}  # (abs_path, mtime_ns, size, exempt_all_cabin) -> result dict
 
 # 13 Hàng kiểm tra trong bảng báo cáo lý thuyết của Discord Bot
 ROW_DEFINITIONS = [
@@ -134,6 +139,17 @@ def evaluate_pdf_file(pdf_path, exempt_all_cabin=False):
             'details': {}
         }
 
+    cache_key = None
+    try:
+        st_info = os.stat(pdf_path)
+        cache_key = (os.path.abspath(pdf_path), st_info.st_mtime_ns, st_info.st_size, bool(exempt_all_cabin))
+        with _PDF_EVAL_CACHE_LOCK:
+            cached = _PDF_EVAL_CACHE.get(cache_key)
+            if cached is not None:
+                return copy.deepcopy(cached)
+    except Exception:
+        cache_key = None
+
     doc = None
     try:
         doc = fitz.open(pdf_path)
@@ -201,7 +217,7 @@ def evaluate_pdf_file(pdf_path, exempt_all_cabin=False):
         is_dat = (len(failing_items) == 0)
         xe_phan = _extract_car_from_doc(doc)
 
-        return {
+        res = {
             'ketqua_totnghiep': 'Đạt' if is_dat else 'Không',
             'is_dat': is_dat,
             'failing_items': failing_items,
@@ -209,6 +225,12 @@ def evaluate_pdf_file(pdf_path, exempt_all_cabin=False):
             'details': details,
             'xe_phan': xe_phan
         }
+        if cache_key is not None:
+            with _PDF_EVAL_CACHE_LOCK:
+                if len(_PDF_EVAL_CACHE) > 512:
+                    _PDF_EVAL_CACHE.clear()
+                _PDF_EVAL_CACHE[cache_key] = copy.deepcopy(res)
+        return res
     except Exception as e:
         print(f"Lỗi phân tích PDF tốt nghiệp ({pdf_path}):", e)
         return {
