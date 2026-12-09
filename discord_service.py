@@ -443,15 +443,17 @@ class DiscordDATService:
         return result_box[0]
 
     def set_token(self, token):
+        changed = (str(token or '').strip() != str(self.token or '').strip())
         self.token = token
         self.headers['Authorization'] = token
         self.session.headers['Authorization'] = token
         self.session.headers['X-Super-Properties'] = DISCORD_SUPER_PROPERTIES
         self.session.headers['X-Discord-Locale'] = 'vi'
         self.session.headers['X-Discord-Timezone'] = 'Asia/Ho_Chi_Minh'
-        self._cached_conn_status = None
-        self._cached_user_info = None
-        self._last_conn_check = 0
+        if changed:
+            self._cached_conn_status = None
+            self._cached_user_info = None
+            self._last_conn_check = 0
         # Cập nhật cache an toàn
         _save_discord_token_config(token)
 
@@ -590,25 +592,24 @@ class DiscordDATService:
 
     def _adaptive_poll_sleep(self, elapsed):
         """
-        Nhịp chờ poll thích ứng chuẩn an toàn tài khoản Discord (human-like + anti-flag):
-        - Luôn có jitter ngẫu nhiên, tránh bắn HTTP GET quá dày (<= 1 req/s trên Cloud/Relay)
-        - Tự động giãn thêm +1.0s nếu trong 3 phút gần đây vừa gặp 429
+        Nhịp chờ poll thích ứng: bắt phản hồi tức thì ở những giây đầu, giãn dần khi chờ lâu,
+        kèm jitter ngẫu nhiên và tự động phanh (+0.8s) nếu gần đây gặp 429 để bảo vệ tài khoản.
         """
-        recent_429_guard = 1.0 if (time.time() - getattr(self, '_last_429_ts', 0.0) < 180.0) else 0.0
+        recent_429_guard = 0.8 if (time.time() - getattr(self, '_last_429_ts', 0.0) < 180.0) else 0.0
         if getattr(self, '_is_cloud', False):
-            if elapsed < 6.0:
-                time.sleep(0.80 + recent_429_guard + random.uniform(0.10, 0.25))
-            elif elapsed < 18.0:
-                time.sleep(1.20 + recent_429_guard + random.uniform(0.15, 0.35))
+            if elapsed < 5.0:
+                time.sleep(0.45 + recent_429_guard + random.uniform(0.05, 0.12))
+            elif elapsed < 15.0:
+                time.sleep(0.80 + recent_429_guard + random.uniform(0.08, 0.18))
             else:
-                time.sleep(1.70 + recent_429_guard + random.uniform(0.20, 0.45))
+                time.sleep(1.20 + recent_429_guard + random.uniform(0.10, 0.25))
             return
-        if elapsed < 4.0:
-            time.sleep(0.55 + recent_429_guard + random.uniform(0.08, 0.20))
-        elif elapsed < 12.0:
-            time.sleep(0.85 + recent_429_guard + random.uniform(0.10, 0.25))
+        if elapsed < 3.0:
+            time.sleep(0.25 + recent_429_guard + random.uniform(0.03, 0.08))
+        elif elapsed < 10.0:
+            time.sleep(0.45 + recent_429_guard + random.uniform(0.05, 0.12))
         else:
-            time.sleep(1.25 + recent_429_guard + random.uniform(0.15, 0.30))
+            time.sleep(0.75 + recent_429_guard + random.uniform(0.08, 0.18))
 
     def _observe_rate_limit_headers(self, resp, bucket='messages'):
         """Chủ động đọc header X-RateLimit-* của Discord để tự giãn nhịp TRƯỚC khi đâm vào 429."""
@@ -766,11 +767,10 @@ class DiscordDATService:
 
         with self._interaction_lock:
             now_ts = time.time()
-            # Nhịp gửi lệnh giống tốc độ tay người (~0.9-1.1s giữa 2 lệnh dồn) để bảo vệ tuyệt đối tài khoản Discord;
-            # lệnh đơn lẻ đầu tiên vẫn bay đi ngay lập tức (0ms chờ)!
-            base_gap = 0.75 if has_relay else (1.15 if is_cloud else 0.65)
-            safety_extra = (1.5 if is_cloud else 0.8) if (now_ts - getattr(self, '_last_429_ts', 0.0) < 180.0) else 0.0
-            min_gap = base_gap + safety_extra + random.uniform(0.15, 0.35)
+            # Lệnh đơn lẻ đầu tiên bay đi ngay lập tức (0ms chờ); các lệnh dồn liên tiếp giãn nhịp tự nhiên an toàn
+            base_gap = 0.55 if has_relay else (0.85 if is_cloud else 0.45)
+            safety_extra = (1.2 if is_cloud else 0.6) if (now_ts - getattr(self, '_last_429_ts', 0.0) < 180.0) else 0.0
+            min_gap = base_gap + safety_extra + random.uniform(0.08, 0.20)
             target_ts = max(now_ts, self._last_interaction_time + min_gap)
             self._last_interaction_time = target_ts
         wait_sec = target_ts - time.time()
@@ -912,7 +912,7 @@ class DiscordDATService:
         allowed = {str(my_uid), '1380376964304474173', '1380096710386384937', '1574670927948423262'}
         return i_uid not in allowed
 
-    def is_connected(self):
+    def is_connected(self, allow_network=True):
         if not self.token:
             return False
         now = time.time()
@@ -921,6 +921,8 @@ class DiscordDATService:
             return True
         if self._cached_conn_status is False and (now - self._last_conn_check < 15):
             return False
+        if not allow_network:
+            return self._cached_conn_status is not False and len(str(self.token).strip()) > 20
         try:
             resp = self._http_request('GET', 'https://discord.com/api/v9/users/@me', timeout=(2.0, 3.5), wall_timeout=5.0)
             if resp.status_code == 200:
@@ -1487,8 +1489,8 @@ class DiscordDATService:
         my_uid = str(my_info.get('id') or '') if my_info else ''
         t_start = time.time()
         poll_deadline = min(overall_deadline, t_start + float(timeout_sec))
-        # Đợi nhịp đầu 0.9s trên Cloud (Bot không bao giờ phản hồi dưới 1s) để tiết kiệm GET bảo vệ tài khoản
-        time.sleep((0.90 + random.uniform(0.05, 0.20)) if getattr(self, '_is_cloud', False) else 0.35)
+        # Đợi nhịp đầu ngắn để bắt phản hồi bot ngay khi vừa xử lý xong
+        time.sleep((0.60 + random.uniform(0.05, 0.15)) if getattr(self, '_is_cloud', False) else 0.22)
         multi_courses_detected = None
         poll_after_id = latest_id
 
@@ -1505,6 +1507,7 @@ class DiscordDATService:
                 else:
                     st_p, fetched_msgs, ra_p = self._fetch_channel_messages(
                         limit=25,
+                        max_cache_age=0.0,
                         timeout=(1.8, 2.8),
                         wall_timeout=3.8,
                         max_429_wait=min(max_429_wait, 10.0),
@@ -2196,7 +2199,7 @@ class DiscordDATService:
 
                     st_code, msgs, ra_w = self._fetch_channel_messages(
                         limit=10,
-                        max_cache_age=(10.0 if is_cloud else 1.0),
+                        max_cache_age=(6.0 if is_cloud else 0.0),
                         timeout=(2.0, 3.0),
                         wall_timeout=5.0,
                         max_429_wait=0.0,
