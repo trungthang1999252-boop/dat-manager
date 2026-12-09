@@ -61,9 +61,9 @@ os.makedirs(CABIN_DIR, exist_ok=True)
 # Khởi tạo Services
 if os.environ.get('DAT_TESTING') != '1':
     ds = discord_service.DiscordDATService()
-    init_token = discord_service.auto_detect_discord_token()
-    if init_token:
-        ds.set_token(init_token)
+    if ds.token:
+        ds._cached_conn_status = True
+        ds._last_conn_check = time.time()
 else:
     ds = discord_service.DiscordDATService(token='test_token')
 db = database.StudentDatabase()
@@ -151,7 +151,7 @@ def api_ping():
         'online': True,
         'timestamp': time.time(),
         'uptime': time.time(),
-        'connected': ds.is_connected()
+        'connected': ds.is_connected(allow_network=False)
     })
 
 
