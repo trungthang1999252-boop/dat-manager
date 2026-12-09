@@ -589,21 +589,26 @@ class DiscordDATService:
         return self.latest_msg_id
 
     def _adaptive_poll_sleep(self, elapsed):
-        """Nhịp chờ poll thích ứng: nhanh tức thì khi dùng Relay/Local, giãn nhẹ khi Cloud đi trực tiếp."""
-        if getattr(self, '_is_cloud', False) and not self._get_custom_api_base():
-            if elapsed < 4.0:
-                time.sleep(0.85 + random.uniform(0.05, 0.15))
-            elif elapsed < 10.0:
-                time.sleep(1.25 + random.uniform(0.08, 0.20))
+        """
+        Nhịp chờ poll thích ứng chuẩn an toàn tài khoản Discord (human-like + anti-flag):
+        - Luôn có jitter ngẫu nhiên, tránh bắn HTTP GET quá dày (<= 1 req/s trên Cloud/Relay)
+        - Tự động giãn thêm +1.0s nếu trong 3 phút gần đây vừa gặp 429
+        """
+        recent_429_guard = 1.0 if (time.time() - getattr(self, '_last_429_ts', 0.0) < 180.0) else 0.0
+        if getattr(self, '_is_cloud', False):
+            if elapsed < 6.0:
+                time.sleep(0.80 + recent_429_guard + random.uniform(0.10, 0.25))
+            elif elapsed < 18.0:
+                time.sleep(1.20 + recent_429_guard + random.uniform(0.15, 0.35))
             else:
-                time.sleep(1.75 + random.uniform(0.10, 0.25))
+                time.sleep(1.70 + recent_429_guard + random.uniform(0.20, 0.45))
             return
-        if elapsed < 3.0:
-            time.sleep(0.26 + random.uniform(0.02, 0.08))
-        elif elapsed < 8.0:
-            time.sleep(0.45 + random.uniform(0.03, 0.10))
+        if elapsed < 4.0:
+            time.sleep(0.55 + recent_429_guard + random.uniform(0.08, 0.20))
+        elif elapsed < 12.0:
+            time.sleep(0.85 + recent_429_guard + random.uniform(0.10, 0.25))
         else:
-            time.sleep(0.70 + random.uniform(0.05, 0.15))
+            time.sleep(1.25 + recent_429_guard + random.uniform(0.15, 0.30))
 
     def _observe_rate_limit_headers(self, resp, bucket='messages'):
         """Chủ động đọc header X-RateLimit-* của Discord để tự giãn nhịp TRƯỚC khi đâm vào 429."""
@@ -648,7 +653,8 @@ class DiscordDATService:
         is_cloud = getattr(self, '_is_cloud', False)
         has_relay = bool(self._get_custom_api_base())
         if max_cache_age is None:
-            max_cache_age = 0.25 if (has_relay or not is_cloud) else 1.15
+            # Gom GET an toàn: tối đa ~1 GET / 0.75s khi dùng Relay (1.15s nếu Cloud trực tiếp, 0.45s trên Local)
+            max_cache_age = 0.75 if (is_cloud and has_relay) else (1.15 if is_cloud else 0.45)
 
         # Kiểm tra cache tươi & gom yêu cầu đang chạy (single-flight)
         leader = False
@@ -760,10 +766,11 @@ class DiscordDATService:
 
         with self._interaction_lock:
             now_ts = time.time()
-            # Khi đi qua Edge Relay sạch: gửi siêu nhanh (0.30-0.42s); Cloud trực tiếp giãn 1.05s để tránh 429
-            base_gap = 0.30 if has_relay else (1.05 if is_cloud else 0.55)
-            safety_extra = (0.8 if (is_cloud and not has_relay) else 0.4) if (now_ts - getattr(self, '_last_429_ts', 0.0) < 90.0) else 0.0
-            min_gap = base_gap + safety_extra + random.uniform(0.05, 0.12 if has_relay else 0.25)
+            # Nhịp gửi lệnh giống tốc độ tay người (~0.9-1.1s giữa 2 lệnh dồn) để bảo vệ tuyệt đối tài khoản Discord;
+            # lệnh đơn lẻ đầu tiên vẫn bay đi ngay lập tức (0ms chờ)!
+            base_gap = 0.75 if has_relay else (1.15 if is_cloud else 0.65)
+            safety_extra = (1.5 if is_cloud else 0.8) if (now_ts - getattr(self, '_last_429_ts', 0.0) < 180.0) else 0.0
+            min_gap = base_gap + safety_extra + random.uniform(0.15, 0.35)
             target_ts = max(now_ts, self._last_interaction_time + min_gap)
             self._last_interaction_time = target_ts
         wait_sec = target_ts - time.time()
@@ -1480,7 +1487,8 @@ class DiscordDATService:
         my_uid = str(my_info.get('id') or '') if my_info else ''
         t_start = time.time()
         poll_deadline = min(overall_deadline, t_start + float(timeout_sec))
-        time.sleep(0.25 if (has_relay or not getattr(self, '_is_cloud', False)) else 0.65)
+        # Đợi nhịp đầu 0.9s trên Cloud (Bot không bao giờ phản hồi dưới 1s) để tiết kiệm GET bảo vệ tài khoản
+        time.sleep((0.90 + random.uniform(0.05, 0.20)) if getattr(self, '_is_cloud', False) else 0.35)
         multi_courses_detected = None
         poll_after_id = latest_id
 
