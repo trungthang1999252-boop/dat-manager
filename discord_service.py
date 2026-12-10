@@ -321,7 +321,7 @@ class DiscordDATService:
         attr = getattr(self.session, method_name.lower(), None)
         return attr is not None and 'unittest.mock' in str(type(attr))
 
-    DEFAULT_CLOUD_DISCORD_API_BASE = 'https://discord-api-relay.vercel.app/api/v9'
+    DEFAULT_CLOUD_DISCORD_API_BASE = 'https://discord-api-relay.trungthang1999252.workers.dev/api/v9'
 
     def _get_custom_api_base(self):
         raw = (os.environ.get('DISCORD_API_BASE') or '').strip().rstrip('/')
