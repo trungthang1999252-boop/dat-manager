@@ -2397,7 +2397,7 @@ def sync_course():
         for idx, course in enumerate(courses):
             if progress_cb:
                 progress_cb(done=idx, total=len(courses), current=course, message=f'Đang gửi /capnhatkhoa cho {course}...')
-            res = ds.sync_course(course, timeout_sec=20)
+            res = ds.sync_course(course, timeout_sec=35)
             is_ok = res.get('success', False)
             if is_ok:
                 success_count += 1
@@ -2407,12 +2407,14 @@ def sync_course():
                 'message': res.get('message') or res.get('error') or ''
             })
         courses_str = ', '.join(courses)
+        err_summary = '; '.join(r['message'] for r in course_results if not r['success'] and r.get('message'))
         return {
             'success': success_count > 0,
             'partial': success_count > 0,
             'courses': courses,
             'results': course_results,
             'success_count': success_count,
+            'error': None if success_count > 0 else (err_summary or f'Bot chưa phản hồi lệnh /capnhatkhoa cho {courses_str}.'),
             'message': f"Đã cập nhật {success_count}/{len(courses)} khóa ({courses_str}) từ Discord Bot!"
         }
 
