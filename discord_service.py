@@ -1867,7 +1867,7 @@ class DiscordDATService:
 
         return {'success': False, 'error': 'Bot phản hồi quá lâu hoặc không tìm thấy dữ liệu học viên này.'}
 
-    def sync_course(self, course_name, timeout_sec=20):
+    def sync_course(self, course_name, timeout_sec=35):
         """
         Gửi lệnh /capnhatkhoa khoa: <course_name> tới Discord Bot để cập nhật
         dữ liệu thời lượng học lý thuyết, môn học TT14, cabin mới nhất từ Google Sheet/LMS của trường.
@@ -1876,10 +1876,20 @@ class DiscordDATService:
         if not c_name:
             return {'success': False, 'error': 'Tên khóa học không được để trống.'}
 
-        # Lấy mốc ID tin nhắn mới nhất trước khi gửi lệnh (tận dụng cache nếu còn mới)
-        latest_id = self._get_anchor_msg_id(max_age_sec=15.0)
+        # Lấy mốc ID tin nhắn mới nhất trước khi gửi lệnh (ưu tiên RAM Gateway 0ms)
+        latest_id = self.latest_msg_id
+        if self._gw_msgs:
+            try:
+                max_gw_id = max(self._gw_msgs.keys(), key=lambda x: int(x) if str(x).isdigit() else 0)
+                if self._is_newer_msg(max_gw_id, latest_id):
+                    latest_id = max_gw_id
+            except Exception:
+                pass
+        if not latest_id:
+            latest_id = self._get_anchor_msg_id(max_age_sec=15.0)
 
-        payload = self.build_interaction_payload('capnhatkhoa', [{'type': 3, 'name': 'khoa', 'value': c_name}])
+        options = [{'type': 3, 'name': 'khoa', 'value': c_name}]
+        payload = self.build_interaction_payload('capnhatkhoa', options)
 
         t_start = time.time()
         try:
@@ -1892,25 +1902,63 @@ class DiscordDATService:
         except Exception as e:
             return {'success': False, 'error': f'Không thể gửi lệnh: {str(e)}'}
 
-        time.sleep(0.25)
         my_uid = str((self.get_user_info(allow_network=False) or {}).get('id') or '')
+        sent_nonce = str(payload.get('nonce') or '')
+        poll_deadline = t_start + float(timeout_sec)
         poll_after_id = latest_id
-        while time.time() - t_start < timeout_sec:
-            poll_url = self._build_poll_url(poll_after_id, limit=10, fallback_limit=5)
-            try:
-                r_poll = self._http_request('GET', poll_url, timeout=(2.5, 6.5), wall_timeout=8.5)
-                raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
-            except Exception:
-                raw_msgs = []
-            poll_after_id = self._advance_poll_cursor(raw_msgs, poll_after_id, 10)
+        gw_retry_sent = False
+        last_http_poll_ts = 0.0
+
+        while time.time() < poll_deadline:
+            raw_msgs = []
+            gw_active = bool(self._gw_session_id and self._gw_thread and self._gw_thread.is_alive())
+            if gw_active and not self._is_session_mocked('get'):
+                with self._gw_msg_cond:
+                    fail_rc = self._gw_failed_nonces.get(sent_nonce)
+                if fail_rc is not None and not gw_retry_sent and (poll_deadline - time.time()) >= 8.0:
+                    gw_retry_sent = True
+                    try:
+                        retry_payload = self.build_interaction_payload('capnhatkhoa', options)
+                        sent_nonce = str(retry_payload.get('nonce') or '')
+                        self.send_interaction(retry_payload, timeout=(3.5, 10.5), max_retry_wait=3.0)
+                    except Exception:
+                        pass
+                raw_msgs = self._get_gw_messages_since(latest_id)
+                now_loop = time.time()
+                if now_loop - last_http_poll_ts >= 3.5:
+                    last_http_poll_ts = now_loop
+                    try:
+                        poll_url = self._build_poll_url(poll_after_id, limit=10, fallback_limit=5)
+                        r_poll = self._http_request('GET', poll_url, timeout=(2.5, 6.5), wall_timeout=8.5)
+                        if r_poll.status_code == 200:
+                            http_msgs = r_poll.json() or []
+                            by_id = {str(m.get('id')): m for m in raw_msgs if m.get('id')}
+                            for hm in http_msgs:
+                                if hm.get('id') and (latest_id is None or self._is_newer_msg(hm.get('id'), latest_id)):
+                                    by_id[str(hm.get('id'))] = hm
+                            raw_msgs = list(by_id.values())
+                    except Exception:
+                        pass
+            else:
+                poll_url = self._build_poll_url(poll_after_id, limit=10, fallback_limit=5)
+                try:
+                    r_poll = self._http_request('GET', poll_url, timeout=(2.5, 6.5), wall_timeout=8.5)
+                    raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
+                except Exception:
+                    raw_msgs = []
+                poll_after_id = self._advance_poll_cursor(raw_msgs, poll_after_id, 10)
 
             for m in raw_msgs:
                 mid = m.get('id')
                 if latest_id is None or self._is_newer_msg(mid, latest_id):
-                    if m.get('author', {}).get('id') == APP_ID and not self._is_other_user_interaction(m, my_uid):
-                        content = m.get('content', '')
-                        desc = m.get('embeds', [{}])[0].get('description', '') if m.get('embeds') else ''
-                        full_text = (content + ' ' + desc).strip()
+                    author_id = m.get('author', {}).get('id')
+                    author_name = m.get('author', {}).get('username', '')
+                    if (author_id == APP_ID or author_name == 'NLTB_Bot') and not self._is_other_user_interaction(m, my_uid):
+                        content = m.get('content', '') or ''
+                        embeds = m.get('embeds', []) or []
+                        title = embeds[0].get('title', '') if embeds else ''
+                        desc = embeds[0].get('description', '') if embeds else ''
+                        full_text = f"{content} {title} {desc}".strip()
                         if 'cập nhật khóa' in full_text.lower() or 'thành công' in full_text.lower() or '✅' in full_text:
                             self.latest_msg_id = mid
                             self._latest_msg_ts = time.time()
@@ -1920,7 +1968,12 @@ class DiscordDATService:
                             self._latest_msg_ts = time.time()
                             return {'success': False, 'error': full_text}
 
-            self._adaptive_poll_sleep(time.time() - t_start)
+            if gw_active:
+                wait_slice = min(0.8 if raw_msgs else 1.2, max(0.08, poll_deadline - time.time()))
+                with self._gw_msg_cond:
+                    self._gw_msg_cond.wait(timeout=wait_slice)
+            else:
+                self._adaptive_poll_sleep(time.time() - t_start)
 
         return {'success': False, 'error': f'Bot chưa phản hồi lệnh /capnhatkhoa cho khóa {c_name} trong {timeout_sec}s.'}
 
