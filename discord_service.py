@@ -464,7 +464,7 @@ class DiscordDATService:
             if self._channel_cache and (now - self._channel_cache_ts < max_age) and len(self._channel_cache) >= limit:
                 return self._channel_cache[:limit]
         try:
-            r = self._http_request('GET', f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit={limit}", timeout=(2.0, 3.5), wall_timeout=5.0)
+            r = self._http_request('GET', f"https://discord.com/api/v9/channels/{CHANNEL_ID}/messages?limit={limit}", timeout=(2.5, 6.0), wall_timeout=8.0)
             if r.status_code == 200:
                 msgs = r.json()
                 if isinstance(msgs, list):
@@ -483,7 +483,7 @@ class DiscordDATService:
         with self._registry_lock:
             try:
                 url = f"https://discord.com/api/v9/guilds/{GUILD_ID}/application-command-index"
-                r = self._http_request('GET', url, timeout=(2.0, 3.5), wall_timeout=5.5)
+                r = self._http_request('GET', url, timeout=(2.5, 6.5), wall_timeout=8.5)
                 if r.status_code == 200:
                     d = r.json()
                     if not isinstance(d, dict):
@@ -578,8 +578,8 @@ class DiscordDATService:
             st_c, msgs, _ = self._fetch_channel_messages(
                 limit=1,
                 max_cache_age=eff_age,
-                timeout=(1.8, 2.5),
-                wall_timeout=3.5,
+                timeout=(2.5, 6.0),
+                wall_timeout=8.0,
                 max_429_wait=4.0,
             )
             if st_c == 200 and msgs:
@@ -644,7 +644,7 @@ class DiscordDATService:
             b_until = 0.0
         return max(0.0, max(g_until, b_until) - now_ts)
 
-    def _fetch_channel_messages(self, limit=25, max_cache_age=None, timeout=(1.8, 2.8), wall_timeout=4.0, max_429_wait=12.0):
+    def _fetch_channel_messages(self, limit=25, max_cache_age=None, timeout=(2.5, 6.5), wall_timeout=8.5, max_429_wait=12.0):
         """
         Gom yêu cầu GET /messages (Single-Flight Coalescing + Short TTL Cache):
         - Nhiều thread/nút làm mới cùng chờ kết quả chỉ phát sinh ĐÚNG 1 HTTP GET trong mỗi cửa sổ cache.
@@ -750,7 +750,7 @@ class DiscordDATService:
                         ev.set()
         return result_tuple
 
-    def send_interaction(self, payload, timeout=(2.5, 4.5), max_retry_wait=15.0):
+    def send_interaction(self, payload, timeout=(3.5, 10.5), max_retry_wait=15.0):
         """
         Gửi lệnh interaction tới Discord API kèm cơ chế điều tiết nhịp & tự phục hồi 429:
         - Đặt slot thời gian dưới lock rồi nhả lock trước khi sleep/POST để tránh nghẽn đa luồng
@@ -777,7 +777,7 @@ class DiscordDATService:
         if wait_sec > 0:
             time.sleep(wait_sec)
 
-        resp = self._http_request('POST', interaction_url, json=payload, timeout=timeout, wall_timeout=7.5)
+        resp = self._http_request('POST', interaction_url, json=payload, timeout=timeout, wall_timeout=12.5)
         self._observe_rate_limit_headers(resp, bucket='interactions')
 
         if resp.status_code == 401:
@@ -797,7 +797,7 @@ class DiscordDATService:
             time.sleep(retry_after + 0.35)
             with self._interaction_lock:
                 self._last_interaction_time = max(time.time(), self._last_interaction_time)
-            resp = self._http_request('POST', interaction_url, json=payload, timeout=timeout, wall_timeout=7.5)
+            resp = self._http_request('POST', interaction_url, json=payload, timeout=timeout, wall_timeout=12.5)
             self._observe_rate_limit_headers(resp, bucket='interactions')
             if resp.status_code in (200, 204):
                 self._cached_conn_status = True
@@ -924,7 +924,7 @@ class DiscordDATService:
         if not allow_network:
             return self._cached_conn_status is not False and len(str(self.token).strip()) > 20
         try:
-            resp = self._http_request('GET', 'https://discord.com/api/v9/users/@me', timeout=(2.0, 3.5), wall_timeout=5.0)
+            resp = self._http_request('GET', 'https://discord.com/api/v9/users/@me', timeout=(2.5, 6.0), wall_timeout=8.0)
             if resp.status_code == 200:
                 self._cached_conn_status = True
                 self._last_conn_check = now
@@ -973,7 +973,7 @@ class DiscordDATService:
         if not allow_network:
             return self._cached_user_info
         try:
-            resp = self._http_request('GET', 'https://discord.com/api/v9/users/@me', timeout=(2.0, 3.0), wall_timeout=4.5)
+            resp = self._http_request('GET', 'https://discord.com/api/v9/users/@me', timeout=(2.5, 6.0), wall_timeout=8.0)
             if resp.status_code == 200:
                 data = resp.json()
                 self._cached_user_info = data
@@ -1392,8 +1392,8 @@ class DiscordDATService:
                 st_b1, raw_recent, ra_b1 = self._fetch_channel_messages(
                     limit=scan_limit,
                     max_cache_age=b1_cache_age,
-                    timeout=(1.8, 2.2),
-                    wall_timeout=3.0,
+                    timeout=(2.5, 6.0),
+                    wall_timeout=8.0,
                     max_429_wait=max_429_wait,
                 )
                 print(f"[DAT Trace] B1 status={st_b1}", flush=True)
@@ -1454,7 +1454,7 @@ class DiscordDATService:
         try:
             print(f"[DAT Trace] B2 send_interaction /{command} q={q_clean}", flush=True)
             t_b2 = time.time()
-            resp = self.send_interaction(payload, timeout=(2.5, 4.5), max_retry_wait=max_429_wait)
+            resp = self.send_interaction(payload, timeout=(3.5, 10.5), max_retry_wait=max_429_wait)
             # Bù thời gian chờ rate-limit (nếu có) vào deadline để không bị timeout oan khi poll
             b2_elapsed = time.time() - t_b2
             if b2_elapsed > 2.0:
@@ -1465,7 +1465,7 @@ class DiscordDATService:
             if resp.status_code not in (200, 204) and '10005' in resp.text:
                 if self.refresh_command_index():
                     payload = self.build_interaction_payload(command, options)
-                    resp = self.send_interaction(payload, timeout=(2.5, 4.5), max_retry_wait=max_429_wait)
+                    resp = self.send_interaction(payload, timeout=(3.5, 10.5), max_retry_wait=max_429_wait)
 
             if resp.status_code not in (200, 204):
                 print(f"[Discord Error {resp.status_code}] {resp.text}")
@@ -1498,7 +1498,7 @@ class DiscordDATService:
             try:
                 if self._is_session_mocked('get'):
                     poll_url = self._build_poll_url(poll_after_id, limit=25, fallback_limit=15)
-                    r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=3.8)
+                    r_poll = self._http_request('GET', poll_url, timeout=(2.5, 6.5), wall_timeout=8.5)
                     if r_poll.status_code == 429:
                         ra_p = self._record_429(r_poll, bucket='messages')
                         time.sleep(min(ra_p + 0.3, 6.0))
@@ -1508,8 +1508,8 @@ class DiscordDATService:
                     st_p, fetched_msgs, ra_p = self._fetch_channel_messages(
                         limit=25,
                         max_cache_age=0.0,
-                        timeout=(1.8, 2.8),
-                        wall_timeout=3.8,
+                        timeout=(2.5, 6.5),
+                        wall_timeout=8.5,
                         max_429_wait=min(max_429_wait, 10.0),
                     )
                     if st_p == 429:
@@ -1627,7 +1627,7 @@ class DiscordDATService:
 
         t_start = time.time()
         try:
-            resp = self.send_interaction(payload, timeout=6)
+            resp = self.send_interaction(payload, timeout=(3.5, 10.5))
 
             if resp.status_code not in (200, 204):
                 if resp.status_code == 401 or '401' in resp.text or 'Unauthorized' in resp.text:
@@ -1642,7 +1642,7 @@ class DiscordDATService:
         while time.time() - t_start < timeout_sec:
             poll_url = self._build_poll_url(poll_after_id, limit=10, fallback_limit=5)
             try:
-                r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=4.0)
+                r_poll = self._http_request('GET', poll_url, timeout=(2.5, 6.5), wall_timeout=8.5)
                 raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
             except Exception:
                 raw_msgs = []
@@ -1687,7 +1687,7 @@ class DiscordDATService:
 
         t_start = time.time()
         try:
-            resp = self.send_interaction(payload, timeout=6)
+            resp = self.send_interaction(payload, timeout=(3.5, 10.5))
 
             if resp.status_code not in (200, 204):
                 if resp.status_code == 401 or '401' in resp.text or 'Unauthorized' in resp.text:
@@ -1702,7 +1702,7 @@ class DiscordDATService:
         while time.time() - t_start < timeout_sec:
             poll_url = self._build_poll_url(poll_after_id, limit=10, fallback_limit=5)
             try:
-                r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=4.0)
+                r_poll = self._http_request('GET', poll_url, timeout=(2.5, 6.5), wall_timeout=8.5)
                 raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
             except Exception:
                 raw_msgs = []
@@ -1781,7 +1781,7 @@ class DiscordDATService:
 
         t_start = time.time()
         try:
-            resp = self.send_interaction(payload, timeout=6)
+            resp = self.send_interaction(payload, timeout=(3.5, 10.5))
             if resp.status_code not in (200, 204):
                 return {'online': False, 'details': f'Lỗi Discord: {resp.status_code}'}
         except Exception as e:
@@ -1793,7 +1793,7 @@ class DiscordDATService:
         while time.time() - t_start < timeout_sec:
             poll_url = self._build_poll_url(poll_after_id, limit=10, fallback_limit=4)
             try:
-                r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=4.0)
+                r_poll = self._http_request('GET', poll_url, timeout=(2.5, 6.5), wall_timeout=8.5)
                 raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
             except Exception:
                 raw_msgs = []
@@ -1847,7 +1847,7 @@ class DiscordDATService:
 
         t_start = time.time()
         try:
-            resp = self.send_interaction(payload_dongbo, timeout=6)
+            resp = self.send_interaction(payload_dongbo, timeout=(3.5, 10.5))
             if resp.status_code not in (200, 204):
                 if resp.status_code == 401 or '401' in resp.text or 'Unauthorized' in resp.text:
                     return {'success': False, 'is_auth_error': True, 'error': 'Mã Token Discord đã hết hạn! Vui lòng cập nhật Token mới.'}
@@ -1864,7 +1864,7 @@ class DiscordDATService:
         while time.time() - t_start < timeout_sec:
             poll_url = self._build_poll_url(poll_after_id, limit=10, fallback_limit=4)
             try:
-                r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=4.0)
+                r_poll = self._http_request('GET', poll_url, timeout=(2.5, 6.5), wall_timeout=8.5)
                 raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
             except Exception:
                 raw_msgs = []
@@ -1902,11 +1902,11 @@ class DiscordDATService:
                 {'type': 3, 'name': 'biensoxe', 'value': c_plate}
             ])
             try:
-                resp_fb = self.send_interaction(payload_fallback, timeout=6)
+                resp_fb = self.send_interaction(payload_fallback, timeout=(3.5, 10.5))
                 if resp_fb.status_code not in (200, 204):
                     return {'success': False, 'error': f'Lỗi gửi lệnh dự phòng /dongbotc: {resp_fb.status_code}'}
                 time.sleep(1.8)
-                r_poll2 = self._http_request('GET', poll_url, timeout=(2.0, 3.5), wall_timeout=5.0)
+                r_poll2 = self._http_request('GET', poll_url, timeout=(2.5, 6.5), wall_timeout=8.5)
                 if r_poll2.status_code == 200:
                     for m in r_poll2.json():
                         mid2 = m.get('id')
@@ -2046,7 +2046,7 @@ class DiscordDATService:
         payload = self.build_interaction_payload(cmd_name, options_list or [])
         t_start = time.time()
         try:
-            resp = self.send_interaction(payload, timeout=6)
+            resp = self.send_interaction(payload, timeout=(3.5, 10.5))
             if resp.status_code not in (200, 204):
                 if resp.status_code == 401 or '401' in resp.text or 'Unauthorized' in resp.text:
                     return {'success': False, 'is_auth_error': True, 'error': 'Mã Token Discord đã hết hạn!'}
@@ -2061,7 +2061,7 @@ class DiscordDATService:
         while time.time() - t_start < timeout_sec:
             poll_url = self._build_poll_url(poll_after_id, limit=10, fallback_limit=6)
             try:
-                r_poll = self._http_request('GET', poll_url, timeout=(1.8, 2.8), wall_timeout=4.0)
+                r_poll = self._http_request('GET', poll_url, timeout=(2.5, 6.5), wall_timeout=8.5)
                 raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
             except Exception:
                 raw_msgs = []
