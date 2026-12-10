@@ -592,7 +592,8 @@ class DiscordDATService:
                                         'op': 2,
                                         'd': {
                                             'token': target_tok,
-                                            'capabilities': 16381,
+                                            'capabilities': 0,
+                                            'large_threshold': 50,
                                             'properties': {
                                                 'os': 'Windows',
                                                 'browser': 'Discord Client',
@@ -1530,10 +1531,45 @@ class DiscordDATService:
                     'error': f'Máy chủ Cloud (Render) đang bị Discord giới hạn tạm thời (429). Vui lòng thử lại sau ~{int(rl_rem) + 1} giây hoặc dùng bản Local trên máy tính!'
                 }
 
-        # BƯỚC 1: FAST SCAN & lấy neo tin nhắn mới nhất (anchor_id)
+        # BƯỚC 1: Kiểm tra nhanh RAM Gateway (0ms) khi force=False, sau đó mới fallback HTTP nếu cần
         latest_id = self.latest_msg_id
         q_no_acc = strip_vietnamese_accents(q_lower)
         has_relay = bool(self._get_custom_api_base())
+        if not force and self._gw_msgs:
+            try:
+                gw_recent = sorted(self._gw_msgs.values(), key=lambda x: int(x.get('id') or 0), reverse=True)[:15]
+                if gw_recent:
+                    latest_id = gw_recent[0].get('id') or latest_id
+                    from datetime import datetime, timezone
+                    now_utc = datetime.now(timezone.utc)
+                    for m in gw_recent:
+                        ts_str = m.get('timestamp', '')
+                        if ts_str:
+                            try:
+                                msg_dt = datetime.fromisoformat(ts_str.replace('Z', '+00:00'))
+                                if (now_utc - msg_dt).total_seconds() > 60:
+                                    continue
+                            except Exception:
+                                continue
+                        for st in self.parse_discord_message(m):
+                            st_mahv = st.get('mahv', '').lower()
+                            st_cccd = st.get('cccd', '').lower()
+                            st_hoten = st.get('hoten', '').lower()
+                            st_no_acc = strip_vietnamese_accents(st_hoten)
+                            matched = (
+                                (q_lower and (q_lower == st_mahv or q_lower == st_cccd or q_lower == st_hoten))
+                                or (q_no_acc and (q_no_acc == st_no_acc or (len(q_no_acc) >= 4 and (q_no_acc in st_no_acc or st_no_acc in q_no_acc))))
+                                or (q_lower and (q_lower in st_mahv or (len(q_lower) >= 6 and q_lower in st_cccd)))
+                            )
+                            if matched:
+                                if command == 'dat' and not st.get('is_phien_embed') and (st.get('songay_str') or st.get('lich_trinh_ngay') or st.get('is_dat_embed') or st.get('quangduong', 0) > 0):
+                                    return {'success': True, 'data': [st], 'source': 'gateway_ram_cache'}
+                                elif command == 'phien' and (st.get('is_phien_embed') or st.get('pdf_url')):
+                                    return {'success': True, 'data': [st], 'source': 'gateway_ram_cache'}
+                                elif command == 'lythuyet' and (st.get('has_lythuyet') or st.get('lythuyet_pdf_url')):
+                                    return {'success': True, 'data': [st], 'source': 'gateway_ram_cache'}
+            except Exception:
+                pass
         b1_cache_window = 180.0 if getattr(self, '_is_cloud', False) else (90.0 if getattr(self, '_watcher_running', False) else 35.0)
         # Khi force=True và đang dùng Edge Relay: bắn lệnh POST ngay tức thì (dùng snowflake mốc 2s trước), bỏ qua B1 GET dư thừa!
         skip_b1 = bool(force and (has_relay or (latest_id and (time.time() - getattr(self, '_latest_msg_ts', 0.0) < b1_cache_window))))
@@ -1671,30 +1707,30 @@ class DiscordDATService:
                     except Exception:
                         pass
                 raw_msgs = self._get_gw_messages_since(latest_id)
-                if not raw_msgs:
-                    # Fallback HTTP định kỳ mỗi 4.5s phòng trường hợp Gateway bỏ lỡ tin nhắn
-                    now_loop = time.time()
-                    if now_loop - last_http_poll_ts >= 4.5:
-                        last_http_poll_ts = now_loop
-                        try:
-                            st_p, fetched_msgs, ra_p = self._fetch_channel_messages(
-                                limit=25,
-                                max_cache_age=0.0,
-                                timeout=(2.5, 6.5),
-                                wall_timeout=8.5,
-                                max_429_wait=min(max_429_wait, 10.0),
-                            )
-                            trace['b3_polls'] += 1
-                            trace['b3_last_st'] = st_p
-                            if st_p == 200:
-                                raw_msgs = [m for m in fetched_msgs if self._is_newer_msg(m.get('id'), latest_id)]
-                        except Exception as e_poll:
-                            trace['b3_last_err'] = str(e_poll)
-                    else:
-                        wait_slice = min(1.2, max(0.1, poll_deadline - time.time()))
-                        with self._gw_msg_cond:
-                            self._gw_msg_cond.wait(timeout=wait_slice)
-                        raw_msgs = self._get_gw_messages_since(latest_id)
+                now_loop = time.time()
+                # Fallback HTTP định kỳ mỗi 3.0s độc lập với việc gw có tin nhắn của người khác hay không
+                if now_loop - last_http_poll_ts >= 3.0:
+                    last_http_poll_ts = now_loop
+                    try:
+                        st_p, fetched_msgs, ra_p = self._fetch_channel_messages(
+                            limit=10,
+                            max_cache_age=0.0,
+                            timeout=(2.5, 6.5),
+                            wall_timeout=8.5,
+                            max_429_wait=min(max_429_wait, 10.0),
+                        )
+                        trace['b3_polls'] += 1
+                        trace['b3_last_st'] = st_p
+                        if st_p == 200 and fetched_msgs:
+                            http_newer = [m for m in fetched_msgs if self._is_newer_msg(m.get('id'), latest_id)]
+                            if http_newer:
+                                by_id = {str(m.get('id')): m for m in raw_msgs if m.get('id')}
+                                for hm in http_newer:
+                                    if hm.get('id'):
+                                        by_id[str(hm.get('id'))] = hm
+                                raw_msgs = list(by_id.values())
+                    except Exception as e_poll:
+                        trace['b3_last_err'] = str(e_poll)
             else:
                 try:
                     if self._is_session_mocked('get'):
@@ -1810,10 +1846,9 @@ class DiscordDATService:
             if not gw_active:
                 self._adaptive_poll_sleep(elapsed)
             else:
-                # Nếu Gateway đã nhận tin nhắn nhưng là trạng thái bot đang xử lý (chưa có embed/PDF), đợi ngắn 0.35s để nhận MESSAGE_UPDATE
-                if raw_msgs:
-                    with self._gw_msg_cond:
-                        self._gw_msg_cond.wait(timeout=0.35)
+                wait_slice = min(0.6 if raw_msgs else 1.0, max(0.08, poll_deadline - time.time()))
+                with self._gw_msg_cond:
+                    self._gw_msg_cond.wait(timeout=wait_slice)
 
         if multi_courses_detected:
             c_str = ", ".join(multi_courses_detected)
