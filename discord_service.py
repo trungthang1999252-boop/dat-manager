@@ -303,6 +303,14 @@ class DiscordDATService:
         self._gw_ready_ev = threading.Event()
         self._gw_lock = threading.Lock()
         self._gw_thread = None
+        self._gw_msgs = {}
+        self._gw_failed_nonces = {}
+        self._gw_msg_cond = threading.Condition()
+        if self.token and len(str(self.token).strip()) >= 50 and 'unittest' not in sys.modules:
+            try:
+                self._ensure_gateway_session_id(wait_sec=0)
+            except Exception:
+                pass
         self._rate_limit_until = 0.0
         self._rl_global_until = 0.0
         self._rl_messages_until = 0.0
@@ -462,6 +470,10 @@ class DiscordDATService:
             self._last_conn_check = 0
             self._gw_session_id = None
             self._gw_ready_ev.clear()
+            with self._gw_msg_cond:
+                self._gw_msgs.clear()
+                self._gw_failed_nonces.clear()
+                self._gw_msg_cond.notify_all()
         # Cập nhật cache an toàn
         _save_discord_token_config(token)
 
@@ -613,6 +625,32 @@ class DiscordDATService:
                                                 if sid:
                                                     self._gw_session_id = sid
                                                     self._gw_ready_ev.set()
+                                            elif pkt.get('t') in ('MESSAGE_CREATE', 'MESSAGE_UPDATE'):
+                                                d = pkt.get('d') or {}
+                                                if str(d.get('channel_id') or '') == str(CHANNEL_ID):
+                                                    mid = str(d.get('id') or '')
+                                                    if mid:
+                                                        with self._gw_msg_cond:
+                                                            if pkt.get('t') == 'MESSAGE_UPDATE' and mid in self._gw_msgs:
+                                                                merged = dict(self._gw_msgs[mid])
+                                                                merged.update(d)
+                                                                self._gw_msgs[mid] = merged
+                                                            else:
+                                                                self._gw_msgs[mid] = d
+                                                            if len(self._gw_msgs) > 60:
+                                                                oldest_keys = sorted(self._gw_msgs.keys(), key=lambda x: int(x) if x.isdigit() else 0)[:-60]
+                                                                for ok in oldest_keys:
+                                                                    self._gw_msgs.pop(ok, None)
+                                                            self._gw_msg_cond.notify_all()
+                                            elif pkt.get('t') == 'INTERACTION_FAILURE':
+                                                d = pkt.get('d') or {}
+                                                n_val = str(d.get('nonce') or '')
+                                                if n_val:
+                                                    with self._gw_msg_cond:
+                                                        self._gw_failed_nonces[n_val] = d.get('reason_code')
+                                                        if len(self._gw_failed_nonces) > 50:
+                                                            self._gw_failed_nonces.clear()
+                                                        self._gw_msg_cond.notify_all()
                                         except asyncio.TimeoutError:
                                             continue
                             except Exception:
@@ -628,8 +666,14 @@ class DiscordDATService:
                 self._gw_thread = threading.Thread(target=_gw_runner, args=(tok,), daemon=True, name="DiscordGateway")
                 self._gw_thread.start()
 
-        self._gw_ready_ev.wait(timeout=wait_sec)
+        if wait_sec and wait_sec > 0:
+            self._gw_ready_ev.wait(timeout=wait_sec)
         return self._gw_session_id
+
+    def _get_gw_messages_since(self, after_id):
+        """Lấy danh sách tin nhắn mới hơn after_id đã nhận realtime qua Gateway WebSocket."""
+        with self._gw_msg_cond:
+            return [m for mid, m in self._gw_msgs.items() if self._is_newer_msg(mid, after_id)]
 
     def build_interaction_payload(self, cmd_name, options, extra_data=None):
         """
@@ -1596,44 +1640,88 @@ class DiscordDATService:
         except Exception as e:
             return {'success': False, 'error': f'Không thể gửi lệnh: {str(e)}'}
 
-        # BƯỚC 3: Chờ và bóc tách phản hồi Bot (gom request GET dùng chung để chống 429 trên Cloud)
+        # BƯỚC 3: Chờ và bóc tách phản hồi Bot (ưu tiên realtime Gateway WebSocket, fallback HTTP GET)
         my_info = self.get_user_info(allow_network=False)
         my_uid = str(my_info.get('id') or '') if my_info else ''
         t_start = time.time()
         poll_deadline = min(overall_deadline, t_start + float(timeout_sec))
-        # Đợi nhịp đầu ngắn để bắt phản hồi bot ngay khi vừa xử lý xong
-        time.sleep((0.60 + random.uniform(0.05, 0.15)) if getattr(self, '_is_cloud', False) else 0.22)
+        sent_nonce = str(payload.get('nonce') or '')
+        gw_active = bool(self._gw_session_id and self._gw_thread and self._gw_thread.is_alive())
+        # Đợi nhịp đầu ngắn (nếu Gateway đang mở, chỉ cần đợi điều kiện wake-up)
+        if not gw_active:
+            time.sleep((0.60 + random.uniform(0.05, 0.15)) if getattr(self, '_is_cloud', False) else 0.22)
         multi_courses_detected = None
         poll_after_id = latest_id
-        direct_fallback_sent = False
+        gw_retry_sent = False
+        last_http_poll_ts = 0.0
 
         while time.time() < poll_deadline:
-            try:
-                if self._is_session_mocked('get'):
-                    poll_url = self._build_poll_url(poll_after_id, limit=25, fallback_limit=15)
-                    r_poll = self._http_request('GET', poll_url, timeout=(2.5, 6.5), wall_timeout=8.5)
-                    if r_poll.status_code == 429:
-                        ra_p = self._record_429(r_poll, bucket='messages')
-                        time.sleep(min(ra_p + 0.3, 6.0))
-                        continue
-                    raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
-                else:
-                    st_p, fetched_msgs, ra_p = self._fetch_channel_messages(
-                        limit=25,
-                        max_cache_age=0.0,
-                        timeout=(2.5, 6.5),
-                        wall_timeout=8.5,
-                        max_429_wait=min(max_429_wait, 10.0),
-                    )
-                    trace['b3_polls'] += 1
-                    trace['b3_last_st'] = st_p
-                    if st_p == 429:
-                        time.sleep(min(max(ra_p, 1.5) + 0.3, 6.0))
-                        continue
-                    raw_msgs = [m for m in fetched_msgs if self._is_newer_msg(m.get('id'), latest_id)] if st_p == 200 else []
-            except Exception as e_poll:
-                trace['b3_last_err'] = str(e_poll)
-                raw_msgs = []
+            raw_msgs = []
+            gw_active = bool(self._gw_session_id and self._gw_thread and self._gw_thread.is_alive())
+            if gw_active and not self._is_session_mocked('get'):
+                # Kiểm tra lỗi INTERACTION_FAILURE từ Bot (reason_code=2): thử gửi lại 1 lần ngay thay vì đợi 40s
+                with self._gw_msg_cond:
+                    fail_rc = self._gw_failed_nonces.get(sent_nonce)
+                if fail_rc is not None and not gw_retry_sent and (poll_deadline - time.time()) >= 8.0:
+                    gw_retry_sent = True
+                    try:
+                        retry_payload = self.build_interaction_payload(command, options)
+                        sent_nonce = str(retry_payload.get('nonce') or '')
+                        self.send_interaction(retry_payload, timeout=(3.5, 10.5), max_retry_wait=3.0)
+                    except Exception:
+                        pass
+                raw_msgs = self._get_gw_messages_since(latest_id)
+                if not raw_msgs:
+                    # Fallback HTTP định kỳ mỗi 4.5s phòng trường hợp Gateway bỏ lỡ tin nhắn
+                    now_loop = time.time()
+                    if now_loop - last_http_poll_ts >= 4.5:
+                        last_http_poll_ts = now_loop
+                        try:
+                            st_p, fetched_msgs, ra_p = self._fetch_channel_messages(
+                                limit=25,
+                                max_cache_age=0.0,
+                                timeout=(2.5, 6.5),
+                                wall_timeout=8.5,
+                                max_429_wait=min(max_429_wait, 10.0),
+                            )
+                            trace['b3_polls'] += 1
+                            trace['b3_last_st'] = st_p
+                            if st_p == 200:
+                                raw_msgs = [m for m in fetched_msgs if self._is_newer_msg(m.get('id'), latest_id)]
+                        except Exception as e_poll:
+                            trace['b3_last_err'] = str(e_poll)
+                    else:
+                        wait_slice = min(1.2, max(0.1, poll_deadline - time.time()))
+                        with self._gw_msg_cond:
+                            self._gw_msg_cond.wait(timeout=wait_slice)
+                        raw_msgs = self._get_gw_messages_since(latest_id)
+            else:
+                try:
+                    if self._is_session_mocked('get'):
+                        poll_url = self._build_poll_url(poll_after_id, limit=25, fallback_limit=15)
+                        r_poll = self._http_request('GET', poll_url, timeout=(2.5, 6.5), wall_timeout=8.5)
+                        if r_poll.status_code == 429:
+                            ra_p = self._record_429(r_poll, bucket='messages')
+                            time.sleep(min(ra_p + 0.3, 6.0))
+                            continue
+                        raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
+                    else:
+                        st_p, fetched_msgs, ra_p = self._fetch_channel_messages(
+                            limit=25,
+                            max_cache_age=0.0,
+                            timeout=(2.5, 6.5),
+                            wall_timeout=8.5,
+                            max_429_wait=min(max_429_wait, 10.0),
+                        )
+                        trace['b3_polls'] += 1
+                        trace['b3_last_st'] = st_p
+                        if st_p == 429:
+                            time.sleep(min(max(ra_p, 1.5) + 0.3, 6.0))
+                            continue
+                        raw_msgs = [m for m in fetched_msgs if self._is_newer_msg(m.get('id'), latest_id)] if st_p == 200 else []
+                except Exception as e_poll:
+                    trace['b3_last_err'] = str(e_poll)
+                    raw_msgs = []
 
             if isinstance(raw_msgs, list) and raw_msgs:
                 try:
@@ -1719,22 +1807,13 @@ class DiscordDATService:
                         return {'success': True, 'data': matches}
 
             elapsed = time.time() - t_start
-            # Nếu đang dùng Relay trên Cloud mà sau 6.5s vẫn chưa thấy Bot phản hồi (nghi Relay bị silent-drop từ IP Cloud),
-            # tự động gửi bù 1 lần trực tiếp tới discord.com (không qua Relay) để cứu lệnh ngay lập tức.
-            if (
-                not direct_fallback_sent
-                and has_relay
-                and elapsed >= 6.5
-                and (poll_deadline - time.time()) >= 8.0
-            ):
-                direct_fallback_sent = True
-                try:
-                    fb_payload = self.build_interaction_payload(command, options)
-                    fb_resp = self.send_interaction(fb_payload, timeout=(3.5, 8.5), max_retry_wait=3.0, bypass_relay=True)
-                    trace['b2_direct_fallback'] = fb_resp.status_code
-                except Exception as e_fb:
-                    trace['b2_direct_fallback'] = f"ERR:{e_fb}"
-            self._adaptive_poll_sleep(elapsed)
+            if not gw_active:
+                self._adaptive_poll_sleep(elapsed)
+            else:
+                # Nếu Gateway đã nhận tin nhắn nhưng là trạng thái bot đang xử lý (chưa có embed/PDF), đợi ngắn 0.35s để nhận MESSAGE_UPDATE
+                if raw_msgs:
+                    with self._gw_msg_cond:
+                        self._gw_msg_cond.wait(timeout=0.35)
 
         if multi_courses_detected:
             c_str = ", ".join(multi_courses_detected)
