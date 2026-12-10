@@ -9463,7 +9463,7 @@ function copyIphoneUrl() {
                     showToast(data.error || 'Lỗi cập nhật khóa từ Bot', false);
                 }
             } catch (e) {
-                showToast('Lỗi kết nối máy chủ: ' + e.message, false);
+                showToast(e && e.message ? e.message : 'Lỗi kết nối máy chủ', false);
             } finally {
                 if (btn) {
                     btn.disabled = false;
