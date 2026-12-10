@@ -962,7 +962,7 @@ def query_student():
         res_dat = ds.query_student(target_query, command='dat', timeout_sec=40, force=force)
         print(f"[API /query] done /dat ok={res_dat.get('success')} err={res_dat.get('error')}", flush=True)
         if not res_dat.get('success'):
-            return jsonify({'success': False, 'error': res_dat.get('error', 'Lỗi tra cứu DAT.')})
+            return jsonify({'success': False, 'error': res_dat.get('error', 'Lỗi tra cứu DAT.'), 'trace': getattr(ds, '_last_query_trace', None)})
 
         raw_dat = res_dat.get('data')
         st_dat = raw_dat[0] if isinstance(raw_dat, list) and raw_dat else (raw_dat or {})
@@ -999,7 +999,7 @@ def query_student():
     if cmd_type == 'combo':
         res_dat = ds.query_student(target_query, command='dat', timeout_sec=32, force=force)
         if not res_dat.get('success'):
-            return jsonify({'success': False, 'error': res_dat.get('error', 'Lỗi tra cứu DAT.')})
+            return jsonify({'success': False, 'error': res_dat.get('error', 'Lỗi tra cứu DAT.'), 'trace': getattr(ds, '_last_query_trace', None)})
 
         raw_dat = res_dat.get('data')
         st_dat = raw_dat[0] if isinstance(raw_dat, list) and raw_dat else (raw_dat or {})
@@ -1055,7 +1055,7 @@ def query_student():
     if cmd_type == 'lythuyet':
         res_lt = ds.query_student(target_query, command='lythuyet', timeout_sec=40, force=force)
         if not res_lt.get('success'):
-            return jsonify({'success': False, 'error': res_lt.get('error', 'Lỗi tra cứu lý thuyết.')})
+            return jsonify({'success': False, 'error': res_lt.get('error', 'Lỗi tra cứu lý thuyết.'), 'trace': getattr(ds, '_last_query_trace', None)})
 
         raw_lt = res_lt.get('data')
         saved_list = []
