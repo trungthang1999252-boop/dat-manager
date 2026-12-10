@@ -1356,6 +1356,9 @@ class DiscordDATService:
         3. Poll bằng `after={anchor_id}&limit=25` với wall-timeout tuyệt đối để không bao giờ bị treo.
         """
         t_entry = time.time()
+        overall_deadline = t_entry + max(float(timeout_sec), 5.0) + 4.0
+        q_clean = str(query_text).strip()
+        q_lower = q_clean.lower()
         trace = {
             'cmd': command,
             'q': q_clean,
@@ -1369,9 +1372,6 @@ class DiscordDATService:
             'b3_last_err': None,
         }
         self._last_query_trace = trace
-        overall_deadline = t_entry + max(float(timeout_sec), 5.0) + 4.0
-        q_clean = str(query_text).strip()
-        q_lower = q_clean.lower()
 
         # Nếu IP đang trong thời gian cooldown 429 từ Discord:
         # Tự động chờ êm ái trong ngân sách cho phép (tối đa 15s khi timeout_sec=20) thay vì báo lỗi sớm ở 4.5s
