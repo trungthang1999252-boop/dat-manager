@@ -297,6 +297,7 @@ class DiscordDATService:
         self._interaction_lock = threading.Lock()
         self._last_interaction_time = 0.0
         self._last_429_ts = 0.0
+        self._last_query_trace = {}
         self._rate_limit_until = 0.0
         self._rl_global_until = 0.0
         self._rl_messages_until = 0.0
@@ -1355,6 +1356,19 @@ class DiscordDATService:
         3. Poll bằng `after={anchor_id}&limit=25` với wall-timeout tuyệt đối để không bao giờ bị treo.
         """
         t_entry = time.time()
+        trace = {
+            'cmd': command,
+            'q': q_clean,
+            'force': bool(force),
+            'has_relay': bool(self._get_custom_api_base()),
+            'api_base': self._get_active_api_base(),
+            'b1': None,
+            'b2': None,
+            'b3_polls': 0,
+            'b3_last_st': None,
+            'b3_last_err': None,
+        }
+        self._last_query_trace = trace
         overall_deadline = t_entry + max(float(timeout_sec), 5.0) + 4.0
         q_clean = str(query_text).strip()
         q_lower = q_clean.lower()
@@ -1460,6 +1474,7 @@ class DiscordDATService:
             if b2_elapsed > 2.0:
                 overall_deadline += min(b2_elapsed, 16.0)
             print(f"[DAT Trace] B2 resp={resp.status_code}", flush=True)
+            trace['b2'] = {'status': resp.status_code, 'elapsed': round(time.time() - t_b2, 2), 'cmd_id': payload.get('data', {}).get('id'), 'cmd_ver': payload.get('data', {}).get('version')}
 
             # Nếu Bot vừa cập nhật schema lệnh (10005), đồng bộ lại index và tự động gửi lại 1 lần
             if resp.status_code not in (200, 204) and '10005' in resp.text:
@@ -1512,11 +1527,14 @@ class DiscordDATService:
                         wall_timeout=8.5,
                         max_429_wait=min(max_429_wait, 10.0),
                     )
+                    trace['b3_polls'] += 1
+                    trace['b3_last_st'] = st_p
                     if st_p == 429:
                         time.sleep(min(max(ra_p, 1.5) + 0.3, 6.0))
                         continue
                     raw_msgs = [m for m in fetched_msgs if self._is_newer_msg(m.get('id'), latest_id)] if st_p == 200 else []
-            except Exception:
+            except Exception as e_poll:
+                trace['b3_last_err'] = str(e_poll)
                 raw_msgs = []
 
             if isinstance(raw_msgs, list) and raw_msgs:
