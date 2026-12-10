@@ -7492,7 +7492,7 @@
     }
   },
   "52001-20261012-000051": {
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1580418790309499100/avatar.jpg?ex=6b1b6732&is=6b1a15b2&hm=9b7f80e62948085f148d9bacc96f341494cc477f753fca1c661f7c5752ed93a7&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1580545208557506580/avatar.jpg?ex=6b1bdcee&is=6b1a8b6e&hm=256a7cae746a728e79563ff356008f7105af80f63668f8570ab504a56bab462f&",
     "cccd": "052301010960",
     "created_at": "23/11/2026 08:48:38",
     "dieukien_totnghiep": "Không",
@@ -7532,8 +7532,8 @@
     "lythuyet_reason": "Đang chờ tải báo cáo lý thuyết",
     "lythuyet_status": "Đang tải",
     "mahv": "52001-20261012-000051",
-    "msg_id": "1580418663742316686",
-    "msg_time": "2026-12-10T02:59:32.195000+00:00",
+    "msg_id": "1580545190899482645",
+    "msg_time": "2026-12-10T11:22:18.620000+00:00",
     "ngaysinh": "01/07/2001",
     "note": "",
     "overall_pct": 51.7,
@@ -7704,7 +7704,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (295.1/710 km), Thời gian DAT (thiếu 4.0h), Số ngày đường (3/5 ngày), Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "10/12/2026 03:25:39",
+    "updated_at": "10/12/2026 11:22:23",
     "xe_phan": "76A33872",
     "_force_unmark_deleted": true
   },
