@@ -298,6 +298,11 @@ class DiscordDATService:
         self._last_interaction_time = 0.0
         self._last_429_ts = 0.0
         self._last_query_trace = {}
+        self._gw_session_id = None
+        self._gw_token = None
+        self._gw_ready_ev = threading.Event()
+        self._gw_lock = threading.Lock()
+        self._gw_thread = None
         self._rate_limit_until = 0.0
         self._rl_global_until = 0.0
         self._rl_messages_until = 0.0
@@ -455,6 +460,8 @@ class DiscordDATService:
             self._cached_conn_status = None
             self._cached_user_info = None
             self._last_conn_check = 0
+            self._gw_session_id = None
+            self._gw_ready_ev.clear()
         # Cập nhật cache an toàn
         _save_discord_token_config(token)
 
@@ -535,16 +542,106 @@ class DiscordDATService:
         }
         return defaults.get(cmd_name, (CMD_DAT_ID, CMD_DAT_VER))
 
+    def _ensure_gateway_session_id(self, wait_sec=4.5):
+        """Giữ 1 kết nối Discord Gateway nhẹ ở nền để lấy session_id thật (tránh bị Discord silent-drop interaction)."""
+        tok = str(self.token or '').strip()
+        if not tok or len(tok) < 30:
+            return None
+        if self._is_session_mocked('get') or self._is_session_mocked('post'):
+            return None
+        with self._gw_lock:
+            if self._gw_session_id and self._gw_token == tok and self._gw_thread and self._gw_thread.is_alive():
+                return self._gw_session_id
+            if self._gw_token != tok or not self._gw_thread or not self._gw_thread.is_alive():
+                self._gw_token = tok
+                self._gw_session_id = None
+                self._gw_ready_ev.clear()
+
+                def _gw_runner(target_tok):
+                    import asyncio
+                    try:
+                        import websockets
+                    except ImportError:
+                        return
+
+                    async def _loop():
+                        while self._gw_token == target_tok:
+                            try:
+                                async with websockets.connect(
+                                    'wss://gateway.discord.gg/?v=9&encoding=json',
+                                    max_size=None,
+                                    open_timeout=8,
+                                    close_timeout=3,
+                                ) as ws:
+                                    hello_raw = await asyncio.wait_for(ws.recv(), timeout=8)
+                                    hello = json.loads(hello_raw)
+                                    hb_sec = max(10.0, float((hello.get('d') or {}).get('heartbeat_interval', 41250)) / 1000.0)
+                                    await ws.send(json.dumps({
+                                        'op': 2,
+                                        'd': {
+                                            'token': target_tok,
+                                            'capabilities': 16381,
+                                            'properties': {
+                                                'os': 'Windows',
+                                                'browser': 'Discord Client',
+                                                'release_channel': 'stable',
+                                                'client_version': '1.0.9168',
+                                                'os_version': '10.0.19045',
+                                                'os_arch': 'x64',
+                                                'system_locale': 'vi-VN',
+                                                'client_build_number': 344837,
+                                            },
+                                            'compress': False,
+                                        }
+                                    }))
+                                    last_hb = time.time()
+                                    last_seq = None
+                                    while self._gw_token == target_tok:
+                                        now_t = time.time()
+                                        if now_t - last_hb >= hb_sec * 0.85:
+                                            await ws.send(json.dumps({'op': 1, 'd': last_seq}))
+                                            last_hb = now_t
+                                        try:
+                                            raw = await asyncio.wait_for(ws.recv(), timeout=min(5.0, hb_sec * 0.5))
+                                            pkt = json.loads(raw)
+                                            if pkt.get('s') is not None:
+                                                last_seq = pkt.get('s')
+                                            if pkt.get('op') == 1:
+                                                await ws.send(json.dumps({'op': 1, 'd': last_seq}))
+                                            elif pkt.get('t') == 'READY':
+                                                sid = (pkt.get('d') or {}).get('session_id')
+                                                if sid:
+                                                    self._gw_session_id = sid
+                                                    self._gw_ready_ev.set()
+                                        except asyncio.TimeoutError:
+                                            continue
+                            except Exception:
+                                if self._gw_token != target_tok:
+                                    break
+                                await asyncio.sleep(2.5)
+
+                    try:
+                        asyncio.run(_loop())
+                    except Exception:
+                        pass
+
+                self._gw_thread = threading.Thread(target=_gw_runner, args=(tok,), daemon=True, name="DiscordGateway")
+                self._gw_thread.start()
+
+        self._gw_ready_ev.wait(timeout=wait_sec)
+        return self._gw_session_id
+
     def build_interaction_payload(self, cmd_name, options, extra_data=None):
         """
         Xây dựng payload chuẩn xác 100% theo giao thức Discord Client interactions:
         - Tự động sinh snowflake nonce duy nhất từ timestamp hiện tại + random jitter
-        - Bao gồm application_id, guild_id, channel_id, session_id
-        - Bao gồm analytics_location và section_name
+        - Dùng session_id thật từ Discord Gateway (nếu có) để tránh bị Discord silent-drop interaction
+        - Bao gồm application_id, guild_id, channel_id, analytics_location và section_name
         - QUAN TRỌNG NHẤT: Bắt buộc nhúng 'guild_id' vào bên trong object 'data' (nếu thiếu, Discord trả về lỗi 400 - mã 10005 Tích Hợp Không Xác Định)
         """
         cmd_id, cmd_ver = self.get_command_info(cmd_name)
         nonce = str((int(time.time() * 1000 - 1420070400000) << 22) | random.randint(0, 4194303))
+        real_sid = self._ensure_gateway_session_id(wait_sec=4.5)
         data = {
             'version': str(cmd_ver),
             'id': str(cmd_id),
@@ -561,7 +658,7 @@ class DiscordDATService:
             'application_id': APP_ID,
             'guild_id': GUILD_ID,
             'channel_id': CHANNEL_ID,
-            'session_id': uuid.uuid4().hex,
+            'session_id': real_sid or uuid.uuid4().hex,
             'nonce': nonce,
             'analytics_location': 'slash_ui',
             'section_name': 'NLTB_Bot',
