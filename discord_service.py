@@ -300,17 +300,14 @@ class DiscordDATService:
         self._last_query_trace = {}
         self._gw_session_id = None
         self._gw_token = None
+        self._gw_pid = None
+        self._gw_last_err = None
         self._gw_ready_ev = threading.Event()
         self._gw_lock = threading.Lock()
         self._gw_thread = None
         self._gw_msgs = {}
         self._gw_failed_nonces = {}
         self._gw_msg_cond = threading.Condition()
-        if self.token and len(str(self.token).strip()) >= 50 and 'unittest' not in sys.modules:
-            try:
-                self._ensure_gateway_session_id(wait_sec=0)
-            except Exception:
-                pass
         self._rate_limit_until = 0.0
         self._rl_global_until = 0.0
         self._rl_messages_until = 0.0
@@ -561,23 +558,32 @@ class DiscordDATService:
             return None
         if self._is_session_mocked('get') or self._is_session_mocked('post'):
             return None
+        cur_pid = os.getpid()
         with self._gw_lock:
+            if self._gw_pid != cur_pid:
+                self._gw_pid = cur_pid
+                self._gw_session_id = None
+                self._gw_thread = None
+                self._gw_last_err = None
+                self._gw_ready_ev.clear()
             if self._gw_session_id and self._gw_token == tok and self._gw_thread and self._gw_thread.is_alive():
                 return self._gw_session_id
             if self._gw_token != tok or not self._gw_thread or not self._gw_thread.is_alive():
                 self._gw_token = tok
                 self._gw_session_id = None
+                self._gw_last_err = None
                 self._gw_ready_ev.clear()
 
-                def _gw_runner(target_tok):
+                def _gw_runner(target_tok, target_pid):
                     import asyncio
                     try:
                         import websockets
-                    except ImportError:
+                    except ImportError as imp_err:
+                        self._gw_last_err = f"ImportError:{imp_err}"
                         return
 
                     async def _loop():
-                        while self._gw_token == target_tok:
+                        while self._gw_token == target_tok and self._gw_pid == target_pid:
                             try:
                                 async with websockets.connect(
                                     'wss://gateway.discord.gg/?v=9&encoding=json',
@@ -609,7 +615,7 @@ class DiscordDATService:
                                     }))
                                     last_hb = time.time()
                                     last_seq = None
-                                    while self._gw_token == target_tok:
+                                    while self._gw_token == target_tok and self._gw_pid == target_pid:
                                         now_t = time.time()
                                         if now_t - last_hb >= hb_sec * 0.85:
                                             await ws.send(json.dumps({'op': 1, 'd': last_seq}))
@@ -625,6 +631,7 @@ class DiscordDATService:
                                                 sid = (pkt.get('d') or {}).get('session_id')
                                                 if sid:
                                                     self._gw_session_id = sid
+                                                    self._gw_last_err = None
                                                     self._gw_ready_ev.set()
                                             elif pkt.get('t') in ('MESSAGE_CREATE', 'MESSAGE_UPDATE'):
                                                 d = pkt.get('d') or {}
@@ -654,17 +661,18 @@ class DiscordDATService:
                                                         self._gw_msg_cond.notify_all()
                                         except asyncio.TimeoutError:
                                             continue
-                            except Exception:
-                                if self._gw_token != target_tok:
+                            except Exception as gw_ex:
+                                self._gw_last_err = str(gw_ex)
+                                if self._gw_token != target_tok or self._gw_pid != target_pid:
                                     break
                                 await asyncio.sleep(2.5)
 
                     try:
                         asyncio.run(_loop())
-                    except Exception:
-                        pass
+                    except Exception as run_ex:
+                        self._gw_last_err = str(run_ex)
 
-                self._gw_thread = threading.Thread(target=_gw_runner, args=(tok,), daemon=True, name="DiscordGateway")
+                self._gw_thread = threading.Thread(target=_gw_runner, args=(tok, cur_pid), daemon=True, name="DiscordGateway")
                 self._gw_thread.start()
 
         if wait_sec and wait_sec > 0:
@@ -1683,6 +1691,9 @@ class DiscordDATService:
         poll_deadline = min(overall_deadline, t_start + float(timeout_sec))
         sent_nonce = str(payload.get('nonce') or '')
         gw_active = bool(self._gw_session_id and self._gw_thread and self._gw_thread.is_alive())
+        trace['gw_active'] = gw_active
+        trace['gw_sid'] = bool(self._gw_session_id)
+        trace['gw_err'] = self._gw_last_err
         # Đợi nhịp đầu ngắn (nếu Gateway đang mở, chỉ cần đợi điều kiện wake-up)
         if not gw_active:
             time.sleep((0.60 + random.uniform(0.05, 0.15)) if getattr(self, '_is_cloud', False) else 0.22)
@@ -1694,6 +1705,9 @@ class DiscordDATService:
         while time.time() < poll_deadline:
             raw_msgs = []
             gw_active = bool(self._gw_session_id and self._gw_thread and self._gw_thread.is_alive())
+        trace['gw_active'] = gw_active
+        trace['gw_sid'] = bool(self._gw_session_id)
+        trace['gw_err'] = self._gw_last_err
             if gw_active and not self._is_session_mocked('get'):
                 # Kiểm tra lỗi INTERACTION_FAILURE từ Bot (reason_code=2): thử gửi lại 1 lần ngay thay vì đợi 40s
                 with self._gw_msg_cond:
