@@ -1,50 +1,4 @@
 {
-  "052177005292": {
-    "hoten": "LÊ THỊ PHƯỚC BÌNH",
-    "cccd": "052177005292",
-    "mahv": "52001-20261004-000074",
-    "khoa": "CD_111B.01",
-    "hang": "B.01",
-    "ngaysinh": "22/12/1977",
-    "sdt": "",
-    "ghichu": "GV: Trần Thái Trung Thắng",
-    "updated_at": "23/11/2026 08:49:13"
-  },
-  "051194014004": {
-    "hoten": "NGUYỄN HÀ MINH HOÀNG",
-    "cccd": "051194014004",
-    "mahv": "52001-20261004-000073",
-    "ngaysinh": "02/09/1994",
-    "hang": "B.01",
-    "khoa": "CD_111B.01",
-    "sdt": "",
-    "ghichu": "GV: Trần Thái Trung Thắng",
-    "created_at": "20/11/2026 21:50:23",
-    "updated_at": "23/11/2026 08:49:13"
-  },
-  "036169008165": {
-    "hoten": "VŨ THỊ TUYẾT LAN",
-    "cccd": "036169008165",
-    "mahv": "52001-20261004-000017",
-    "ngaysinh": "12/09/1969",
-    "hang": "B.01",
-    "khoa": "CD_111B.01",
-    "sdt": "",
-    "ghichu": "GV: Trần Thái Trung Thắng",
-    "created_at": "20/11/2026 21:50:23",
-    "updated_at": "23/11/2026 08:49:13"
-  },
-  "051197000321": {
-    "hoten": "TRẦN MINH NHẬT LỆ",
-    "cccd": "051197000321",
-    "mahv": "52001-20261004-000028",
-    "khoa": "CD_111B.01",
-    "hang": "B.01",
-    "ngaysinh": "08/08/1997",
-    "sdt": "",
-    "ghichu": "GV: Trần Thái Trung Thắng",
-    "updated_at": "23/11/2026 08:49:13"
-  },
   "066300006778": {
     "hoten": "NGUYỄN THỊ LAN ÂN",
     "cccd": "066300006778",
@@ -185,90 +139,6 @@
     "ngaysinh": "10/09/1996",
     "sdt": "",
     "ghichu": "GV: Trần Thái Trung Thắng",
-    "updated_at": "23/11/2026 08:49:13"
-  },
-  "052206007209": {
-    "hoten": "HỒ LÂM HUY",
-    "cccd": "052206007209",
-    "mahv": "52001-20260920-000172",
-    "ngaysinh": "31/12/2006",
-    "hang": "B",
-    "khoa": "CD_238B",
-    "sdt": "",
-    "ghichu": "GV: Trần Thái Trung Thắng",
-    "created_at": "23/11/2026 08:49:13",
-    "updated_at": "23/11/2026 08:49:13"
-  },
-  "051179003511": {
-    "hoten": "PHẠM THỊ HY",
-    "cccd": "051179003511",
-    "mahv": "52001-20260920-000069",
-    "ngaysinh": "02/09/1979",
-    "hang": "B",
-    "khoa": "CD_238B",
-    "sdt": "",
-    "ghichu": "GV: Trần Thái Trung Thắng",
-    "created_at": "23/11/2026 08:49:13",
-    "updated_at": "23/11/2026 08:49:13"
-  },
-  "064098007298": {
-    "hoten": "LÊ HOÀI LINH",
-    "cccd": "064098007298",
-    "mahv": "52001-20260920-000004",
-    "ngaysinh": "20/08/1998",
-    "hang": "B",
-    "khoa": "CD_238B",
-    "sdt": "",
-    "ghichu": "GV: Trần Thái Trung Thắng",
-    "created_at": "23/11/2026 08:49:13",
-    "updated_at": "23/11/2026 08:49:13"
-  },
-  "052303010512": {
-    "hoten": "BẠCH THỊ CẨM LY",
-    "cccd": "052303010512",
-    "mahv": "52001-20260920-000014",
-    "ngaysinh": "10/10/2003",
-    "hang": "B",
-    "khoa": "CD_238B",
-    "sdt": "",
-    "ghichu": "GV: Trần Thái Trung Thắng",
-    "created_at": "23/11/2026 08:49:13",
-    "updated_at": "23/11/2026 08:49:13"
-  },
-  "089092021857": {
-    "hoten": "BÙI VĂN NHI",
-    "cccd": "089092021857",
-    "mahv": "52001-20260920-000041",
-    "ngaysinh": "19/04/1992",
-    "hang": "B",
-    "khoa": "CD_238B",
-    "sdt": "",
-    "ghichu": "GV: Trần Thái Trung Thắng",
-    "created_at": "23/11/2026 08:49:13",
-    "updated_at": "23/11/2026 08:49:13"
-  },
-  "051081002168": {
-    "hoten": "PHẠM VĂN THANH",
-    "cccd": "051081002168",
-    "mahv": "52001-20260920-000070",
-    "ngaysinh": "13/02/1981",
-    "hang": "B",
-    "khoa": "CD_238B",
-    "sdt": "",
-    "ghichu": "GV: Trần Thái Trung Thắng",
-    "created_at": "23/11/2026 08:49:13",
-    "updated_at": "23/11/2026 08:49:13"
-  },
-  "052077020959": {
-    "hoten": "PHAN VĂN THỦY",
-    "cccd": "052077020959",
-    "mahv": "52001-20260920-000049",
-    "ngaysinh": "01/10/1977",
-    "hang": "B",
-    "khoa": "CD_238B",
-    "sdt": "",
-    "ghichu": "GV: Trần Thái Trung Thắng",
-    "created_at": "23/11/2026 08:49:13",
     "updated_at": "23/11/2026 08:49:13"
   },
   "051205010920": {
@@ -586,30 +456,6 @@
     "created_at": "23/11/2026 08:49:13",
     "updated_at": "23/11/2026 08:49:13"
   },
-  "052303013528": {
-    "hoten": "PHAN THỊ THẢO NGUYÊN",
-    "cccd": "052303013528",
-    "mahv": "52001-20260920-000099",
-    "ngaysinh": "28/06/2003",
-    "hang": "B",
-    "khoa": "CD_238B",
-    "sdt": "",
-    "ghichu": "GV: Nguyễn Văn Hiến",
-    "created_at": "27/11/2026 08:49:17",
-    "updated_at": "27/11/2026 08:49:17"
-  },
-  "051192002350": {
-    "hoten": "HỒ THỊ TRI",
-    "cccd": "051192002350",
-    "mahv": "52001-20260920-000174",
-    "ngaysinh": "24/09/1992",
-    "hang": "B",
-    "khoa": "CD_238B",
-    "sdt": "",
-    "ghichu": "GV: Nguyễn Văn Hiến",
-    "created_at": "27/11/2026 08:49:17",
-    "updated_at": "27/11/2026 08:49:17"
-  },
   "LỮ THÀNH CÔNG": {
     "hoten": "LỮ THÀNH CÔNG",
     "cccd": "051099007930",
@@ -641,30 +487,6 @@
     "khoa": "CD_239B",
     "hang": "B",
     "ngaysinh": "01/04/1989"
-  },
-  "052306001691": {
-    "hoten": "TRẦN THỊ THANH NHÀN",
-    "cccd": "052306001691",
-    "mahv": "52001-20260920-000113",
-    "ngaysinh": "30/10/2006",
-    "hang": "B",
-    "khoa": "CD_238B",
-    "sdt": "",
-    "ghichu": "GV: Nguyễn Văn Hiến",
-    "created_at": "01/12/2026 13:35:07",
-    "updated_at": "01/12/2026 13:35:07"
-  },
-  "052199001701": {
-    "hoten": "TRẦN THỊ NHUNG",
-    "cccd": "052199001701",
-    "mahv": "52001-20260920-000112",
-    "ngaysinh": "06/01/1999",
-    "hang": "B",
-    "khoa": "CD_238B",
-    "sdt": "",
-    "ghichu": "GV: Nguyễn Văn Hiến",
-    "created_at": "01/12/2026 13:35:07",
-    "updated_at": "01/12/2026 13:35:07"
   },
   "52001-20261022-000011": {
     "hoten": "TRẦN VĂN BINH",
