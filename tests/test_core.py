@@ -702,9 +702,9 @@ class TestDiscordAndFlask(unittest.TestCase):
             self.assertEqual(svc_relay._last_429_detail["type"], "cloudflare_html_429")
             svc_relay._record_429(r_cf_429, bucket="interactions")
             self.assertEqual(svc_relay._get_active_api_base(), "https://ptb.discord.com/api/v9")
-            # On Render Cloud without custom env, defaults automatically to Vercel Edge Relay
+            # On Render Cloud without custom env, defaults automatically to Cloudflare Worker Relay
             svc_relay._is_cloud = True
-            self.assertEqual(svc_relay._get_active_api_base(), "https://discord-api-relay.vercel.app/api/v9")
+            self.assertEqual(svc_relay._get_active_api_base(), "https://discord-api-relay.trungthang1999252.workers.dev/api/v9")
 
 
 if __name__ == "__main__":
