@@ -616,7 +616,7 @@
     "mahv": "52001-20261022-000008",
     "khoa": "CD_239B",
     "hang": "B",
-    "ngaysinh": ""
+    "ngaysinh": "20/08/1999"
   },
   "BÙI TƯỜNG TẤN": {
     "hoten": "BÙI TƯỜNG TẤN",
@@ -624,7 +624,7 @@
     "mahv": "52001-20261022-000144",
     "khoa": "CD_239B",
     "hang": "B",
-    "ngaysinh": ""
+    "ngaysinh": "06/03/1990"
   },
   "NGUYỄN THANH TIÊN": {
     "hoten": "NGUYỄN THANH TIÊN",
@@ -632,7 +632,7 @@
     "mahv": "52001-20261022-000149",
     "khoa": "CD_239B",
     "hang": "B",
-    "ngaysinh": ""
+    "ngaysinh": "15/12/1996"
   },
   "PHẠM VĂN CHĂN": {
     "hoten": "PHẠM VĂN CHĂN",
@@ -640,7 +640,7 @@
     "mahv": "52001-20261022-000007",
     "khoa": "CD_239B",
     "hang": "B",
-    "ngaysinh": ""
+    "ngaysinh": "01/04/1989"
   },
   "052306001691": {
     "hoten": "TRẦN THỊ THANH NHÀN",
@@ -773,5 +773,13 @@
     "sdt": "",
     "ghichu": "GV: Phạm Xuân Sự",
     "updated_at": "06/12/2026 12:24:21"
+  },
+  "052198013195": {
+    "hoten": "VÕ HÀ PHƯƠNG OANH",
+    "cccd": "052198013195",
+    "mahv": "52001-20261012-000014",
+    "khoa": "CD_112B.01",
+    "hang": "B.01",
+    "ngaysinh": "09/10/1998"
   }
 }
