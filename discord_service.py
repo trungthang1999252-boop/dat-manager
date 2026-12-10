@@ -1705,9 +1705,6 @@ class DiscordDATService:
         while time.time() < poll_deadline:
             raw_msgs = []
             gw_active = bool(self._gw_session_id and self._gw_thread and self._gw_thread.is_alive())
-        trace['gw_active'] = gw_active
-        trace['gw_sid'] = bool(self._gw_session_id)
-        trace['gw_err'] = self._gw_last_err
             if gw_active and not self._is_session_mocked('get'):
                 # Kiểm tra lỗi INTERACTION_FAILURE từ Bot (reason_code=2): thử gửi lại 1 lần ngay thay vì đợi 40s
                 with self._gw_msg_cond:
