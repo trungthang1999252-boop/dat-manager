@@ -280,6 +280,7 @@ def health_check_api():
         'discord_relay_active': bool(ds._get_custom_api_base()) if hasattr(ds, '_get_custom_api_base') else False,
         'discord_active_host': ds._get_active_api_base() if hasattr(ds, '_get_active_api_base') else 'https://discord.com/api/v9',
         'discord_429_detail': getattr(ds, '_last_429_detail', None),
+        'discord_last_trace': getattr(ds, '_last_query_trace', None),
         'sync_queue_total': sync_summary.get('total_tasks', 0),
         'running_jobs': sum(1 for j in jobs.list_jobs() if j.get('status') == 'running'),
         'cloud_sync': _last_cloud_sync_status,
