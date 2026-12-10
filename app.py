@@ -122,6 +122,11 @@ def ensure_worker_background_services():
             start_self_ping_worker()
         start_periodic_cleanup_worker()
         threading.Thread(target=_start_watcher_bg, daemon=True, name="DiscordWatcherStarter").start()
+        if hasattr(ds, '_ensure_gateway_session_id'):
+            try:
+                ds._ensure_gateway_session_id(wait_sec=0)
+            except Exception:
+                pass
         start_auto_cloud_sync_worker()
 
 
