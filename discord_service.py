@@ -396,12 +396,12 @@ class DiscordDATService:
                 pass
             self._thread_local.session = None
 
-    def _http_request(self, method, url, wall_timeout=6.0, **kwargs):
+    def _http_request(self, method, url, wall_timeout=6.0, bypass_relay=False, **kwargs):
         """
         Thực thi HTTP request với giới hạn thời gian tuyệt đối (wall-clock deadline).
         Tự động định tuyến qua DISCORD_API_BASE (Cloudflare Worker/Vercel Relay), Proxy hoặc xoay host dự phòng.
         """
-        eff_url = self._rewrite_discord_url(url)
+        eff_url = url if bypass_relay else self._rewrite_discord_url(url)
         m_low = method.lower()
         if self._is_session_mocked(m_low):
             fn = getattr(self.session, m_low)
@@ -751,7 +751,7 @@ class DiscordDATService:
                         ev.set()
         return result_tuple
 
-    def send_interaction(self, payload, timeout=(3.5, 10.5), max_retry_wait=15.0):
+    def send_interaction(self, payload, timeout=(3.5, 10.5), max_retry_wait=15.0, bypass_relay=False):
         """
         Gửi lệnh interaction tới Discord API kèm cơ chế điều tiết nhịp & tự phục hồi 429:
         - Đặt slot thời gian dưới lock rồi nhả lock trước khi sleep/POST để tránh nghẽn đa luồng
@@ -778,7 +778,7 @@ class DiscordDATService:
         if wait_sec > 0:
             time.sleep(wait_sec)
 
-        resp = self._http_request('POST', interaction_url, json=payload, timeout=timeout, wall_timeout=12.5)
+        resp = self._http_request('POST', interaction_url, json=payload, timeout=timeout, wall_timeout=12.5, bypass_relay=bypass_relay)
         self._observe_rate_limit_headers(resp, bucket='interactions')
 
         if resp.status_code == 401:
@@ -798,7 +798,7 @@ class DiscordDATService:
             time.sleep(retry_after + 0.35)
             with self._interaction_lock:
                 self._last_interaction_time = max(time.time(), self._last_interaction_time)
-            resp = self._http_request('POST', interaction_url, json=payload, timeout=timeout, wall_timeout=12.5)
+            resp = self._http_request('POST', interaction_url, json=payload, timeout=timeout, wall_timeout=12.5, bypass_relay=bypass_relay)
             self._observe_rate_limit_headers(resp, bucket='interactions')
             if resp.status_code in (200, 204):
                 self._cached_conn_status = True
@@ -1508,6 +1508,7 @@ class DiscordDATService:
         time.sleep((0.60 + random.uniform(0.05, 0.15)) if getattr(self, '_is_cloud', False) else 0.22)
         multi_courses_detected = None
         poll_after_id = latest_id
+        direct_fallback_sent = False
 
         while time.time() < poll_deadline:
             try:
@@ -1621,6 +1622,21 @@ class DiscordDATService:
                         return {'success': True, 'data': matches}
 
             elapsed = time.time() - t_start
+            # Nếu đang dùng Relay trên Cloud mà sau 6.5s vẫn chưa thấy Bot phản hồi (nghi Relay bị silent-drop từ IP Cloud),
+            # tự động gửi bù 1 lần trực tiếp tới discord.com (không qua Relay) để cứu lệnh ngay lập tức.
+            if (
+                not direct_fallback_sent
+                and has_relay
+                and elapsed >= 6.5
+                and (poll_deadline - time.time()) >= 8.0
+            ):
+                direct_fallback_sent = True
+                try:
+                    fb_payload = self.build_interaction_payload(command, options)
+                    fb_resp = self.send_interaction(fb_payload, timeout=(3.5, 8.5), max_retry_wait=3.0, bypass_relay=True)
+                    trace['b2_direct_fallback'] = fb_resp.status_code
+                except Exception as e_fb:
+                    trace['b2_direct_fallback'] = f"ERR:{e_fb}"
             self._adaptive_poll_sleep(elapsed)
 
         if multi_courses_detected:
