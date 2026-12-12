@@ -624,7 +624,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "12/12/2026 04:43:46",
+    "updated_at": "12/12/2026 04:44:11",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -2406,7 +2406,7 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/810 km), Thời gian DAT (thiếu 20.0h, thiếu đêm (0.0/3.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày), Vận tốc TB",
-    "updated_at": "12/12/2026 04:10:06",
+    "updated_at": "12/12/2026 04:44:10",
     "lythuyet_pdf_filename": "52001-20261105-000049_lythuyet.pdf",
     "msg_id": "1581160921710071858",
     "msg_time": "2026-12-12T04:09:00.285000+00:00",
@@ -3738,7 +3738,7 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/810 km), Thời gian DAT (thiếu 20.0h, thiếu đêm (0.0/3.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày), Note Cabin (Bài cabin), Giờ Cabin",
-    "updated_at": "12/12/2026 04:10:06",
+    "updated_at": "12/12/2026 04:44:10",
     "lythuyet_pdf_filename": "52001-20261105-000071_lythuyet.pdf",
     "msg_id": "1581160950470279211",
     "msg_time": "2026-12-12T04:09:07.142000+00:00",
@@ -4119,7 +4119,7 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/810 km), Thời gian DAT (thiếu 20.0h, thiếu đêm (0.0/3.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày), Note Cabin (Bài cabin)",
-    "updated_at": "12/12/2026 04:10:06",
+    "updated_at": "12/12/2026 04:44:10",
     "lythuyet_pdf_filename": "52001-20261105-000110_lythuyet.pdf",
     "msg_id": "1581160978366599209",
     "msg_time": "2026-12-12T04:09:13.793000+00:00",
@@ -4501,7 +4501,7 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/810 km), Thời gian DAT (thiếu 20.0h, thiếu đêm (0.0/3.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày), Note Cabin (Bài cabin), Giờ Cabin",
-    "updated_at": "12/12/2026 04:10:06",
+    "updated_at": "12/12/2026 04:44:10",
     "lythuyet_pdf_filename": "52001-20261105-000043_lythuyet.pdf",
     "msg_id": "1581161005415792750",
     "msg_time": "2026-12-12T04:09:20.242000+00:00",
@@ -6651,7 +6651,7 @@
     "pct_gio": 100.0,
     "pct_km": 75.6,
     "pdf_filename": "NGUYEN_THI_THU_THAM_CD_112B.01_phienhoc.pdf",
-    "pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1573999981592055838/NGUYEN_THI_THU_THAM_CD_112B.01_phienhoc.pdf",
+    "pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1581169673569964042/NGUYEN_THI_THU_THAM_CD_112B.01_phienhoc.pdf?ex=6b1e2282&is=6b1cd102&hm=58d22175c1f541dc9c413616f87f9d565dd87b508f396d7aea16730382914eb2&",
     "phien_loi_detail": [
       {
         "km": 107.96,
@@ -6669,8 +6669,8 @@
     "quangduong": 536.41,
     "quangduong_dat": false,
     "quangduong_thieu": 173.6,
-    "so_phien_hople": 0,
-    "so_phien_loi": 0,
+    "so_phien_hople": 7,
+    "so_phien_loi": 1,
     "songay_dat": false,
     "songay_str": "4/5 ngày",
     "target_gio": 12.0,
@@ -6826,7 +6826,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (536.4/710 km), Số ngày đường (4/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "11/12/2026 00:46:09",
+    "updated_at": "12/12/2026 04:44:11",
     "xe": "76A33872",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
@@ -6855,13 +6855,14 @@
         "phien": 1
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1580421904307585115/avatar.jpg?ex=6b1b6a18&is=6b1a1898&hm=eaebb0255727393f4d721f14c5d4ec86afb63bae86505878db97b10cb880b263&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1581169673372827648/avatar.jpg?ex=6b1e2282&is=6b1cd102&hm=e2f9884c38e139d1f4352cbaf0c7580ba53ee8059e47f621c89306d8c24cfbc1&",
     "is_dat_embed": true,
-    "msg_id": "1580421883810291893",
-    "msg_time": "2026-12-10T03:12:19.919000+00:00",
+    "msg_id": "1581169569412816936",
+    "msg_time": "2026-12-12T04:43:22.058000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
-    "_force_unmark_deleted": true
+    "_force_unmark_deleted": true,
+    "is_phien_embed": true
   },
   "52001-20261007-000002": {
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1579262937158131722/avatar.jpg?ex=6b1732b9&is=6b15e139&hm=561b87dd1730c17f84069255c41eb546a43de8f635b5abed2787b7677eb9da4e&",
@@ -7521,7 +7522,7 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (402.0/710 km), Thời gian DAT (thiếu 1.8h), Số ngày đường (4/5 ngày), Note Cabin (Bài cabin), Giờ Cabin",
-    "updated_at": "12/12/2026 04:43:45",
+    "updated_at": "12/12/2026 04:44:11",
     "xe_phan": "76A33872",
     "_force_unmark_deleted": true,
     "is_phien_embed": true
