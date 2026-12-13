@@ -8352,8 +8352,8 @@
     "lythuyet_pdf_filename": "52001-20261022-000149_lythuyet.pdf",
     "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1579111529251348580/52001-20261022-000149_lythuyet.pdf?ex=6b16a5b7&is=6b155437&hm=8dd8d0d02282a92a9aa04b5985841f326095fb273d3ff385a95f47f5c70ff08b&",
     "has_lythuyet": true,
-    "msg_id": "1581319679925031135",
-    "msg_time": "2026-12-12T14:39:51.193000+00:00",
+    "msg_id": "1581668979225788546",
+    "msg_time": "2026-12-13T13:47:50.636000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "is_my_query": true,
@@ -8490,7 +8490,7 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (484.4/810 km), Thời gian DAT (thiếu 8.8h, thiếu TĐ (0.0/2.0h)), Số ngày đường (3/5 ngày)",
     "created_at": "29/11/2026 03:12:24",
-    "updated_at": "12/12/2026 14:40:50",
+    "updated_at": "13/12/2026 13:47:57",
     "note": "",
     "target_km": 810.0,
     "target_gio": 20.0,
@@ -8543,7 +8543,7 @@
     ],
     "so_phien_hople": 0,
     "so_phien_loi": 0,
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1581319704017117234/avatar.jpg?ex=6b1eae3c&is=6b1d5cbc&hm=6cb281daffe542ee1a104304c55c9af5228d2b45f2dbf60e4a6434fed35e3995&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1581669007436677172/avatar.jpg?ex=6b1ff38d&is=6b1ea20d&hm=4077b267663a44f54cc4cc37df96c1992008a35d35cae1ab9fd0bb8c65737c58&",
     "is_dat_embed": true
   },
   "52001-20261022-000007": {
