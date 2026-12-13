@@ -6641,9 +6641,9 @@
     "mahv": "52001-20261012-000052",
     "ngaysinh": "10/09/1996",
     "note": "GV: Trần Thái Trung Thắng - Phiên 18/11/2026 (107.96km / 2h58) lỗi nhận diện 89.7% (Mã 103) cần chạy bù",
-    "overall_pct": 89.5,
+    "overall_pct": 94.0,
     "pct_gio": 100.0,
-    "pct_km": 82.5,
+    "pct_km": 90.0,
     "pdf_filename": "NGUYEN_THI_THU_THAM_CD_112B.01_phienhoc.pdf",
     "pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1581169673569964042/NGUYEN_THI_THU_THAM_CD_112B.01_phienhoc.pdf?ex=6b1e2282&is=6b1cd102&hm=58d22175c1f541dc9c413616f87f9d565dd87b508f396d7aea16730382914eb2&",
     "phien_loi_detail": [
@@ -6660,23 +6660,23 @@
       "Tỷ lệ nhận diện khuôn mặt 89.7% (dưới 90%), Cổng Tổng cục từ chối tiếp nhận (Mã 103). Bắt buộc chạy bù 107.96 km / 2h58"
     ],
     "phien_status": "Lỗi vĩnh viễn (Y/c chạy bù)",
-    "quangduong": 585.52,
+    "quangduong": 638.78,
     "quangduong_dat": false,
-    "quangduong_thieu": 124.5,
+    "quangduong_thieu": 71.2,
     "so_phien_hople": 0,
     "so_phien_loi": 0,
     "songay_dat": true,
     "songay_str": "5/5 ngày",
     "target_gio": 12.0,
     "target_km": 710.0,
-    "thoigian": 14.97,
+    "thoigian": 16.23,
     "thoigian_dat": true,
     "thoigian_dem": 2.73,
     "thoigian_dem_dat": true,
     "thoigian_dem_thieu": 0.0,
     "thoigian_dem_toithieu": 2.5,
     "thoigian_thieu": 0.0,
-    "thoigian_tudong": 14.98,
+    "thoigian_tudong": 16.25,
     "thoigian_tudong_dat": true,
     "thoigian_tudong_thieu": 0.0,
     "thoigian_tudong_toithieu": 0.0,
@@ -6685,8 +6685,8 @@
         "name": "Số Km thực hành DAT",
         "group": "DAT",
         "status": "FAIL",
-        "value": "585.5 / 710 km",
-        "detail": "Thiếu 124.5 km",
+        "value": "638.8 / 710 km",
+        "detail": "Thiếu 71.2 km",
         "rule": "Định mức tối thiểu 710 km",
         "exempt": false
       },
@@ -6694,8 +6694,8 @@
         "name": "Thời gian thực hành DAT",
         "group": "DAT",
         "status": "PASS",
-        "value": "15.0 / 12h (Đêm: 2.7h, TĐ: Bỏ qua)",
-        "detail": "Đã hoàn thành 15.0 / 12h",
+        "value": "16.2 / 12h (Đêm: 2.7h, TĐ: Bỏ qua)",
+        "detail": "Đã hoàn thành 16.2 / 12h",
         "rule": "Tối thiểu 12h (gồm đêm; miễn trừ xe tự động)",
         "exempt": false
       },
@@ -6801,11 +6801,11 @@
       }
     },
     "totnghiep_failing": [
-      "Số Km DAT (585.5/710 km)"
+      "Số Km DAT (638.8/710 km)"
     ],
     "totnghiep_has_pdf": true,
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (585.5/710 km)",
-    "updated_at": "13/12/2026 05:48:59",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (638.8/710 km)",
+    "updated_at": "13/12/2026 13:29:54",
     "xe": "76A33872",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
@@ -6835,15 +6835,15 @@
       },
       {
         "ngay": "13/12/2026",
-        "km": 49.1,
-        "gio": 1.52,
-        "phien": 1
+        "km": 102.4,
+        "gio": 2.78,
+        "phien": 2
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1581548241567088750/avatar.jpg?ex=6b1f8314&is=6b1e3194&hm=41ea41730ea8cb5c772505f145c7a0f7def2d5e0bbf8a8489ae1c30875972744&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1581664451931799582/avatar.jpg?ex=6b1fef4f&is=6b1e9dcf&hm=6d4b132bb503bb869fc24f876df8e5e172f3171eae114b901aecdba97b1a1e91&",
     "is_dat_embed": true,
-    "msg_id": "1581548421251211324",
-    "msg_time": "2026-12-13T05:48:47.375000+00:00",
+    "msg_id": "1581664428783312938",
+    "msg_time": "2026-12-13T13:29:45.726000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "_force_unmark_deleted": true,
