@@ -7948,10 +7948,10 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (464.5/810 km), Thời gian DAT (thiếu 9.2h, thiếu đêm (1.7/3.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (2/5 ngày)",
-    "updated_at": "13/12/2026 05:44:13",
+    "updated_at": "13/12/2026 05:45:01",
     "lythuyet_pdf_filename": "52001-20261105-000019_lythuyet.pdf",
-    "msg_id": "1581547257206153327",
-    "msg_time": "2026-12-13T05:44:09.845000+00:00",
+    "msg_id": "1581547455554650175",
+    "msg_time": "2026-12-13T05:44:57.135000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "77A23180",
@@ -7975,7 +7975,7 @@
         "phien": 2
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1581547272250851500/avatar.jpg?ex=6b1f822d&is=6b1e30ad&hm=17c139af6728bd2d2ced9345766c88449de43b619d5d7804ad9e1a825036dd8c&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1581547471325106196/avatar.jpg?ex=6b1f825c&is=6b1e30dc&hm=81771c2cf7a34a5256ddff0f12795374638872acfaeffc8364dc4e7a2e8f02bc&",
     "is_dat_embed": true,
     "pdf_filename": "NGUYEN_HOANG_NAM_CD_240B_phienhoc.pdf",
     "is_phien_embed": true
