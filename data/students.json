@@ -7311,7 +7311,7 @@
     }
   },
   "52001-20261012-000051": {
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1581664500858232862/avatar.jpg?ex=6b1fef5a&is=6b1e9dda&hm=425d53efb9254f89bfd38aaa9928001eaa30fc940cc17d2aa4e4f082b64a2cc7&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1582015166562701343/avatar.jpg?ex=6b2135f0&is=6b1fe470&hm=b131f8c31d33e94da9f2b3408bbf51ed7bc898eadd69991b66dd1abdf1b97736&",
     "cccd": "052301010960",
     "created_at": "23/11/2026 08:48:38",
     "dieukien_totnghiep": "Không",
@@ -7369,8 +7369,8 @@
     "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
     "lythuyet_status": "Đạt",
     "mahv": "52001-20261012-000051",
-    "msg_id": "1581664484529807462",
-    "msg_time": "2026-12-13T13:29:59.017000+00:00",
+    "msg_id": "1582015148669800448",
+    "msg_time": "2026-12-14T12:43:23.863000+00:00",
     "ngaysinh": "01/07/2001",
     "note": "",
     "overall_pct": 94.1,
@@ -7525,7 +7525,7 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (639.4/710 km)",
-    "updated_at": "13/12/2026 13:30:55",
+    "updated_at": "14/12/2026 12:43:28",
     "xe_phan": "76A33872",
     "_force_unmark_deleted": true,
     "is_phien_embed": true
