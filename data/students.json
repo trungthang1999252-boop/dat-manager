@@ -2205,7 +2205,7 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (566.6/810 km), Thời gian DAT (thiếu 5.4h, thiếu đêm (0.0/3.0h)), Số ngày đường (3/5 ngày)",
-    "updated_at": "14/12/2026 14:30:12",
+    "updated_at": "14/12/2026 14:30:24",
     "lythuyet_pdf_filename": "52001-20261105-000018_lythuyet.pdf",
     "msg_id": "1582042009915498507",
     "msg_time": "2026-12-14T14:30:08.083000+00:00",
@@ -7535,7 +7535,7 @@
     "totnghiep_failing": [],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Đủ điều kiện thi tốt nghiệp: Đủ Km, Giờ, Ngày đường thực hành DAT và các môn Lý thuyết (Miễn trừ hình cabin)",
-    "updated_at": "14/12/2026 14:29:31",
+    "updated_at": "14/12/2026 14:30:24",
     "xe_phan": "76A33872",
     "_force_unmark_deleted": true,
     "is_phien_embed": true
