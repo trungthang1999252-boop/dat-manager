@@ -1822,10 +1822,10 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/810 km), Thời gian DAT (thiếu 20.0h, thiếu đêm (0.0/3.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày)",
-    "updated_at": "15/12/2026 03:09:17",
+    "updated_at": "15/12/2026 11:49:36",
     "lythuyet_pdf_filename": "52001-20261105-000026_lythuyet.pdf",
-    "msg_id": "1582220074998042765",
-    "msg_time": "2026-12-15T02:17:42.107000+00:00",
+    "msg_id": "1582363826513256559",
+    "msg_time": "2026-12-15T11:48:55.139000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "77A23180",
@@ -1835,7 +1835,7 @@
       "message": "Đã đẩy khóa CD_240B xuống xe 77A21593 thành công!"
     },
     "suckhoe": "Chưa có dữ liệu",
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1582220075098972321/avatar.jpg?ex=6b21f4c6&is=6b20a346&hm=f7805b0fa295219497180df154a4e10284e3f889d720b397aa21cc71f49cef1b&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1582363826203009165/avatar.jpg?ex=6b227aa7&is=6b212927&hm=c12f4232858b69cc13b16402f8d06a902b4482cca61e8b280d53077bc66276e7&",
     "is_dat_embed": true
   },
   "52001-20261105-000028": {
@@ -6833,7 +6833,7 @@
     "totnghiep_failing": [],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Đủ điều kiện thi tốt nghiệp: Đủ Km, Giờ, Ngày đường thực hành DAT và các môn Lý thuyết (Miễn trừ hình cabin)",
-    "updated_at": "15/12/2026 10:54:20",
+    "updated_at": "15/12/2026 10:54:28",
     "xe": "76A33872",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
