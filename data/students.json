@@ -1822,10 +1822,10 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/810 km), Thời gian DAT (thiếu 20.0h, thiếu đêm (0.0/3.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày)",
-    "updated_at": "15/12/2026 11:49:36",
+    "updated_at": "15/12/2026 23:26:42",
     "lythuyet_pdf_filename": "52001-20261105-000026_lythuyet.pdf",
-    "msg_id": "1582363826513256559",
-    "msg_time": "2026-12-15T11:48:55.139000+00:00",
+    "msg_id": "1582539341920473138",
+    "msg_time": "2026-12-15T23:26:21.273000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "77A23180",
@@ -1835,7 +1835,7 @@
       "message": "Đã đẩy khóa CD_240B xuống xe 77A21593 thành công!"
     },
     "suckhoe": "Chưa có dữ liệu",
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1582363826203009165/avatar.jpg?ex=6b227aa7&is=6b212927&hm=c12f4232858b69cc13b16402f8d06a902b4482cca61e8b280d53077bc66276e7&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1582539341689917583/avatar.jpg?ex=6b231e1d&is=6b21cc9d&hm=4492bb02ada9e7d96515625d0f5038681cfc3cc8cc044d42cd30bbaeac71ec57&",
     "is_dat_embed": true
   },
   "52001-20261105-000028": {
