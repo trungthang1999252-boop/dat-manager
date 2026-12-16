@@ -7978,10 +7978,10 @@
     "totnghiep_failing": [],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Đủ điều kiện thi tốt nghiệp: Đủ Km, Giờ, Ngày đường thực hành DAT và các môn Lý thuyết (Miễn trừ hình cabin)",
-    "updated_at": "16/12/2026 13:51:39",
+    "updated_at": "16/12/2026 13:52:40",
     "lythuyet_pdf_filename": "52001-20261105-000019_lythuyet.pdf",
-    "msg_id": "1582757035722932368",
-    "msg_time": "2026-12-16T13:51:23.520000+00:00",
+    "msg_id": "1582757070636060823",
+    "msg_time": "2026-12-16T13:51:31.844000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "77A23180",
@@ -8023,7 +8023,7 @@
         "phien": 2
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1582757058262868038/avatar.jpg?ex=6b23e8e0&is=6b229760&hm=979c48ccbc61d8153d97c863b05ccb44f7e5c2080203fd3fcd6b91d747abd7f4&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1582757088579420282/avatar.jpg?ex=6b23e8e8&is=6b229768&hm=3fbd415607a62411617c9f96837195fc427475d952c1ef715eadac99fd06a5f8&",
     "is_dat_embed": true,
     "pdf_filename": "NGUYEN_HOANG_NAM_CD_240B_phienhoc.pdf",
     "is_phien_embed": true
