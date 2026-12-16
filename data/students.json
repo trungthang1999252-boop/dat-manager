@@ -7981,10 +7981,10 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (711.1/810 km), Thời gian DAT (thiếu 1.5h)",
-    "updated_at": "16/12/2026 11:08:50",
+    "updated_at": "16/12/2026 11:09:51",
     "lythuyet_pdf_filename": "52001-20261105-000019_lythuyet.pdf",
-    "msg_id": "1582716019464474695",
-    "msg_time": "2026-12-16T11:08:24.482000+00:00",
+    "msg_id": "1582716101563908157",
+    "msg_time": "2026-12-16T11:08:44.056000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "77A23180",
@@ -8026,7 +8026,7 @@
         "phien": 1
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1582716067107569814/avatar.jpg?ex=6b23c2b3&is=6b227133&hm=7b13f05e6aedaadf2611340ee662897c8757ba0c257104b249cb126291bfd1cc&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1582716124083257425/avatar.jpg?ex=6b23c2c1&is=6b227141&hm=67833b33ef8326c3b748a0f567fd60f226f3c6b32568cfc86f70a336efde06cc&",
     "is_dat_embed": true,
     "pdf_filename": "NGUYEN_HOANG_NAM_CD_240B_phienhoc.pdf",
     "is_phien_embed": true
