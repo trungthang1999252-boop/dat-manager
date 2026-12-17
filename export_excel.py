@@ -23,12 +23,15 @@ def _safe_float(val, default=0.0):
         return default
 
 
-def export_students_to_excel(students_list, output_path=None):
+def export_students_to_excel(students_list, output_path=None, org_name=None):
     if not output_path:
         base_dir = os.path.dirname(os.path.abspath(__file__))
         downloads_dir = os.path.join(base_dir, 'downloads')
         os.makedirs(downloads_dir, exist_ok=True)
         output_path = os.path.join(downloads_dir, f'Danh_Sach_Kiem_Tra_DAT_{int(datetime.now().timestamp())}.xlsx')
+
+    org_title = (str(org_name).strip().upper() if org_name and str(org_name).strip()
+                 else "TRƯỜNG CAO ĐẲNG CƠ ĐIỆN - XÂY DỰNG VÀ NÔNG LÂM TRUNG BỘ")
 
     wb = openpyxl.Workbook()
     try:
@@ -66,7 +69,7 @@ def export_students_to_excel(students_list, output_path=None):
 
         def render_student_sheet(ws, title_text, s_list):
             ws.merge_cells('A1:T1')
-            ws['A1'] = "TRƯỜNG CAO ĐẲNG CƠ ĐIỆN - XÂY DỰNG VÀ NÔNG LÂM TRUNG BỘ"
+            ws['A1'] = org_title
             ws['A1'].font = font_header_title
             ws['A1'].alignment = align_center
 
@@ -229,7 +232,7 @@ def export_students_to_excel(students_list, output_path=None):
         except Exception:
             pass
 
-def export_roster_to_excel(roster_list, output_path=None):
+def export_roster_to_excel(roster_list, output_path=None, org_name=None):
     """Xuất danh sách học viên gốc ra file Excel chuẩn."""
     if not output_path:
         base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -256,7 +259,10 @@ def export_roster_to_excel(roster_list, output_path=None):
         )
 
         ws.merge_cells('A1:H1')
-        ws['A1'] = "DANH SÁCH HỌC VIÊN ĐÀO TẠO LÁI XE (HỒ SƠ GỐC BAN ĐẦU)"
+        roster_title = "DANH SÁCH HỌC VIÊN ĐÀO TẠO LÁI XE (HỒ SƠ GỐC BAN ĐẦU)"
+        if org_name and str(org_name).strip():
+            roster_title = f"{str(org_name).strip().upper()} — {roster_title}"
+        ws['A1'] = roster_title
         ws['A1'].font = font_header_title
         ws['A1'].alignment = align_center
 

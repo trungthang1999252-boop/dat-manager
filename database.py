@@ -2,6 +2,8 @@ import os
 import re
 import json
 import shutil
+import hashlib
+import secrets
 import unicodedata
 import threading
 import time
@@ -14,6 +16,30 @@ STUDENTS_FILE = os.path.join(DATA_DIR, 'students.json')
 ROSTER_FILE = os.path.join(DATA_DIR, 'roster.json')
 DELETED_FILE = os.path.join(DATA_DIR, 'deleted_students.json')
 CONFIG_FILE = os.path.join(DATA_DIR, 'config.json')
+SETTINGS_FILE = os.path.join(DATA_DIR, 'settings.json')
+AUDIT_LOG_FILE = os.path.join(DATA_DIR, 'audit_log.json')
+
+DEFAULT_APP_SETTINGS = {
+    'app_name': 'DAT MANAGER PRO',
+    'app_tagline': 'Hệ thống quản lý & kiểm tra dữ liệu DAT học viên',
+    'org_name': 'Trường Cao đẳng Cơ điện - Xây dựng và Nông Lâm Trung Bộ',
+    'org_short_name': 'Trường CĐ Cơ điện - XD & NL Trung Bộ',
+    'org_code': '52001',
+    'org_hotline': '',
+    'org_address': '',
+    'default_teacher': 'Trần Thái Trung Thắng',
+    'default_vehicle': '77A24156',
+    'brand_accent': 'blue',
+    'license_tier': 'v4.0 Commercial',
+    'zalo_template': (
+        'Chào bạn {hoten} (Khóa {khoa} - Hạng {hang}),\n'
+        'Tiến độ DAT hiện tại: {km_da_chay}/{km_muc_tieu} km ({pct}%).\n'
+        '{chi_tiet_thieu}\n'
+        'Vui lòng sắp xếp lịch tập sớm để đảm bảo điều kiện dự thi tốt nghiệp.\n'
+        '— {org_short_name}{hotline_suffix}'
+    ),
+}
+VALID_BRAND_ACCENTS = ('blue', 'indigo', 'emerald', 'violet', 'slate')
 
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(BACKUP_DIR, exist_ok=True)
@@ -122,11 +148,14 @@ class StudentDatabase:
         self._lock = threading.RLock()
         self._stats_cache = None
         self.version = 1
+        self.boot_id = hashlib.md5(f"{os.getpid()}-{time.time()}-{id(self)}".encode()).hexdigest()[:8]
         self.last_modified = time.time()
         self._corrupt_load = False
         self.deleted_keys = self._load_deleted_keys()
         self.roster = self._load_roster()
         self.students = self._load()
+        self.settings = self._load_settings()
+        self.audit_logs = self._load_audit_logs()
         self._sync_students_from_roster()
         self.recalculate_all()
 
@@ -320,6 +349,8 @@ class StudentDatabase:
         with self._lock:
             before = json.dumps(self.students, sort_keys=True, ensure_ascii=False)
             for k, s in list(self.students.items()):
+                if not isinstance(s, dict):
+                    continue
                 self.students[k] = self.calculate_progress(s)
             after = json.dumps(self.students, sort_keys=True, ensure_ascii=False)
             if (after != before) or ((self.students or not self._corrupt_load) and not os.path.exists(STUDENTS_FILE)):
@@ -882,7 +913,7 @@ class StudentDatabase:
         with self._lock:
             results = list(self.students.values())
 
-        # Lọc theo từ khóa (Tên có dấu hoặc không dấu, CCCD, Mã HV, Khóa, Ghi chú)
+        # Lọc theo từ khóa (Tên có dấu hoặc không dấu, CCCD, Mã HV, Khóa, Ghi chú, SĐT, Tags)
         if keyword:
             kw = keyword.lower().strip()
             kw_norm = strip_vietnamese_accents(kw)
@@ -893,6 +924,8 @@ class StudentDatabase:
                     kw in (s.get('mahv') or '').lower() or
                     kw in (s.get('cccd') or '').lower() or
                     kw in (s.get('khoa') or '').lower() or
+                    kw in (s.get('phone') or s.get('sdt') or '').lower() or
+                    any(kw in str(t).lower() or (kw_norm and kw_norm in strip_vietnamese_accents(str(t))) for t in (s.get('tags') or [])) or
                     kw in (s.get('note') or '').lower() or
                     (kw_norm and kw_norm in strip_vietnamese_accents(s.get('note') or '')))
             ]
@@ -914,6 +947,16 @@ class StudentDatabase:
             results = [s for s in results if s.get('dieukien_totnghiep') == 'Đạt']
         elif status_filter == 'totnghiep_fail':
             results = [s for s in results if s.get('dieukien_totnghiep') == 'Không']
+        elif status_filter == 'phien_error':
+            results = [s for s in results if bool(s.get('has_permanent_error'))]
+        elif status_filter == 'almost_done':
+            results = [s for s in results if 85.0 <= float(s.get('overall_pct') or 0.0) < 100.0 and s.get('ketqua') != 'Đạt']
+        elif status_filter == 'dat_pass_tn_fail':
+            results = [s for s in results if s.get('ketqua') == 'Đạt' and s.get('dieukien_totnghiep') != 'Đạt']
+        elif status_filter == 'missing_dem':
+            results = [s for s in results if s.get('thoigian_dem_dat') is False]
+        elif status_filter == 'missing_tudong':
+            results = [s for s in results if s.get('thoigian_tudong_dat') is False]
 
         # Sắp xếp
         if sort_by == 'name':
@@ -1163,10 +1206,13 @@ class StudentDatabase:
     def delete_course(self, course_name):
         return self.delete_courses(course_name)
 
-    def clear_all(self):
+    def clear_all(self, include_roster=False):
         with self._lock:
             self.students = {}
             self._save()
+            if include_roster:
+                self.roster = {}
+                self._save_roster()
 
     def get_statistics(self):
         with self._lock:
@@ -1725,4 +1771,490 @@ class StudentDatabase:
                     break
 
         return suggestions
+
+    # =========================================================================
+    # COMMERCIAL FEATURES: WHITE-LABEL SETTINGS, AUDIT LOG, CRM & ANALYTICS
+    # =========================================================================
+
+    def _sanitize_settings(self, raw):
+        res = dict(DEFAULT_APP_SETTINGS)
+        if not isinstance(raw, dict):
+            return res
+        for k, default_val in DEFAULT_APP_SETTINGS.items():
+            if k not in raw or raw[k] is None:
+                continue
+            val = str(raw[k]).strip()
+            if k == 'brand_accent':
+                res[k] = val if val in VALID_BRAND_ACCENTS else default_val
+            elif k == 'zalo_template':
+                res[k] = val[:1200] if val else default_val
+            else:
+                res[k] = val[:200]
+        if not res.get('app_name'):
+            res['app_name'] = DEFAULT_APP_SETTINGS['app_name']
+        if not res.get('org_name'):
+            res['org_name'] = DEFAULT_APP_SETTINGS['org_name']
+        if not res.get('org_short_name'):
+            res['org_short_name'] = res['org_name']
+        return res
+
+    def _load_settings(self):
+        if os.path.exists(SETTINGS_FILE):
+            try:
+                with open(SETTINGS_FILE, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                return self._sanitize_settings(data)
+            except Exception as e:
+                print(f"⚠️ Lỗi đọc {SETTINGS_FILE}: {e}")
+        return dict(DEFAULT_APP_SETTINGS)
+
+    def get_settings(self):
+        with self._lock:
+            return dict(self.settings)
+
+    def update_settings(self, payload):
+        with self._lock:
+            merged = dict(self.settings)
+            if isinstance(payload, dict):
+                for k in DEFAULT_APP_SETTINGS:
+                    if k in payload:
+                        merged[k] = payload[k]
+            cleaned = self._sanitize_settings(merged)
+            self.settings = cleaned
+            try:
+                _atomic_write_json(SETTINGS_FILE, cleaned)
+                _rotate_daily_backup(SETTINGS_FILE, 'settings', keep_days=30)
+            except Exception as e:
+                print("⚠️ Lỗi lưu settings:", e)
+            self.version += 1
+            self.last_modified = time.time()
+            notify_data_changed()
+            return dict(self.settings)
+
+    def _load_audit_logs(self):
+        if os.path.exists(AUDIT_LOG_FILE):
+            try:
+                with open(AUDIT_LOG_FILE, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                if isinstance(data, list):
+                    return data[:500]
+            except Exception as e:
+                print(f"⚠️ Lỗi đọc {AUDIT_LOG_FILE}: {e}")
+        return []
+
+    def log_audit(self, action, target='', detail='', status='ok', ip=''):
+        try:
+            entry = {
+                'id': secrets.token_hex(6),
+                'time': datetime.now().strftime('%d/%m/%Y %H:%M:%S'),
+                'ts': round(time.time(), 3),
+                'action': str(action or 'system')[:64],
+                'target': str(target or '')[:120],
+                'detail': str(detail or '')[:300],
+                'status': str(status or 'ok')[:24],
+                'ip': str(ip or '')[:64],
+            }
+            with self._lock:
+                self.audit_logs.insert(0, entry)
+                if len(self.audit_logs) > 500:
+                    self.audit_logs = self.audit_logs[:500]
+                _atomic_write_json(AUDIT_LOG_FILE, self.audit_logs)
+            return entry
+        except Exception:
+            return None
+
+    def get_audit_logs(self, limit=100, action_filter=''):
+        with self._lock:
+            logs = list(self.audit_logs)
+        if action_filter:
+            af = str(action_filter).strip().lower()
+            logs = [x for x in logs if af in str(x.get('action', '')).lower()]
+        try:
+            lim = max(1, min(500, int(limit)))
+        except (TypeError, ValueError):
+            lim = 100
+        return logs[:lim]
+
+    def clear_audit_logs(self):
+        with self._lock:
+            self.audit_logs = []
+            try:
+                _atomic_write_json(AUDIT_LOG_FILE, [])
+            except Exception:
+                pass
+        return True
+
+    def _resolve_student_key_locked(self, student_key):
+        if not student_key:
+            return None
+        sk = str(student_key).strip()
+        if sk in self.students:
+            return sk
+        sk_low = sk.lower()
+        sk_norm = strip_vietnamese_accents(sk)
+        for k, s in self.students.items():
+            if not isinstance(s, dict):
+                continue
+            if (k.lower() == sk_low or
+                str(s.get('mahv') or '').strip().lower() == sk_low or
+                str(s.get('cccd') or '').strip().lower() == sk_low):
+                return k
+        for k, s in self.students.items():
+            if not isinstance(s, dict):
+                continue
+            hn = str(s.get('hoten') or '').strip()
+            if hn and (hn.lower() == sk_low or strip_vietnamese_accents(hn) == sk_norm):
+                return k
+        return None
+
+    def build_student_reminder_text(self, student, custom_template=None):
+        s = student if isinstance(student, dict) else {}
+        settings = self.get_settings()
+        hoten = s.get('hoten') or s.get('mahv') or 'Học viên'
+        khoa = s.get('khoa') or 'Chưa rõ'
+        hang = s.get('hang') or 'B'
+        km = float(s.get('quangduong') or 0.0)
+        t_km = float(s.get('target_km') or 810.0)
+        gio = float(s.get('thoigian') or 0.0)
+        t_gio = float(s.get('target_gio') or 20.0)
+        dem = float(s.get('thoigian_dem') or 0.0)
+        t_dem = float(s.get('target_dem') or 3.0)
+        td = float(s.get('thoigian_tudong') or 0.0)
+        t_td = float(s.get('target_tudong') or 0.0)
+        pct = float(s.get('overall_pct') or 0.0)
+
+        missing = []
+        if km < t_km:
+            missing.append(f"- Quãng đường: còn thiếu {t_km - km:.1f} km ({km:.1f}/{t_km:.0f} km)")
+        if gio < t_gio:
+            missing.append(f"- Tổng giờ chạy: còn thiếu {t_gio - gio:.2f} giờ ({gio:.2f}/{t_gio:.1f}h)")
+        if dem < t_dem:
+            missing.append(f"- Giờ ban đêm: còn thiếu {t_dem - dem:.2f} giờ ({dem:.2f}/{t_dem:.1f}h)")
+        if t_td > 0 and td < t_td:
+            missing.append(f"- Giờ xe tự động: còn thiếu {t_td - td:.2f} giờ ({td:.2f}/{t_td:.1f}h)")
+        if s.get('songay_dat') is False:
+            missing.append(f"- Số ngày đường: {s.get('songay_str') or 'chưa đủ số ngày quy định'}")
+        if s.get('has_permanent_error'):
+            reasons = '; '.join(s.get('phien_permanent_reasons') or []) or 'Phiên học lỗi cần xử lý'
+            missing.append(f"- Phiên DAT: {reasons}")
+        if s.get('dieukien_totnghiep') == 'Không':
+            tn_miss = s.get('totnghiep_missing') or []
+            if isinstance(tn_miss, list) and tn_miss:
+                missing.append(f"- Hồ sơ/Lý thuyết tốt nghiệp thiếu: {', '.join(str(x) for x in tn_miss[:5])}")
+            elif s.get('lythuyet_reason'):
+                missing.append(f"- Lý thuyết: {s.get('lythuyet_reason')}")
+
+        is_complete = len(missing) == 0 and s.get('ketqua') == 'Đạt'
+        if missing:
+            detail_block = "Các nội dung cần bổ sung:\n" + "\n".join(missing)
+        else:
+            detail_block = "Bạn đã hoàn thành các chỉ tiêu DAT cơ bản. Chuẩn bị tốt cho kỳ thi sắp tới!"
+
+        hotline = (settings.get('org_hotline') or '').strip()
+        hotline_suffix = f" | Hotline: {hotline}" if hotline else ""
+        tpl = custom_template or settings.get('zalo_template') or DEFAULT_APP_SETTINGS['zalo_template']
+
+        safe_vars = {
+            'hoten': hoten,
+            'khoa': khoa,
+            'hang': hang,
+            'mahv': s.get('mahv') or '',
+            'km_da_chay': f"{km:.1f}",
+            'km_muc_tieu': f"{t_km:.0f}",
+            'km_thieu': f"{max(0.0, t_km - km):.1f}",
+            'gio_da_chay': f"{gio:.2f}",
+            'gio_muc_tieu': f"{t_gio:.1f}",
+            'gio_thieu': f"{max(0.0, t_gio - gio):.2f}",
+            'dem_thieu': f"{max(0.0, t_dem - dem):.2f}",
+            'pct': f"{pct:.0f}",
+            'chi_tiet_thieu': detail_block,
+            'org_short_name': settings.get('org_short_name') or settings.get('org_name') or '',
+            'org_name': settings.get('org_name') or '',
+            'hotline': hotline,
+            'hotline_suffix': hotline_suffix,
+        }
+        try:
+            text = tpl.format(**safe_vars)
+        except Exception:
+            text = DEFAULT_APP_SETTINGS['zalo_template'].format(**safe_vars)
+        return {
+            'text': text.strip(),
+            'missing_items': missing,
+            'is_complete': is_complete,
+        }
+
+    def get_student_care(self, student_key):
+        with self._lock:
+            k = self._resolve_student_key_locked(student_key)
+            if not k:
+                return None
+            s = dict(self.students[k])
+        reminder = self.build_student_reminder_text(s)
+        phone = (s.get('phone') or s.get('sdt') or '').strip()
+        tags = s.get('tags') if isinstance(s.get('tags'), list) else []
+        care_logs = s.get('care_logs') if isinstance(s.get('care_logs'), list) else []
+        return {
+            'key': k,
+            'hoten': s.get('hoten', ''),
+            'mahv': s.get('mahv', ''),
+            'cccd': s.get('cccd', ''),
+            'khoa': s.get('khoa', ''),
+            'hang': s.get('hang', ''),
+            'phone': phone,
+            'tags': tags,
+            'note': s.get('note', ''),
+            'care_logs': care_logs,
+            'reminder': reminder,
+        }
+
+    def update_student_care(self, student_key, note=None, phone=None, tags=None, add_log=None):
+        with self._lock:
+            k = self._resolve_student_key_locked(student_key)
+            if not k:
+                return None
+            s = self.students[k]
+            if note is not None:
+                s['note'] = str(note).strip()[:500]
+            if phone is not None:
+                clean_phone = re.sub(r'[^\d+]', '', str(phone).strip())[:20]
+                s['phone'] = clean_phone
+            if tags is not None and isinstance(tags, list):
+                clean_tags = []
+                for t in tags:
+                    ts = str(t).strip()[:32]
+                    if ts and ts not in clean_tags:
+                        clean_tags.append(ts)
+                    if len(clean_tags) >= 10:
+                        break
+                s['tags'] = clean_tags
+            if isinstance(add_log, dict) and str(add_log.get('content') or '').strip():
+                logs = s.get('care_logs') if isinstance(s.get('care_logs'), list) else []
+                log_type = str(add_log.get('type') or 'note').strip().lower()
+                if log_type not in ('call', 'zalo', 'schedule', 'note'):
+                    log_type = 'note'
+                logs.insert(0, {
+                    'id': secrets.token_hex(4),
+                    'time': datetime.now().strftime('%d/%m/%Y %H:%M'),
+                    'type': log_type,
+                    'content': str(add_log.get('content')).strip()[:400],
+                })
+                s['care_logs'] = logs[:50]
+            s['updated_at'] = datetime.now().strftime('%d/%m/%Y %H:%M:%S')
+            self._save()
+        return self.get_student_care(k)
+
+    def delete_student_care_log(self, student_key, log_id):
+        with self._lock:
+            k = self._resolve_student_key_locked(student_key)
+            if not k:
+                return None
+            s = self.students[k]
+            logs = s.get('care_logs') if isinstance(s.get('care_logs'), list) else []
+            new_logs = [x for x in logs if str(x.get('id')) != str(log_id)]
+            if len(new_logs) != len(logs):
+                s['care_logs'] = new_logs
+                s['updated_at'] = datetime.now().strftime('%d/%m/%Y %H:%M:%S')
+                self._save()
+        return self.get_student_care(k)
+
+    def get_analytics(self):
+        with self._lock:
+            students_list = [dict(s) for s in self.students.values() if isinstance(s, dict)]
+
+        total = len(students_list)
+        dat_passed = 0
+        totnghiep_passed = 0
+        has_lythuyet_pdf = 0
+        has_cabin = 0
+        permanent_errors = 0
+        total_km = 0.0
+        total_hours = 0.0
+        pct_sum = 0.0
+
+        bottlenecks = {
+            'km': 0,
+            'gio': 0,
+            'dem': 0,
+            'tudong': 0,
+            'days': 0,
+            'lythuyet': 0,
+            'phien_error': 0,
+        }
+
+        course_map = {}
+        hang_map = {}
+        almost_done = []
+        dat_pass_but_tn_fail = []
+        permanent_error_list = []
+
+        for s in students_list:
+            km = float(s.get('quangduong') or 0.0)
+            gio = float(s.get('thoigian') or 0.0)
+            pct = float(s.get('overall_pct') or 0.0)
+            total_km += km
+            total_hours += gio
+            pct_sum += pct
+
+            is_dat = s.get('ketqua') == 'Đạt'
+            is_tn = s.get('dieukien_totnghiep') == 'Đạt'
+            is_err = bool(s.get('has_permanent_error'))
+
+            if is_dat:
+                dat_passed += 1
+            if is_tn:
+                totnghiep_passed += 1
+            if s.get('totnghiep_has_pdf') or s.get('lythuyet_pdf_url'):
+                has_lythuyet_pdf += 1
+            if s.get('cabin_uploaded') or s.get('cabin_image_url'):
+                has_cabin += 1
+            if is_err:
+                permanent_errors += 1
+
+            if s.get('quangduong_dat') is False:
+                bottlenecks['km'] += 1
+            if s.get('thoigian_dat') is False:
+                bottlenecks['gio'] += 1
+            if s.get('thoigian_dem_dat') is False:
+                bottlenecks['dem'] += 1
+            if s.get('thoigian_tudong_dat') is False:
+                bottlenecks['tudong'] += 1
+            if s.get('songay_dat') is False:
+                bottlenecks['days'] += 1
+            if s.get('lythuyet_dat') is False or s.get('dieukien_totnghiep') == 'Không':
+                bottlenecks['lythuyet'] += 1
+            if is_err:
+                bottlenecks['phien_error'] += 1
+
+            khoa = s.get('khoa') or 'Chưa phân khóa'
+            cb = course_map.setdefault(khoa, {
+                'khoa': khoa, 'total': 0, 'dat_passed': 0, 'totnghiep_passed': 0,
+                'missing_km_h': 0, 'missing_days': 0, 'permanent_errors': 0,
+                'km_sum': 0.0, 'pct_sum': 0.0,
+            })
+            cb['total'] += 1
+            cb['km_sum'] += km
+            cb['pct_sum'] += pct
+            if is_dat:
+                cb['dat_passed'] += 1
+            if is_tn:
+                cb['totnghiep_passed'] += 1
+            if s.get('quangduong_dat') is False or s.get('thoigian_dat') is False:
+                cb['missing_km_h'] += 1
+            if s.get('songay_dat') is False and s.get('quangduong_dat') is True:
+                cb['missing_days'] += 1
+            if is_err:
+                cb['permanent_errors'] += 1
+
+            hang = s.get('hang') or 'Khác'
+            hb = hang_map.setdefault(hang, {'hang': hang, 'total': 0, 'dat_passed': 0})
+            hb['total'] += 1
+            if is_dat:
+                hb['dat_passed'] += 1
+
+            st_key = s.get('mahv') or s.get('cccd') or s.get('hoten') or ''
+            phone = (s.get('phone') or s.get('sdt') or '').strip()
+
+            if 85.0 <= pct < 100.0 and not is_dat:
+                miss_parts = []
+                t_km = float(s.get('target_km') or 810.0)
+                t_gio = float(s.get('target_gio') or 20.0)
+                t_dem = float(s.get('target_dem') or 3.0)
+                dem = float(s.get('thoigian_dem') or 0.0)
+                if km < t_km:
+                    miss_parts.append(f"Thiếu {t_km - km:.1f} km")
+                if gio < t_gio:
+                    miss_parts.append(f"Thiếu {t_gio - gio:.1f}h")
+                if dem < t_dem:
+                    miss_parts.append(f"Thiếu {t_dem - dem:.1f}h đêm")
+                if s.get('songay_dat') is False:
+                    miss_parts.append(s.get('songay_str') or "Thiếu ngày")
+                almost_done.append({
+                    'key': st_key,
+                    'hoten': s.get('hoten', ''),
+                    'mahv': s.get('mahv', ''),
+                    'khoa': khoa,
+                    'hang': hang,
+                    'overall_pct': round(pct, 1),
+                    'missing_summary': ', '.join(miss_parts) or 'Sắp hoàn thành',
+                    'phone': phone,
+                })
+
+            if is_dat and not is_tn:
+                tn_miss = s.get('totnghiep_missing') or []
+                miss_str = ', '.join(str(x) for x in tn_miss[:3]) if isinstance(tn_miss, list) and tn_miss else (s.get('lythuyet_reason') or 'Chưa có / chưa đạt Lý thuyết')
+                dat_pass_but_tn_fail.append({
+                    'key': st_key,
+                    'hoten': s.get('hoten', ''),
+                    'mahv': s.get('mahv', ''),
+                    'khoa': khoa,
+                    'hang': hang,
+                    'overall_pct': round(pct, 1),
+                    'missing_summary': miss_str,
+                    'phone': phone,
+                })
+
+            if is_err:
+                permanent_error_list.append({
+                    'key': st_key,
+                    'hoten': s.get('hoten', ''),
+                    'mahv': s.get('mahv', ''),
+                    'khoa': khoa,
+                    'hang': hang,
+                    'overall_pct': round(pct, 1),
+                    'missing_summary': '; '.join(s.get('phien_permanent_reasons') or []) or 'Lỗi phiên vĩnh viễn',
+                    'phone': phone,
+                })
+
+        by_course = []
+        for k in sorted(course_map.keys()):
+            b = course_map[k]
+            cnt = max(1, b['total'])
+            by_course.append({
+                'khoa': b['khoa'],
+                'total': b['total'],
+                'dat_passed': b['dat_passed'],
+                'totnghiep_passed': b['totnghiep_passed'],
+                'missing_km_h': b['missing_km_h'],
+                'missing_days': b['missing_days'],
+                'permanent_errors': b['permanent_errors'],
+                'avg_km': round(b['km_sum'] / cnt, 1),
+                'avg_pct': round(b['pct_sum'] / cnt, 1),
+                'pass_rate': round((b['dat_passed'] / cnt) * 100.0, 1) if b['total'] else 0.0,
+            })
+
+        by_hang = []
+        for h in sorted(hang_map.keys()):
+            hb = hang_map[h]
+            cnt = max(1, hb['total'])
+            by_hang.append({
+                'hang': hb['hang'],
+                'total': hb['total'],
+                'dat_passed': hb['dat_passed'],
+                'pass_rate': round((hb['dat_passed'] / cnt) * 100.0, 1) if hb['total'] else 0.0,
+            })
+
+        almost_done.sort(key=lambda x: x['overall_pct'], reverse=True)
+        return {
+            'overview': {
+                'total': total,
+                'dat_passed': dat_passed,
+                'dat_pass_rate': round((dat_passed / total) * 100.0, 1) if total else 0.0,
+                'totnghiep_passed': totnghiep_passed,
+                'totnghiep_pass_rate': round((totnghiep_passed / total) * 100.0, 1) if total else 0.0,
+                'has_lythuyet_pdf': has_lythuyet_pdf,
+                'has_cabin': has_cabin,
+                'permanent_errors': permanent_errors,
+                'avg_pct': round(pct_sum / total, 1) if total else 0.0,
+                'total_km': round(total_km, 1),
+                'total_hours': round(total_hours, 1),
+            },
+            'by_course': by_course,
+            'by_hang': by_hang,
+            'bottlenecks': bottlenecks,
+            'alerts': {
+                'almost_done': almost_done[:25],
+                'dat_pass_but_tn_fail': dat_pass_but_tn_fail[:25],
+                'permanent_error_list': permanent_error_list[:25],
+            }
+        }
 

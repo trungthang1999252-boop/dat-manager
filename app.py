@@ -3,7 +3,7 @@ import sys
 import threading
 import json
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 import re
 import base64
 import hashlib
@@ -48,6 +48,11 @@ app.config['MAX_CONTENT_LENGTH'] = 128 * 1024 * 1024 # Cho phép upload tối đ
 app.secret_key = os.environ.get('FLASK_SECRET_KEY') or hashlib.sha256(
     (os.path.abspath(__file__) + os.environ.get('DISCORD_TOKEN', 'dat-mgr-local')).encode('utf-8')
 ).hexdigest()
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=14)
+if os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_URL'):
+    app.config['SESSION_COOKIE_SECURE'] = True
 jobs = job_manager.get_job_manager()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -160,6 +165,64 @@ def api_ping():
     })
 
 
+_PIN_HASH_PREFIX = 'pbkdf2_sha256$'
+_PIN_RATE_LIMIT_MAX = 8
+_PIN_RATE_LIMIT_WINDOW = 300
+_pin_login_attempts = {}
+_pin_rate_lock = threading.Lock()
+
+
+def _hash_pin(raw_pin):
+    salt = secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac('sha256', str(raw_pin).encode('utf-8'), salt.encode('ascii'), 120000).hex()
+    return f"{_PIN_HASH_PREFIX}{salt}${dk}"
+
+
+def _verify_pin(entered, stored):
+    if not entered or not stored:
+        return False
+    stored_str = str(stored).strip()
+    entered_str = str(entered).strip()
+    if stored_str.startswith(_PIN_HASH_PREFIX):
+        try:
+            rest = stored_str[len(_PIN_HASH_PREFIX):]
+            salt, expected_hex = rest.split('$', 1)
+            calc_hex = hashlib.pbkdf2_hmac('sha256', entered_str.encode('utf-8'), salt.encode('ascii'), 120000).hex()
+            return hmac.compare_digest(calc_hex, expected_hex)
+        except Exception:
+            return False
+    return hmac.compare_digest(entered_str, stored_str)
+
+
+def _get_client_ip():
+    fwd = (request.headers.get('X-Forwarded-For') or '').split(',')[0].strip()
+    return fwd or request.remote_addr or 'local'
+
+
+def _check_pin_rate_limit(ip):
+    now = time.time()
+    with _pin_rate_lock:
+        hist = [t for t in _pin_login_attempts.get(ip, []) if now - t < _PIN_RATE_LIMIT_WINDOW]
+        _pin_login_attempts[ip] = hist
+        if len(hist) >= _PIN_RATE_LIMIT_MAX:
+            retry_after = max(1, int(_PIN_RATE_LIMIT_WINDOW - (now - hist[0])))
+            return False, retry_after
+        return True, 0
+
+
+def _record_pin_failure(ip):
+    now = time.time()
+    with _pin_rate_lock:
+        hist = [t for t in _pin_login_attempts.get(ip, []) if now - t < _PIN_RATE_LIMIT_WINDOW]
+        hist.append(now)
+        _pin_login_attempts[ip] = hist
+
+
+def _clear_pin_failures(ip):
+    with _pin_rate_lock:
+        _pin_login_attempts.pop(ip, None)
+
+
 def _get_active_pin():
     env_pin = (os.environ.get('APP_ACCESS_PIN') or '').strip()
     if env_pin:
@@ -175,7 +238,7 @@ def _get_active_pin():
 
 
 _AUTH_EXEMPT_PREFIXES = ('/static/', '/api/auth/', '/api/ping', '/api/health')
-_AUTH_EXEMPT_PATHS = {'/', '/favicon.ico', '/app_icon.ico', '/manifest.json', '/service-worker.js', '/apple-touch-icon.png'}
+_AUTH_EXEMPT_PATHS = {'/', '/favicon.ico', '/manifest.json', '/service-worker.js', '/apple-touch-icon.png'}
 
 
 @app.before_request
@@ -189,8 +252,9 @@ def check_pin_access():
     if session.get('dat_authed') is True:
         return None
     header_pin = (request.headers.get('X-Access-Pin') or '').strip()
-    if header_pin and hmac.compare_digest(header_pin, pin):
+    if header_pin and _verify_pin(header_pin, pin):
         session['dat_authed'] = True
+        session.permanent = True
         return None
     if p.startswith('/api/') or p.startswith('/uploads/'):
         return jsonify({'success': False, 'auth_required': True, 'error': 'Vui lòng nhập mã PIN để truy cập.'}), 401
@@ -211,12 +275,25 @@ def auth_login_api():
     pin = _get_active_pin()
     if not pin:
         session['dat_authed'] = True
+        session.permanent = True
         return jsonify({'success': True, 'authenticated': True})
+    ip = _get_client_ip()
+    allowed, retry_after = _check_pin_rate_limit(ip)
+    if not allowed:
+        return jsonify({
+            'success': False,
+            'error': f'Nhập sai mã PIN quá nhiều lần. Vui lòng thử lại sau {retry_after} giây.'
+        }), 429
     data = request.get_json(silent=True) or {}
     entered = str(data.get('pin') or '').strip()
-    if entered and hmac.compare_digest(entered, pin):
+    if entered and _verify_pin(entered, pin):
+        _clear_pin_failures(ip)
         session['dat_authed'] = True
+        session.permanent = True
+        db.log_audit('auth_login', target='PIN', detail='Đăng nhập thành công', status='ok', ip=ip)
         return jsonify({'success': True, 'authenticated': True})
+    _record_pin_failure(ip)
+    db.log_audit('auth_login_failed', target='PIN', detail='Sai mã PIN truy cập', status='warn', ip=ip)
     return jsonify({'success': False, 'error': 'Mã PIN không đúng!'}), 401
 
 
@@ -241,10 +318,15 @@ def auth_set_pin_api():
     except Exception:
         cfg = {}
     if new_pin:
-        cfg['app_pin'] = new_pin
+        if len(new_pin) < 4:
+            return jsonify({'success': False, 'error': 'Mã PIN tối thiểu 4 ký tự để đảm bảo an toàn.'}), 400
+        cfg['app_pin'] = _hash_pin(new_pin)
         session['dat_authed'] = True
+        session.permanent = True
+        db.log_audit('auth_set_pin', target='PIN', detail='Đã bật/cập nhật mã PIN (PBKDF2-SHA256)', ip=_get_client_ip())
     else:
         cfg.pop('app_pin', None)
+        db.log_audit('auth_disable_pin', target='PIN', detail='Đã tắt khóa mã PIN', status='warn', ip=_get_client_ip())
     database._atomic_write_json(database.CONFIG_FILE, cfg)
     return jsonify({'success': True, 'pin_enabled': bool(_get_active_pin())})
 
@@ -330,45 +412,176 @@ def start_periodic_cleanup_worker():
 
     threading.Thread(target=_cleaner, daemon=True, name="PeriodicCleanup").start()
 
+def _create_pre_restore_snapshot():
+    try:
+        if os.path.exists(database.STUDENTS_FILE):
+            snap_name = f"pre_restore_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+            snap_path = os.path.join(database.BACKUP_DIR, snap_name)
+            shutil.copyfile(database.STUDENTS_FILE, snap_path)
+            return snap_name
+    except Exception:
+        pass
+    return None
+
+
+def _validate_student_dict_record(rec):
+    if not isinstance(rec, dict):
+        return False
+    return bool(str(rec.get('hoten') or '').strip() or str(rec.get('mahv') or '').strip() or str(rec.get('cccd') or '').strip())
+
+
 @app.route('/api/backup/download', methods=['GET'])
 def backup_download():
-    """Tải toàn bộ dữ liệu học viên dưới dạng file JSON về điện thoại/máy tính."""
+    """Tải toàn bộ dữ liệu học viên (hoặc Full Bundle v4 khi ?bundle=1) về máy."""
+    if request.args.get('bundle') == '1':
+        with db._lock:
+            bundle = {
+                'format': 'dat_manager_bundle_v4',
+                'exported_at': datetime.now().strftime('%d/%m/%Y %H:%M:%S'),
+                'settings': dict(db.settings),
+                'students': dict(db.students),
+                'roster': dict(db.roster),
+            }
+        payload = json.dumps(bundle, ensure_ascii=False, indent=2)
+        db.log_audit('backup_download', target='bundle_v4', detail=f"{len(bundle['students'])} HV, {len(bundle['roster'])} roster", ip=_get_client_ip())
+        return Response(
+            payload,
+            mimetype='application/json; charset=utf-8',
+            headers={
+                'Content-Disposition': f'attachment; filename="DAT_Manager_Bundle_{time.strftime("%Y%m%d_%H%M%S")}.json"'
+            }
+        )
     if not os.path.exists(database.STUDENTS_FILE):
         return jsonify({'success': False, 'error': 'Chưa có dữ liệu học viên để sao lưu.'}), 404
+    db.log_audit('backup_download', target='students.json', detail=f"{len(db.students)} HV", ip=_get_client_ip())
     return send_file(
         database.STUDENTS_FILE,
         as_attachment=True,
         download_name=f"Backup_DAT_Manager_{time.strftime('%Y%m%d_%H%M%S')}.json"
     )
 
+
 @app.route('/api/backup/upload', methods=['POST'])
 def backup_upload():
-    """Khôi phục dữ liệu học viên từ file JSON backup."""
+    """Khôi phục dữ liệu học viên từ file JSON backup (có kiểm tra schema & tạo snapshot an toàn)."""
     if 'file' not in request.files:
-        return jsonify({'success': False, 'error': 'Chưa chọn file sao lưu!'})
+        return jsonify({'success': False, 'error': 'Chưa chọn file sao lưu!'}), 400
     f = request.files['file']
-    if not f.filename.endswith('.json'):
-        return jsonify({'success': False, 'error': 'Vui lòng chọn đúng file đuôi .json!'})
+    if not (f.filename or '').lower().endswith('.json'):
+        return jsonify({'success': False, 'error': 'Vui lòng chọn đúng file đuôi .json!'}), 400
     try:
         data = json.load(f)
-        if isinstance(data, dict):
-            with db._lock:
-                db.students.update(data)
-                db.recalculate_all()
-            return jsonify({'success': True, 'count': len(db.students)})
-        elif isinstance(data, list):
-            with db._lock:
-                for s in data:
-                    if isinstance(s, dict):
-                        key = s.get('mahv') or s.get('cccd') or s.get('hoten')
-                        if key:
-                            db.students[key] = s
-                db.recalculate_all()
-            return jsonify({'success': True, 'count': len(db.students)})
-        else:
-            return jsonify({'success': False, 'error': 'Định dạng dữ liệu file không đúng danh sách học viên!'})
     except Exception as e:
-        return jsonify({'success': False, 'error': f'Lỗi khôi phục: {str(e)}'})
+        return jsonify({'success': False, 'error': f'File JSON không hợp lệ: {str(e)}'}), 400
+
+    try:
+        restored_count = 0
+        if isinstance(data, dict) and data.get('format') == 'dat_manager_bundle_v4':
+            st_map = data.get('students')
+            r_map = data.get('roster')
+            if not isinstance(st_map, dict):
+                return jsonify({'success': False, 'error': 'Bundle backup thiếu trường students hợp lệ!'}), 400
+            valid_st = {k: v for k, v in st_map.items() if _validate_student_dict_record(v)}
+            _create_pre_restore_snapshot()
+            with db._lock:
+                db.students.update(valid_st)
+                if isinstance(r_map, dict):
+                    valid_r = {k: v for k, v in r_map.items() if _validate_student_dict_record(v)}
+                    db.roster.update(valid_r)
+                    db._save_roster()
+                db.recalculate_all()
+            if isinstance(data.get('settings'), dict):
+                db.update_settings(data['settings'])
+            restored_count = len(valid_st)
+        elif isinstance(data, dict):
+            valid_st = {k: v for k, v in data.items() if _validate_student_dict_record(v)}
+            if not valid_st and data:
+                return jsonify({'success': False, 'error': 'File JSON không chứa bản ghi học viên hợp lệ (thiếu hoten/mahv/cccd)!'}), 400
+            _create_pre_restore_snapshot()
+            with db._lock:
+                db.students.update(valid_st)
+                db.recalculate_all()
+            restored_count = len(valid_st)
+        elif isinstance(data, list):
+            valid_items = [s for s in data if _validate_student_dict_record(s)]
+            if not valid_items and data:
+                return jsonify({'success': False, 'error': 'Danh sách JSON không chứa học viên hợp lệ!'}), 400
+            _create_pre_restore_snapshot()
+            with db._lock:
+                for s in valid_items:
+                    key = s.get('mahv') or s.get('cccd') or s.get('hoten')
+                    if key:
+                        db.students[key] = s
+                db.recalculate_all()
+            restored_count = len(valid_items)
+        else:
+            return jsonify({'success': False, 'error': 'Định dạng dữ liệu file không đúng danh sách học viên!'}), 400
+
+        db.log_audit('backup_restore', target=f.filename or 'upload.json', detail=f"Đã khôi phục {restored_count} bản ghi", ip=_get_client_ip())
+        return jsonify({'success': True, 'restored': restored_count, 'count': len(db.students)})
+    except Exception as e:
+        return jsonify({'success': False, 'error': f'Lỗi khôi phục: {str(e)}'}), 500
+
+
+@app.route('/api/backups/list', methods=['GET'])
+def list_local_backups_api():
+    """Liệt kê các bản sao lưu tự động theo ngày và snapshot trước khi khôi phục."""
+    items = []
+    try:
+        if os.path.exists(database.BACKUP_DIR):
+            files = [f for f in os.listdir(database.BACKUP_DIR) if f.endswith('.json')]
+            files.sort(key=lambda fn: os.path.getmtime(os.path.join(database.BACKUP_DIR, fn)), reverse=True)
+            for fn in files[:50]:
+                fp = os.path.join(database.BACKUP_DIR, fn)
+                try:
+                    st = os.stat(fp)
+                    kind = 'students' if (fn.startswith('students_') or fn.startswith('pre_restore_')) else ('roster' if fn.startswith('roster_') else 'other')
+                    items.append({
+                        'filename': fn,
+                        'kind': kind,
+                        'restorable': kind == 'students',
+                        'size_kb': round(st.st_size / 1024.0, 1),
+                        'modified_at': datetime.fromtimestamp(st.st_mtime).strftime('%d/%m/%Y %H:%M:%S'),
+                    })
+                except Exception:
+                    continue
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+    return jsonify({'success': True, 'backups': items})
+
+
+@app.route('/api/backups/restore_local', methods=['POST'])
+def restore_local_backup_api():
+    """Khôi phục CSDL học viên từ 1 bản sao lưu cục bộ trong data/backups/ (chống Path Traversal)."""
+    data = request.get_json(silent=True) or {}
+    filename = str(data.get('filename') or '').strip()
+    if (
+        not filename
+        or os.path.basename(filename) != filename
+        or not re.match(r'^[a-zA-Z0-9._-]+\.json$', filename)
+        or not (filename.startswith('students_') or filename.startswith('pre_restore_'))
+    ):
+        return jsonify({'success': False, 'error': 'Tên file sao lưu không hợp lệ hoặc không được phép khôi phục.'}), 400
+
+    base_real = os.path.realpath(database.BACKUP_DIR)
+    target_real = os.path.realpath(os.path.join(database.BACKUP_DIR, filename))
+    if not target_real.startswith(base_real + os.sep) or not os.path.exists(target_real):
+        return jsonify({'success': False, 'error': 'Không tìm thấy file sao lưu trên máy chủ.'}), 404
+
+    try:
+        with open(target_real, 'r', encoding='utf-8') as f:
+            loaded = json.load(f)
+        if not isinstance(loaded, dict):
+            return jsonify({'success': False, 'error': 'Nội dung file sao lưu không hợp lệ.'}), 400
+        valid_st = {k: v for k, v in loaded.items() if _validate_student_dict_record(v)}
+        _create_pre_restore_snapshot()
+        with db._lock:
+            db.students = valid_st
+            db.recalculate_all()
+        db.log_audit('backup_restore_local', target=filename, detail=f"Khôi phục {len(db.students)} học viên từ bản nội bộ", ip=_get_client_ip())
+        return jsonify({'success': True, 'filename': filename, 'count': len(db.students)})
+    except Exception as e:
+        return jsonify({'success': False, 'error': f'Lỗi khôi phục: {str(e)}'}), 500
 
 @app.after_request
 def add_cache_headers(response):
@@ -379,7 +592,7 @@ def add_cache_headers(response):
         response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate, max-age=0'
         response.headers['Pragma'] = 'no-cache'
         response.headers['Expires'] = '0'
-    elif request.path.startswith('/static/') or request.path in ('/app_icon.ico', '/apple-touch-icon.png'):
+    elif request.path.startswith('/static/') or request.path == '/apple-touch-icon.png':
         response.headers['Cache-Control'] = 'public, max-age=86400'
 
     # Nén Gzip tự động mức cân bằng (TUYỆT ĐỐI bỏ qua SSE/streaming response để không block stream)
@@ -406,6 +619,12 @@ def add_cache_headers(response):
     except Exception:
         pass
 
+    # Security Headers chuẩn thương mại
+    response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+    response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+    response.headers.setdefault('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()')
+
     return response
 
 @app.route('/')
@@ -415,13 +634,10 @@ def index():
     return render_template(
         'index.html',
         bot_connected=connected,
-        bot_username=uinfo.get('username') if uinfo else ''
+        bot_username=uinfo.get('username') if uinfo else '',
+        app_settings=db.get_settings(),
+        asset_v=db.boot_id
     )
-
-@app.route('/favicon.ico')
-@app.route('/app_icon.ico')
-def app_icon():
-    return send_from_directory(BASE_DIR, 'app_icon.ico', mimetype='image/vnd.microsoft.icon')
 
 @app.route('/manifest.json')
 def serve_manifest():
@@ -831,7 +1047,7 @@ def live_updates():
 @app.route('/api/stats', methods=['GET'])
 def get_stats():
     """Lấy số liệu KPI tổng quan với ETag 304 Not Modified siêu tốc khi có nhiều người truy cập."""
-    etag = f"stats-{db.version}"
+    etag = f"stats-{db.boot_id}-{db.version}"
     if request.if_none_match and request.if_none_match.contains_weak(etag):
         return Response(status=304)
 
@@ -870,7 +1086,7 @@ def get_students():
     limit = request.args.get('limit', type=int)
 
     param_hash = hashlib.md5(f"{keyword}:{status_filter}:{course_filter}:{sort_by}:{include_details}:{limit}".encode('utf-8')).hexdigest()[:8]
-    etag = f"st-{db.version}-{param_hash}"
+    etag = f"st-{db.boot_id}-{db.version}-{param_hash}"
     if request.if_none_match and request.if_none_match.contains_weak(etag):
         return Response(status=304)
 
@@ -1649,6 +1865,7 @@ def daykhoa_api():
                     'message': res_dk.get('message') or res_dk.get('error')
                 })
             db._save()
+            db.log_audit('daykhoa_auto', target=', '.join(courses_list), detail=f"Đẩy {len(results)} xe, {len(passed_students)} HV đạt LT", ip=_get_client_ip())
 
             return {
                 'success': True,
@@ -2408,6 +2625,7 @@ def sync_course():
             })
         courses_str = ', '.join(courses)
         err_summary = '; '.join(r['message'] for r in course_results if not r['success'] and r.get('message'))
+        db.log_audit('sync_course', target=courses_str, detail=f"Thành công {success_count}/{len(courses)} khóa", status='ok' if success_count > 0 else 'warn')
         return {
             'success': success_count > 0,
             'partial': success_count > 0,
@@ -2575,6 +2793,7 @@ def delete_course_api():
 
     deleted_count = db.delete_courses(courses)
     course_display = ', '.join(courses)
+    db.log_audit('delete_course', target=course_display, detail=f"Đã xóa {deleted_count} học viên", status='warn', ip=_get_client_ip())
     return jsonify({
         'success': True,
         'deleted_count': deleted_count,
@@ -2742,10 +2961,21 @@ def export_excel_route():
     status_filter = request.args.get('status', 'all')
     course_filter = request.args.get('course', 'all')
     sort_by = request.args.get('sort', 'updated')
+    raw_keys = (request.args.get('keys') or '').strip()
 
     try:
         students = db.get_all(keyword=keyword, status_filter=status_filter, course_filter=course_filter, sort_by=sort_by)
-        out_file = export_excel.export_students_to_excel(students)
+        if raw_keys:
+            selected_set = {k.strip() for k in raw_keys.split(',') if k.strip()}
+            students = [
+                s for s in students
+                if (str(s.get('mahv') or '').strip() in selected_set or
+                    str(s.get('cccd') or '').strip() in selected_set or
+                    str(s.get('hoten') or '').strip() in selected_set)
+            ]
+        org_name = db.get_settings().get('org_name')
+        out_file = export_excel.export_students_to_excel(students, org_name=org_name)
+        db.log_audit('export_excel', target=course_filter or 'all', detail=f"Xuất {len(students)} học viên ra Excel", ip=_get_client_ip())
         return send_file(out_file, as_attachment=True, download_name='Danh_Sach_Kiem_Tra_DAT.xlsx')
     except Exception as e:
         return jsonify({'success': False, 'error': f'Lỗi xuất Excel: {str(e)}'}), 500
@@ -2753,6 +2983,8 @@ def export_excel_route():
 @app.route('/api/delete/<student_key>', methods=['POST'])
 def delete_student(student_key):
     ok = db.delete_student(student_key)
+    if ok:
+        db.log_audit('delete_student', target=student_key, detail='Đã xóa học viên', status='warn', ip=_get_client_ip())
     return jsonify({'success': ok})
 
 GITHUB_REPO = 'trungthang1999252-boop/dat-manager'
@@ -3191,7 +3423,10 @@ def cloud_sync_github():
 
 @app.route('/api/clear', methods=['POST'])
 def clear_all():
-    db.clear_all()
+    data = request.get_json(silent=True) or {}
+    include_roster = bool(data.get('include_roster'))
+    db.clear_all(include_roster=include_roster)
+    db.log_audit('clear_all', target='all', detail=f"Xóa dữ liệu bảng (include_roster={include_roster})", status='warn', ip=_get_client_ip())
     return jsonify({'success': True})
 
 @app.route('/api/settings/token', methods=['POST'])
@@ -3426,6 +3661,88 @@ def discord_teacher_tool_api():
 
     res = ds.execute_bot_command(cmd, opts, timeout_sec=16)
     return jsonify(res)
+
+
+# =============================================================================
+# COMMERCIAL APIs: WHITE-LABEL SETTINGS, ANALYTICS, STUDENT CRM, AUDIT LOG
+# =============================================================================
+
+@app.route('/api/settings', methods=['GET'])
+def get_app_settings_api():
+    return jsonify({'success': True, 'settings': db.get_settings()})
+
+
+@app.route('/api/settings', methods=['POST'])
+def update_app_settings_api():
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({'success': False, 'error': 'Dữ liệu cấu hình không hợp lệ.'}), 400
+    updated = db.update_settings(data)
+    db.log_audit('update_settings', target=updated.get('org_short_name', ''), detail='Cập nhật cấu hình thương hiệu & White-Label', ip=_get_client_ip())
+    return jsonify({'success': True, 'settings': updated})
+
+
+@app.route('/api/analytics', methods=['GET'])
+def get_analytics_api():
+    etag = f"analytics-{db.boot_id}-{db.version}"
+    if request.if_none_match and request.if_none_match.contains_weak(etag):
+        return Response(status=304)
+    data = db.get_analytics()
+    resp = jsonify({'success': True, 'version': db.version, 'analytics': data})
+    resp.set_etag(etag, weak=True)
+    return resp
+
+
+@app.route('/api/student/<student_key>/care', methods=['GET'])
+def get_student_care_api(student_key):
+    care = db.get_student_care(student_key)
+    if not care:
+        return jsonify({'success': False, 'error': 'Không tìm thấy học viên!'}), 404
+    return jsonify({'success': True, 'care': care})
+
+
+@app.route('/api/student/<student_key>/care', methods=['POST'])
+def update_student_care_api(student_key):
+    data = request.get_json(silent=True) or {}
+    care = db.update_student_care(
+        student_key,
+        note=data.get('note') if 'note' in data else None,
+        phone=data.get('phone') if 'phone' in data else None,
+        tags=data.get('tags') if 'tags' in data else None,
+        add_log=data.get('add_log') if 'add_log' in data else None,
+    )
+    if not care:
+        return jsonify({'success': False, 'error': 'Không tìm thấy học viên!'}), 404
+    with db._lock:
+        st_obj = db.students.get(care['key'])
+    if st_obj:
+        broadcast_live_event('student_updated', st_obj)
+    log_info = data.get('add_log')
+    if isinstance(log_info, dict) and log_info.get('content'):
+        db.log_audit('student_care', target=care.get('hoten') or student_key, detail=f"[{log_info.get('type', 'note')}] {log_info.get('content')}", ip=_get_client_ip())
+    return jsonify({'success': True, 'care': care})
+
+
+@app.route('/api/student/<student_key>/care/<log_id>', methods=['DELETE'])
+def delete_student_care_log_api(student_key, log_id):
+    care = db.delete_student_care_log(student_key, log_id)
+    if not care:
+        return jsonify({'success': False, 'error': 'Không tìm thấy học viên!'}), 404
+    return jsonify({'success': True, 'care': care})
+
+
+@app.route('/api/audit_logs', methods=['GET'])
+def get_audit_logs_api():
+    limit = request.args.get('limit', 100, type=int)
+    action = request.args.get('action', '')
+    return jsonify({'success': True, 'logs': db.get_audit_logs(limit=limit, action_filter=action)})
+
+
+@app.route('/api/audit_logs/clear', methods=['POST'])
+def clear_audit_logs_api():
+    db.clear_audit_logs()
+    db.log_audit('clear_audit_logs', target='audit_log', detail='Đã dọn nhật ký hoạt động cũ', ip=_get_client_ip())
+    return jsonify({'success': True, 'logs': db.get_audit_logs(limit=50)})
 
 
 if __name__ == '__main__':

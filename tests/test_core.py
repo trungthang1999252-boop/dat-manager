@@ -707,5 +707,226 @@ class TestDiscordAndFlask(unittest.TestCase):
             self.assertEqual(svc_relay._get_active_api_base(), "https://discord-api-relay.trungthang1999252.workers.dev/api/v9")
 
 
+class TestCommercialUpgrades(unittest.TestCase):
+    def setUp(self):
+        import database
+        import app as dat_app
+
+        self.tmp_dir = tempfile.mkdtemp(prefix="dat_comm_test_")
+        self.backup_dir = os.path.join(self.tmp_dir, "backups")
+        os.makedirs(self.backup_dir, exist_ok=True)
+
+        self.orig_db = dat_app.db
+        self.patches = [
+            patch.object(database, "DATA_DIR", self.tmp_dir),
+            patch.object(database, "BACKUP_DIR", self.backup_dir),
+            patch.object(database, "STUDENTS_FILE", os.path.join(self.tmp_dir, "students.json")),
+            patch.object(database, "ROSTER_FILE", os.path.join(self.tmp_dir, "roster.json")),
+            patch.object(database, "DELETED_FILE", os.path.join(self.tmp_dir, "deleted_students.json")),
+            patch.object(database, "CONFIG_FILE", os.path.join(self.tmp_dir, "config.json")),
+            patch.object(database, "SETTINGS_FILE", os.path.join(self.tmp_dir, "settings.json")),
+            patch.object(database, "AUDIT_LOG_FILE", os.path.join(self.tmp_dir, "audit_log.json")),
+        ]
+        for p in self.patches:
+            p.start()
+        self.test_db = database.StudentDatabase()
+        dat_app.db = self.test_db
+        with dat_app._pin_rate_lock:
+            dat_app._pin_login_attempts.clear()
+
+        self.client = dat_app.app.test_client()
+
+    def tearDown(self):
+        import shutil
+        import app as dat_app
+        dat_app.db = self.orig_db
+        for p in reversed(self.patches):
+            p.stop()
+        shutil.rmtree(self.tmp_dir, ignore_errors=True)
+
+    def test_white_label_settings_and_excel_org_name(self):
+        import openpyxl
+        import export_excel
+
+        r0 = self.client.get("/api/settings")
+        self.assertEqual(r0.status_code, 200)
+        self.assertTrue(r0.get_json()["success"])
+
+        r1 = self.client.post("/api/settings", json={
+            "app_name": "TRUNG TÂM LÁI XE ABC PRO",
+            "org_name": "TRUNG TÂM ĐÀO TẠO LÁI XE ABC",
+            "org_short_name": "TT Lái Xe ABC",
+            "brand_accent": "emerald",
+            "org_hotline": "0909123456",
+        })
+        self.assertEqual(r1.status_code, 200)
+        saved = r1.get_json()["settings"]
+        self.assertEqual(saved["brand_accent"], "emerald")
+        self.assertEqual(saved["org_name"], "TRUNG TÂM ĐÀO TẠO LÁI XE ABC")
+
+        # Invalid accent falls back safely
+        r_bad = self.client.post("/api/settings", json={"brand_accent": "invalid_color"})
+        self.assertEqual(r_bad.status_code, 200)
+        self.assertEqual(r_bad.get_json()["settings"]["brand_accent"], "blue")
+
+        out_xlsx = os.path.join(self.tmp_dir, "wl_export.xlsx")
+        export_excel.export_students_to_excel(
+            [{"mahv": "52001-01", "hoten": "Nguyễn Văn Test", "khoa": "K01", "hang": "B", "quangduong": 100.0}],
+            output_path=out_xlsx,
+            org_name=saved["org_name"],
+        )
+        wb = openpyxl.load_workbook(out_xlsx)
+        self.assertEqual(wb["Tất_Cả_Học_Viên"]["A1"].value, "TRUNG TÂM ĐÀO TẠO LÁI XE ABC")
+        wb.close()
+
+    def test_pbkdf2_pin_hashing_rate_limit_and_security_headers(self):
+        import database
+        import app as dat_app
+
+        with patch.dict(os.environ, {"APP_ACCESS_PIN": ""}):
+            r_set = self.client.post("/api/auth/set_pin", json={"pin": "2580"})
+            self.assertEqual(r_set.status_code, 200)
+            self.assertTrue(r_set.get_json()["pin_enabled"])
+
+            with open(database.CONFIG_FILE, "r", encoding="utf-8") as f:
+                cfg = json.load(f)
+            self.assertTrue(str(cfg.get("app_pin", "")).startswith("pbkdf2_sha256$"))
+            self.assertNotEqual(cfg.get("app_pin"), "2580")
+
+            # Verify security headers on normal response
+            self.assertEqual(r_set.headers.get("X-Content-Type-Options"), "nosniff")
+            self.assertEqual(r_set.headers.get("X-Frame-Options"), "SAMEORIGIN")
+            self.assertEqual(r_set.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin")
+
+            self.client.post("/api/auth/logout")
+            with dat_app._pin_rate_lock:
+                dat_app._pin_login_attempts.clear()
+
+            # Wrong attempts -> 401 x8, then 429 on 9th
+            for _ in range(8):
+                bad = self.client.post("/api/auth/login", json={"pin": "0000"})
+                self.assertEqual(bad.status_code, 401)
+            blocked = self.client.post("/api/auth/login", json={"pin": "2580"})
+            self.assertEqual(blocked.status_code, 429)
+
+            with dat_app._pin_rate_lock:
+                dat_app._pin_login_attempts.clear()
+            ok = self.client.post("/api/auth/login", json={"pin": "2580"})
+            self.assertEqual(ok.status_code, 200)
+            self.assertTrue(ok.get_json()["authenticated"])
+
+    def test_etag_boot_id_and_backup_manager_and_path_traversal(self):
+        import io
+        self.test_db.upsert_student({
+            "mahv": "52001-2026-001", "hoten": "Trần Văn A", "khoa": "K10", "hang": "B",
+            "quangduong": 500.0, "thoigian": 12.0, "thoigian_dem": 1.0, "songay_dat": True,
+        })
+        r1 = self.client.get("/api/stats")
+        self.assertEqual(r1.status_code, 200)
+        etag1 = r1.headers.get("ETag")
+        self.assertIn(self.test_db.boot_id, etag1)
+        r_304 = self.client.get("/api/stats", headers={"If-None-Match": etag1})
+        self.assertEqual(r_304.status_code, 304)
+
+        # Simulate server restart -> new boot_id invalidates old ETag
+        self.test_db.boot_id = "newboot9"
+        r_fresh = self.client.get("/api/stats", headers={"If-None-Match": etag1})
+        self.assertEqual(r_fresh.status_code, 200)
+
+        # Reject invalid JSON upload
+        bad_up = self.client.post(
+            "/api/backup/upload",
+            data={"file": (io.BytesIO(b'{"foo": "bar"}'), "bad.json")},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(bad_up.status_code, 400)
+
+        # Download bundle v4 and restore it
+        r_bundle = self.client.get("/api/backup/download?bundle=1")
+        self.assertEqual(r_bundle.status_code, 200)
+        bundle_bytes = r_bundle.data
+        bundle_json = json.loads(bundle_bytes.decode("utf-8"))
+        self.assertEqual(bundle_json["format"], "dat_manager_bundle_v4")
+
+        self.test_db.clear_all()
+        self.assertEqual(len(self.test_db.students), 0)
+
+        ok_up = self.client.post(
+            "/api/backup/upload",
+            data={"file": (io.BytesIO(bundle_bytes), "bundle.json")},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(ok_up.status_code, 200)
+        self.assertEqual(ok_up.get_json()["restored"], 1)
+        self.assertTrue(any(fn.startswith("pre_restore_") for fn in os.listdir(self.backup_dir)))
+
+        # List local backups & path traversal protection
+        r_list = self.client.get("/api/backups/list")
+        self.assertEqual(r_list.status_code, 200)
+        b_files = [b["filename"] for b in r_list.get_json()["backups"]]
+        self.assertTrue(any(fn.startswith("students_") or fn.startswith("pre_restore_") for fn in b_files))
+
+        trav = self.client.post("/api/backups/restore_local", json={"filename": "../config.json"})
+        self.assertEqual(trav.status_code, 400)
+
+        target_fn = next(fn for fn in b_files if fn.startswith("pre_restore_") or fn.startswith("students_"))
+        rest_ok = self.client.post("/api/backups/restore_local", json={"filename": target_fn})
+        self.assertEqual(rest_ok.status_code, 200)
+        self.assertTrue(rest_ok.get_json()["success"])
+
+    def test_crm_care_audit_analytics_and_ui_assets(self):
+        import app as dat_app
+
+        self.test_db.upsert_student({
+            "mahv": "52001-2026-099", "hoten": "Lê Thị B", "cccd": "052199000099",
+            "khoa": "CD_240", "hang": "B", "quangduong": 750.0, "thoigian": 18.0,
+            "thoigian_dem": 2.0, "thoigian_tudong": 2.0, "songay_dat": True,
+        })
+        r_care = self.client.get("/api/student/52001-2026-099/care")
+        self.assertEqual(r_care.status_code, 200)
+        care0 = r_care.get_json()["care"]
+        self.assertIn("60.0 km", care0["reminder"]["text"])
+
+        r_upd = self.client.post("/api/student/52001-2026-099/care", json={
+            "phone": "0912 345 678",
+            "tags": ["Ưu tiên thi", "Cần chạy đêm"],
+            "note": "Hẹn thứ 7 chạy bù",
+            "add_log": {"type": "zalo", "content": "Đã gửi nhắc 60km"},
+        })
+        self.assertEqual(r_upd.status_code, 200)
+        care1 = r_upd.get_json()["care"]
+        self.assertEqual(care1["phone"], "0912345678")
+        self.assertEqual(len(care1["care_logs"]), 1)
+        log_id = care1["care_logs"][0]["id"]
+
+        r_del_log = self.client.delete(f"/api/student/52001-2026-099/care/{log_id}")
+        self.assertEqual(r_del_log.status_code, 200)
+        self.assertEqual(len(r_del_log.get_json()["care"]["care_logs"]), 0)
+
+        r_analytics = self.client.get("/api/analytics")
+        self.assertEqual(r_analytics.status_code, 200)
+        an = r_analytics.get_json()["analytics"]
+        self.assertEqual(an["overview"]["total"], 1)
+        self.assertEqual(len(an["by_course"]), 1)
+        self.assertIn("almost_done", an["alerts"])
+        self.assertEqual(len(an["alerts"]["almost_done"]), 1)
+
+        r_audit = self.client.get("/api/audit_logs?limit=20")
+        self.assertEqual(r_audit.status_code, 200)
+        self.assertTrue(any(l["action"] == "student_care" for l in r_audit.get_json()["logs"]))
+
+        with patch.object(dat_app.ds, "is_connected", return_value=False):
+            r_home = self.client.get("/")
+        self.assertEqual(r_home.status_code, 200)
+        html = r_home.get_data(as_text=True)
+        for marker in ("commercial_pro.css", "commercial_pro.js", "commercial-hub-modal", "command-palette-modal", "care-modal", "analytics-panel"):
+            self.assertIn(marker, html)
+
+        with self.client.get("/static/css/commercial_pro.css") as r_css:
+            self.assertEqual(r_css.status_code, 200)
+        with self.client.get("/static/js/commercial_pro.js") as r_js:
+            self.assertEqual(r_js.status_code, 200)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

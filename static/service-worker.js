@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dat-manager-v8.3';
+const CACHE_NAME = 'dat-manager-v9.0';
 const ASSETS_TO_CACHE = [
   '/manifest.json',
   '/static/icons/apple-touch-icon.png',
@@ -34,8 +34,14 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = event.request.url;
 
-  // 1. Luôn bỏ qua API và WebSocket để không bao giờ cache dữ liệu động
-  if (url.includes('/api/') || event.request.method !== 'GET') {
+  // 1. Chỉ xử lý GET cùng origin, luôn bỏ qua API
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(url);
+  } catch (_) {
+    return;
+  }
+  if (parsedUrl.origin !== self.location.origin || url.includes('/api/') || event.request.method !== 'GET') {
     return;
   }
 
