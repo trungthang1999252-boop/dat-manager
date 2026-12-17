@@ -8,12 +8,7 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 
-    <title>{{ app_settings.app_name }} - {{ app_settings.org_short_name }}</title>
-
-    <!-- Prevent White Flash in Dark Mode -->
-    <script>
-        (function(){try{if(localStorage.getItem('dat_theme')==='dark'){document.documentElement.classList.add('dark');}}catch(_){}})();
-    </script>
+    <title>DAT Manager Pro - Hệ Thống Quản Lý & Kiểm Tra DAT</title>
 
 <!-- PWA & Apple iOS Support -->
 
@@ -28,6 +23,8 @@
     <meta name="theme-color" content="#1e3a8a">
 
     <meta name="format-detection" content="telephone=no">
+
+<link rel="icon" type="image/x-icon" href="/app_icon.ico">
 
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
@@ -59,7 +56,6 @@
     <!-- Google Fonts Inter -->
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/commercial_pro.css?v={{ asset_v }}">
 
     <style>
 
@@ -125,7 +121,7 @@
 
 </head>
 
-<body class="bg-slate-50 min-h-screen text-slate-800 flex flex-col" data-accent="{{ app_settings.brand_accent or 'blue' }}">
+<body class="bg-slate-50 min-h-screen text-slate-800 flex flex-col">
 
 <!-- Header Navigation -->
 
@@ -149,9 +145,9 @@
 
                         <div class="flex items-center space-x-2 flex-wrap">
 
-                            <h1 id="brand-app-name" class="text-xl font-black tracking-tight">{{ app_settings.app_name }}</h1>
+                            <h1 class="text-xl font-black tracking-tight">DAT MANAGER PRO</h1>
 
-                            <span id="brand-tier-badge" class="bg-sky-400/25 text-sky-100 text-[11px] px-2.5 py-0.5 rounded-full border border-sky-300/40 font-bold">{{ app_settings.license_tier }}</span>
+                            <span class="bg-sky-400/25 text-sky-100 text-[11px] px-2.5 py-0.5 rounded-full border border-sky-300/40 font-bold">v3.0 Cabin & Đồng Bộ</span>
 
                             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
 
@@ -189,7 +185,7 @@
 
                         </div>
 
-                        <p id="brand-org-subtitle" class="text-xs text-sky-100/90 mt-0.5">{{ app_settings.app_tagline }} — {{ app_settings.org_short_name }}</p>
+                        <p class="text-xs text-sky-100/90 mt-0.5">Hệ thống quản lý & kiểm tra dữ liệu DAT học viên — Trường CĐ Cơ điện - XD & NL Trung Bộ</p>
 
                     </div>
 
@@ -241,31 +237,6 @@
 
                     </button>
 
-<!-- Nút Tìm Nhanh Ctrl+K -->
-                    <button onclick="openCommandPalette()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-2.5 py-2 rounded-xl transition flex items-center space-x-1.5 border border-white/20" title="Tìm nhanh học viên & lệnh (Ctrl+K)">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                        <span class="hidden xl:inline">Tìm nhanh</span>
-                        <kbd class="hidden sm:inline text-[10px] px-1.5 py-0.5 rounded bg-black/20 font-mono">Ctrl+K</kbd>
-                    </button>
-
-                    <!-- Nút Phân Tích Dashboard -->
-                    <button id="btn-toggle-analytics" onclick="toggleAnalyticsPanel()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-2.5 py-2 rounded-xl transition flex items-center space-x-1.5 border border-white/20" title="Mở / Đóng bảng phân tích thống kê trực quan">
-                        <i class="fa-solid fa-chart-pie"></i>
-                        <span>Phân Tích</span>
-                    </button>
-
-                    <!-- Nút Trung Tâm Cài Đặt Thương Mại -->
-                    <button onclick="openCommercialHub('branding')" class="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-2.5 py-2 rounded-xl transition flex items-center space-x-1.5 border border-white/20" title="Cài đặt White-label, Sao lưu theo ngày, Nhật ký & Bảo mật">
-                        <i class="fa-solid fa-sliders"></i>
-                        <span>Cài Đặt</span>
-                    </button>
-
-                    <!-- Nút Đổi Giao Diện Sáng / Tối -->
-                    <button onclick="toggleDarkMode()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-2.5 py-2 rounded-xl transition flex items-center space-x-1.5 border border-white/20" title="Chuyển đổi giao diện Sáng / Tối">
-                        <i id="theme-toggle-icon" class="fa-solid fa-moon"></i>
-                        <span id="theme-toggle-label" class="hidden sm:inline">Tối</span>
-                    </button>
-
 <!-- Nút Reset App -->
 
                     <button onclick="openResetModal()" class="bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-semibold px-2.5 py-2 rounded-xl transition flex items-center space-x-1.5 shadow-sm border border-rose-400/30" title="Đặt lại, làm mới kết nối hoặc khởi động lại ứng dụng">
@@ -292,7 +263,7 @@
 
         <div class="print-only text-center mb-6">
 
-            <h2 id="print-org-name" class="text-xl font-bold uppercase">{{ app_settings.org_name }}</h2>
+            <h2 class="text-xl font-bold uppercase">Trường Cao Đẳng Cơ Điện - Xây Dựng Và Nông Lâm Trung Bộ</h2>
 
             <h3 class="text-base font-bold uppercase mt-1">Bảng Tổng Hợp Kiểm Tra Điều Kiện Chạy Thực Hành Lái Xe DAT</h3>
 
@@ -1040,32 +1011,6 @@
 
         </section>
 
-<!-- Executive Analytics Panel (Collapsible) -->
-        <section id="analytics-panel" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden no-print">
-            <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between flex-wrap gap-2">
-                <div class="flex items-center space-x-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs">
-                        <i class="fa-solid fa-chart-line text-sm"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-bold text-slate-800 text-sm">Phân Tích Điều Hành & Cảnh Báo Sớm</h3>
-                        <p class="text-[11px] text-slate-500">Tổng quan tỷ lệ đạt, điểm nghẽn và danh sách học viên cần ưu tiên nhắc nhở</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="loadAnalytics(true)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700 transition">
-                        <i class="fa-solid fa-arrows-rotate mr-1"></i>Làm mới
-                    </button>
-                    <button type="button" onclick="toggleAnalyticsPanel(false)" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-xs font-bold text-slate-700 transition">
-                        Thu gọn
-                    </button>
-                </div>
-            </div>
-            <div id="analytics-body" class="p-4 sm:p-5">
-                <div class="py-8 text-center text-xs text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tổng hợp số liệu phân tích...</div>
-            </div>
-        </section>
-
 <!-- Student Records Section -->
 
         <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
@@ -1158,21 +1103,6 @@
 
                     </select>
 
-                    <!-- Export Excel & View Switcher -->
-                    <button type="button" onclick="exportFilteredExcel(false)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition flex items-center space-x-1.5 shadow-xs" title="Xuất danh sách học viên đang lọc ra file Excel (.xlsx)">
-                        <i class="fa-solid fa-file-excel"></i>
-                        <span>Xuất Excel</span>
-                    </button>
-
-                    <div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5">
-                        <button type="button" id="btn-view-table" onclick="setStudentViewMode('table')" class="px-2 py-1 rounded-md text-xs font-bold transition" title="Xem dạng Bảng">
-                            <i class="fa-solid fa-table-list"></i>
-                        </button>
-                        <button type="button" id="btn-view-cards" onclick="setStudentViewMode('cards')" class="px-2 py-1 rounded-md text-xs font-bold transition" title="Xem dạng Thẻ (Tối ưu di động)">
-                            <i class="fa-solid fa-grip"></i>
-                        </button>
-                    </div>
-
                 </div>
 
             </div>
@@ -1207,30 +1137,15 @@
 
             </div>
 
-<!-- Skeleton Loading -->
-            <div id="table-skeleton" class="hidden p-4 space-y-2.5 no-print">
-                <div class="h-10 rounded-xl skeleton-shimmer"></div>
-                <div class="h-10 rounded-xl skeleton-shimmer"></div>
-                <div class="h-10 rounded-xl skeleton-shimmer"></div>
-                <div class="h-10 rounded-xl skeleton-shimmer"></div>
-            </div>
-
-<!-- Card View Grid (Mobile / Grid Mode) -->
-            <div id="student-cards-container" class="hidden p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 no-print"></div>
-
 <!-- Table -->
 
-            <div id="student-table-wrap" class="overflow-x-auto max-h-[72vh] relative border-b border-slate-200">
+            <div class="overflow-x-auto max-h-[72vh] relative border-b border-slate-200">
 
                 <table class="w-full text-left border-collapse text-xs">
 
                     <thead class="sticky top-0 z-20 bg-slate-100/95 backdrop-blur-md shadow-xs">
 
                         <tr class="text-slate-700 font-black uppercase text-[10px] tracking-wider border-b border-slate-300">
-
-                            <th class="py-3 px-2 w-8 text-center bg-slate-100/95 no-print bulk-select-col">
-                                <input id="bulk-select-all" type="checkbox" onchange="toggleSelectAllVisible(this.checked)" class="w-3.5 h-3.5 rounded text-blue-600 cursor-pointer" title="Chọn tất cả học viên đang hiển thị">
-                            </th>
 
                             <th class="py-3 px-3 w-10 text-center bg-slate-100/95">STT</th>
 
@@ -1276,7 +1191,7 @@
 
                 </table>
 
-<div id="empty-state" class="hidden text-center py-12 px-4 space-y-3">
+<div id="empty-state" class="hidden text-center py-12 space-y-3">
 
                     <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center text-xl">
 
@@ -1286,121 +1201,13 @@
 
                     <p class="text-sm font-medium text-slate-500">Chưa tìm thấy học viên nào phù hợp.</p>
 
-                    <div class="flex items-center justify-center gap-2 flex-wrap pt-1 no-print">
-                        <button type="button" onclick="if(typeof resetFilters==='function'){resetFilters();}else{document.getElementById('table-search').value='';document.getElementById('course-filter').value='all';document.getElementById('status-filter').value='all';loadStudents();}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Xóa bộ lọc</button>
-                        <button type="button" onclick="switchTab('single');document.getElementById('query-input')?.focus();" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">Tra cứu mới</button>
-                        <button type="button" onclick="switchTab('roster')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Mở Hồ Sơ Gốc</button>
-                    </div>
-
                 </div>
 
             </div>
-
-            <!-- Pagination Bar -->
-            <div id="table-pagination-bar" class="hidden px-4 sm:px-6 py-3 bg-slate-50/80 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 no-print"></div>
 
         </section>
 
     </main>
-
-    <!-- Commercial Footer -->
-    <footer class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-6 pt-2 text-[11px] text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2 no-print">
-        <div>
-            <b id="footer-org-name" class="text-slate-600">{{ app_settings.org_name }}</b>
-            <span id="footer-org-meta" class="ml-1.5">{% if app_settings.org_code %}Mã CSĐT: {{ app_settings.org_code }}{% endif %}{% if app_settings.org_hotline %} • Hotline: {{ app_settings.org_hotline }}{% endif %}</span>
-        </div>
-        <div class="flex items-center gap-3">
-            <button type="button" onclick="openCommercialHub('branding')" class="hover:text-blue-600 transition font-semibold">Cài đặt White-Label</button>
-            <button type="button" onclick="openCommercialHub('backups')" class="hover:text-blue-600 transition font-semibold">Kho Sao Lưu</button>
-            <button type="button" onclick="openCommercialHub('audit')" class="hover:text-blue-600 transition font-semibold">Nhật Ký Hệ Thống</button>
-        </div>
-    </footer>
-
-    <!-- Floating Bulk Action Bar -->
-    <div id="bulk-action-bar" class="bulk-hidden fixed bottom-20 md:bottom-5 left-1/2 z-40 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-2.5 flex-wrap max-w-[95vw] no-print">
-        <span class="text-xs font-bold whitespace-nowrap">Đã chọn <b id="bulk-selected-count" class="text-sky-400">0</b> HV</span>
-        <button type="button" onclick="bulkQuerySelected('dat')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-bold transition whitespace-nowrap">
-            <i class="fa-solid fa-arrows-rotate mr-1"></i>Tra /dat
-        </button>
-        <button type="button" onclick="bulkQuerySelected('lythuyet')" class="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-bold transition whitespace-nowrap">
-            <i class="fa-solid fa-file-pdf mr-1"></i>Tra /lythuyet
-        </button>
-        <button type="button" onclick="bulkCopyZaloReminders()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold transition whitespace-nowrap">
-            <i class="fa-regular fa-copy mr-1"></i>Copy Nhắc
-        </button>
-        <button type="button" onclick="exportFilteredExcel(true)" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-bold transition whitespace-nowrap">
-            <i class="fa-solid fa-file-excel mr-1"></i>Xuất Excel
-        </button>
-        <button type="button" onclick="clearBulkSelection()" class="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold transition">Bỏ chọn</button>
-    </div>
-
-    <!-- Modal Command Palette (Ctrl+K) -->
-    <div id="command-palette-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[80] hidden flex items-start justify-center pt-16 sm:pt-24 p-4" onclick="if(event.target===this) this.classList.add('hidden')">
-        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full overflow-hidden">
-            <div class="p-3.5 border-b border-slate-200 flex items-center gap-2.5">
-                <i class="fa-solid fa-magnifying-glass text-blue-600"></i>
-                <input id="cmd-palette-input" type="text" placeholder="Tìm học viên theo tên/CCCD/khóa hoặc gõ lệnh (VD: Dark mode, Excel, Cài đặt)..." class="flex-1 text-sm outline-none bg-transparent">
-                <kbd class="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-500 font-mono">ESC</kbd>
-            </div>
-            <div id="cmd-palette-results" class="p-2.5 max-h-[380px] overflow-y-auto space-y-1"></div>
-        </div>
-    </div>
-
-    <!-- Modal Chăm Sóc Học Viên & Nhắc Zalo (CRM) -->
-    <div id="care-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[70] hidden flex items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeModal('care-modal')">
-        <div class="bg-white rounded-3xl max-w-3xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-200 max-h-[92vh] flex flex-col">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                        <i class="fa-solid fa-comments text-lg"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <h3 id="care-modal-title" class="text-sm font-black text-slate-800 truncate">Chăm Sóc Học Viên</h3>
-                        <p id="care-modal-sub" class="text-[11px] text-slate-500 font-mono truncate"></p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeModal('care-modal')" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-            <div id="care-modal-body" class="overflow-y-auto pr-1"></div>
-        </div>
-    </div>
-
-    <!-- Modal Trung Tâm Vận Hành Thương Mại (Settings / Backups / Audit / Security) -->
-    <div id="commercial-hub-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[70] hidden flex items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeModal('commercial-hub-modal')">
-        <div class="bg-white rounded-3xl max-w-3xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-200 max-h-[92vh] flex flex-col">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                        <i class="fa-solid fa-sliders text-lg"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-sm font-black text-slate-800">Trung Tâm Vận Hành & Thương Hiệu</h3>
-                        <p class="text-[11px] text-slate-500">Tùy biến White-Label, Kho Sao Lưu Theo Ngày, Nhật Ký & Bảo Mật</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeModal('commercial-hub-modal')" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-            <div class="flex items-center gap-2 flex-wrap border-b border-slate-200 pb-3">
-                <button type="button" id="hub-tab-btn-branding" onclick="switchHubTab('branding')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition bg-blue-600 text-white">
-                    <i class="fa-solid fa-palette mr-1"></i>Thương Hiệu & Zalo
-                </button>
-                <button type="button" id="hub-tab-btn-backups" onclick="switchHubTab('backups')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-100 text-slate-600">
-                    <i class="fa-solid fa-clock-rotate-left mr-1"></i>Kho Sao Lưu
-                </button>
-                <button type="button" id="hub-tab-btn-audit" onclick="switchHubTab('audit')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-100 text-slate-600">
-                    <i class="fa-solid fa-list-check mr-1"></i>Nhật Ký Hoạt Động
-                </button>
-                <button type="button" id="hub-tab-btn-security" onclick="switchHubTab('security')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-100 text-slate-600">
-                    <i class="fa-solid fa-shield-halved mr-1"></i>Bảo Mật & Hệ Thống
-                </button>
-            </div>
-            <div id="commercial-hub-body" class="overflow-y-auto pr-1"></div>
-        </div>
-    </div>
 
 <!-- Modal Chi Tiết Lộ Trình Ngày -->
 
@@ -1814,17 +1621,11 @@
 
                 class="w-full p-2.5 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
 
-            <div class="flex justify-between items-center space-x-2">
+            <div class="flex justify-end space-x-2">
 
-                <button type="button" onclick="if(activeStudentForNote){const k=activeStudentForNote; closeModal('note-modal'); openCareModal(k);}" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold px-3 py-1.5 rounded-lg text-xs">
-                    <i class="fa-solid fa-comments mr-1"></i>Nhắc Zalo & CS
-                </button>
+                <button onclick="closeModal('note-modal')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-1.5 rounded-lg text-xs">Hủy</button>
 
-                <div class="flex space-x-2">
-                    <button onclick="closeModal('note-modal')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-1.5 rounded-lg text-xs">Hủy</button>
-
-                    <button onclick="saveNote()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-1.5 rounded-lg text-xs shadow-sm">Lưu Ghi Chú</button>
-                </div>
+                <button onclick="saveNote()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-1.5 rounded-lg text-xs shadow-sm">Lưu Ghi Chú</button>
 
             </div>
 
@@ -5119,7 +4920,7 @@ let globalIdx = 0;
 
                     headerTr.innerHTML = `
 
-                        <td colspan="16" class="py-2.5 px-4 shadow-xs border-t-2 border-blue-500">
+                        <td colspan="15" class="py-2.5 px-4 shadow-xs border-t-2 border-blue-500">
 
                             <div class="flex items-center justify-between">
 
@@ -5187,9 +4988,7 @@ let globalIdx = 0;
 
                 list.forEach((s, idx) => {
 
-                    const originalIdx = currentStudents.indexOf(s);
-
-                    tbody.appendChild(createStudentRow(s, originalIdx >= 0 ? originalIdx : idx));
+                    tbody.appendChild(createStudentRow(s, idx));
 
                 });
 
@@ -5522,10 +5321,6 @@ if (s.has_permanent_error || (s.phien_status && s.phien_status.includes('Lỗi v
 
 tr.innerHTML = `
 
-                <td class="py-3 px-2 text-center no-print bulk-select-col">
-                    <input type="checkbox" data-key="${escHtml(stId)}" onchange="toggleSelectStudent('${escapedStId}', this.checked)" class="student-row-cb w-3.5 h-3.5 rounded text-blue-600 cursor-pointer">
-                </td>
-
                 <td class="py-3 px-3 text-center text-slate-400 font-bold">${idx + 1}</td>
 
                 <td class="py-3 px-3">
@@ -5594,9 +5389,7 @@ tr.innerHTML = `
 
                         <button onclick="executeDayKhoa('${escapedStId}', '${escapedHoten}')" class="text-amber-600 hover:text-amber-800 p-1.5 rounded hover:bg-amber-100 transition" title="Đẩy khóa xe (/daykhoa): Kiểm tra lý thuyết Đạt ➔ Trích xuất xe ➔ Chạy /daykhoa"><i class="fa-solid fa-car-side text-sm"></i></button>
 
-                        <button onclick="openCareModal('${escapedStId}')" class="text-emerald-600 hover:text-emerald-800 p-1.5 rounded hover:bg-emerald-100 transition" title="Nhắc tiến độ Zalo & Nhật ký chăm sóc"><i class="fa-solid fa-comments text-sm"></i></button>
-
-                        <button onclick="openDetailModal(${idx})" class="text-sky-600 hover:text-sky-800 p-1.5 rounded hover:bg-sky-100 transition" title="Xem chi tiết lộ trình"><i class="fa-solid fa-eye text-sm"></i></button>
+                        <button onclick="openDetailModal(${idx})" class="text-emerald-600 hover:text-emerald-800 p-1.5 rounded hover:bg-emerald-100 transition" title="Xem chi tiết lộ trình"><i class="fa-solid fa-eye text-sm"></i></button>
 
                         <button onclick="deleteStudent('${s.mahv || s.cccd || s.hoten}')" class="text-slate-300 hover:text-rose-600 p-1.5 rounded hover:bg-rose-100 transition" title="Xóa học viên"><i class="fa-solid fa-trash text-sm"></i></button>
 
@@ -5614,7 +5407,7 @@ tr.innerHTML = `
 
                 const errTr = document.createElement('tr');
 
-                errTr.innerHTML = `<td colspan="16" class="py-2 px-3 text-rose-500 text-xs">Lỗi hiển thị học viên: ${s.hoten || s.mahv || ''} (${err.message})</td>`;
+                errTr.innerHTML = `<td colspan="15" class="py-2 px-3 text-rose-500 text-xs">Lỗi hiển thị học viên: ${s.hoten || s.mahv || ''} (${err.message})</td>`;
 
                 return errTr;
 
@@ -10302,9 +10095,6 @@ try {
         }
 
     </script>
-
-    <script>window.APP_SETTINGS = {{ app_settings | tojson }};</script>
-    <script src="/static/js/commercial_pro.js?v={{ asset_v }}"></script>
 
 </body>
 

@@ -919,13 +919,9 @@ class TestCommercialUpgrades(unittest.TestCase):
             r_home = self.client.get("/")
         self.assertEqual(r_home.status_code, 200)
         html = r_home.get_data(as_text=True)
-        for marker in ("commercial_pro.css", "commercial_pro.js", "commercial-hub-modal", "command-palette-modal", "care-modal", "analytics-panel"):
-            self.assertIn(marker, html)
-
-        with self.client.get("/static/css/commercial_pro.css") as r_css:
-            self.assertEqual(r_css.status_code, 200)
-        with self.client.get("/static/js/commercial_pro.js") as r_js:
-            self.assertEqual(r_js.status_code, 200)
+        self.assertIn("DAT MANAGER PRO", html)
+        self.assertNotIn("commercial_pro.css", html)
+        self.assertNotIn("commercial_pro.js", html)
 
 
 if __name__ == "__main__":
