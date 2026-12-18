@@ -3018,7 +3018,12 @@
 
                 </div>
 
-                <p class="text-xs text-slate-500 font-medium">Bật ứng dụng <b>Camera</b> trên iPhone và hướng vào mã QR trên</p>
+                <p class="text-xs text-slate-500 font-medium">Bật <b>Camera</b> (iPhone/Android) hoặc <b>Zalo</b> và hướng vào mã QR trên</p>
+
+                <button type="button" onclick="downloadIphoneQr()" class="inline-flex items-center space-x-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Tải ảnh mã QR để gửi Zalo</span>
+                </button>
 
             </div>
 
@@ -3026,11 +3031,11 @@
 
             <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-1.5">
 
-                <span class="text-[11px] font-semibold text-slate-600 block">Địa chỉ kết nối trực tiếp (Safari):</span>
+                <span id="iphone-url-label" class="text-[11px] font-semibold text-slate-600 block">Địa chỉ truy cập ứng dụng:</span>
 
                 <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-slate-200">
 
-                    <span id="iphone-lan-url" class="font-mono text-xs font-bold text-blue-700 select-all truncate mr-2">Đang lấy IP...</span>
+                    <span id="iphone-lan-url" class="font-mono text-xs font-bold text-blue-700 select-all truncate mr-2">Đang lấy địa chỉ...</span>
 
                     <button onclick="copyIphoneUrl()" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center space-x-1 shrink-0 transition">
 
@@ -3042,7 +3047,7 @@
 
                 </div>
 
-                <p class="text-[10px] text-slate-400 italic">* iPhone và máy tính chỉ cần cùng kết nối vào một mạng Wi-Fi (hoặc phát Wi-Fi từ iPhone sang máy tính).</p>
+                <p id="iphone-network-hint" class="text-[10px] text-slate-400 italic">* Đang kiểm tra chế độ mạng...</p>
 
             </div>
 
@@ -9341,66 +9346,112 @@ const selectIds = ['roster-pre-course-select', 'batch-image-course-select', 'syn
 
         let currentLanUrl = '';
 
-async function openIphoneModal() {
+        function _isPrivateOrLocalHostname(host) {
+            const h = (host || '').toLowerCase();
+            if (!h || h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0' || h === '::1' || h.endsWith('.local')) {
+                return true;
+            }
+            if (/^10\./.test(h) || /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[0-1])\./.test(h)) {
+                return true;
+            }
+            return false;
+        }
 
-            const modal = document.getElementById('iphone-modal');
-
-            modal.classList.remove('hidden');
-
-try {
-
-                const res = await fetch('/api/lan_info');
-
-                const data = await res.json();
-
-                if (data.success && data.lan_url) {
-
-                    currentLanUrl = data.lan_url;
-
-                    document.getElementById('iphone-lan-url').innerText = data.lan_url;
-
-// Vẽ mã QR Code rõ nét cho Camera iPhone quét
-
-                    const qrContainer = document.getElementById('iphone-qrcode');
-
-                    qrContainer.innerHTML = '';
-
-                    if (typeof QRCode !== 'undefined') {
-
-                        qrcodeInstance = new QRCode(qrContainer, {
-
-                            text: data.lan_url,
-
-                            width: 175,
-
-                            height: 175,
-
-                            colorDark: "#0f172a",
-
-                            colorLight: "#ffffff",
-
-                            correctLevel: QRCode.CorrectLevel.M
-
-                        });
-
-                    } else {
-
-                        qrContainer.innerHTML = `<a href="${data.lan_url}" target="_blank" class="text-blue-600 underline font-mono text-xs">${data.lan_url}</a>`;
-
-                    }
-
+        function _renderIphoneQr(targetUrl, isOnline) {
+            currentLanUrl = targetUrl;
+            const urlEl = document.getElementById('iphone-lan-url');
+            const hintEl = document.getElementById('iphone-network-hint');
+            const labelEl = document.getElementById('iphone-url-label');
+            if (urlEl) urlEl.innerText = targetUrl;
+            if (labelEl) {
+                labelEl.innerText = isOnline
+                    ? 'Địa chỉ truy cập Online (dùng được mọi nơi):'
+                    : 'Địa chỉ truy cập mạng nội bộ Wi-Fi (LAN):';
+            }
+            if (hintEl) {
+                if (isOnline) {
+                    hintEl.className = 'text-[10px] text-emerald-700 font-medium';
+                    hintEl.innerHTML = '🌍 <b>Bản Online 24/7:</b> Người khác quét mã QR từ bất kỳ đâu (4G/5G hoặc Wi-Fi khác) đều mở và dùng được ngay.';
+                } else {
+                    hintEl.className = 'text-[10px] text-amber-700 italic';
+                    hintEl.innerText = '* Bản chạy trên máy tính cá nhân: Điện thoại và máy tính cần kết nối chung một mạng Wi-Fi (hoặc phát Wi-Fi từ điện thoại).';
                 }
-
-            } catch (err) {
-
-                console.error("Lỗi lấy thông tin LAN:", err);
-
-                const fallbackUrl = `http://${window.location.hostname || '127.0.0.1'}:5050`;
-
-                document.getElementById('iphone-lan-url').innerText = fallbackUrl;
-
             }
 
+            const qrContainer = document.getElementById('iphone-qrcode');
+            if (!qrContainer) return;
+            qrContainer.innerHTML = '';
+            if (typeof QRCode !== 'undefined') {
+                qrcodeInstance = new QRCode(qrContainer, {
+                    text: targetUrl,
+                    width: 175,
+                    height: 175,
+                    colorDark: "#0f172a",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } else {
+                qrContainer.innerHTML = `<a href="${targetUrl}" target="_blank" class="text-blue-600 underline font-mono text-xs break-all">${targetUrl}</a>`;
+            }
+        }
+
+        async function openIphoneModal() {
+            const modal = document.getElementById('iphone-modal');
+            modal.classList.remove('hidden');
+
+            // 1. Nếu đang mở trên tên miền công khai (Render / Cloud / HTTPS), ưu tiên dùng ngay origin hiện tại
+            const host = window.location.hostname || '';
+            if (host && !_isPrivateOrLocalHostname(host)) {
+                _renderIphoneQr(window.location.origin, true);
+                return;
+            }
+
+            // 2. Đang chạy cục bộ (localhost / IP LAN): hỏi backend lấy địa chỉ chuẩn
+            try {
+                const res = await fetch('/api/lan_info');
+                const data = await res.json();
+                if (data.success && (data.public_url || data.lan_url)) {
+                    const finalUrl = data.is_online && data.public_url ? data.public_url : data.lan_url;
+                    _renderIphoneQr(finalUrl, Boolean(data.is_online));
+                    return;
+                }
+            } catch (err) {
+                console.error("Lỗi lấy thông tin địa chỉ QR:", err);
+            }
+
+            const fallbackUrl = window.location.origin || `http://${host || '127.0.0.1'}:5050`;
+            _renderIphoneQr(fallbackUrl, !_isPrivateOrLocalHostname(host));
+        }
+
+        function downloadIphoneQr() {
+            const qrContainer = document.getElementById('iphone-qrcode');
+            if (!qrContainer) return;
+            const srcCanvas = qrContainer.querySelector('canvas');
+            const srcImg = qrContainer.querySelector('img');
+            const exportCanvas = (sourceEl, w, h) => {
+                const pad = 24;
+                const c = document.createElement('canvas');
+                c.width = w + pad * 2;
+                c.height = h + pad * 2;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, c.width, c.height);
+                ctx.drawImage(sourceEl, pad, pad, w, h);
+                const a = document.createElement('a');
+                a.href = c.toDataURL('image/png');
+                a.download = 'QR_DAT_Manager_Pro.png';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                showToast('Đã tải ảnh mã QR (QR_DAT_Manager_Pro.png)!');
+            };
+            if (srcCanvas) {
+                exportCanvas(srcCanvas, srcCanvas.width || 175, srcCanvas.height || 175);
+            } else if (srcImg && srcImg.complete && srcImg.naturalWidth > 0) {
+                exportCanvas(srcImg, srcImg.naturalWidth, srcImg.naturalHeight);
+            } else {
+                showToast('Mã QR chưa sẵn sàng, vui lòng thử lại!', false);
+            }
         }
 
 function copyIphoneUrl() {

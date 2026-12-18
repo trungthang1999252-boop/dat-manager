@@ -657,8 +657,39 @@ def serve_static(filename):
 
 @app.route('/api/lan_info', methods=['GET'])
 def get_lan_info():
-    """Lấy danh sách địa chỉ IP mạng nội bộ của máy tính để hiển thị link & QR code cho iPhone."""
+    """Lấy địa chỉ truy cập chuẩn (ưu tiên link Online khi chạy Cloud/Render, hoặc IP LAN khi chạy cục bộ)."""
+    import ipaddress
     import socket
+
+    def _is_local_or_private_host(host_name):
+        h = (host_name or '').strip().lower()
+        if not h:
+            return True
+        if h.startswith('[') and h.endswith(']'):
+            h = h[1:-1]
+        if h in ('localhost', '127.0.0.1', '0.0.0.0', '::1') or h.endswith('.local'):
+            return True
+        try:
+            ip_obj = ipaddress.ip_address(h)
+            return ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local
+        except ValueError:
+            return False
+
+    # 1. Ưu tiên URL công khai nếu chạy trên Render / Cloud hoặc truy cập qua tên miền online
+    public_url = (
+        os.environ.get('RENDER_EXTERNAL_URL')
+        or os.environ.get('PUBLIC_APP_URL')
+        or ''
+    ).strip().rstrip('/')
+
+    req_host = (request.headers.get('X-Forwarded-Host') or request.host or '').split(',')[0].strip()
+    req_hostname = req_host.split(':')[0].strip()
+    if not public_url and req_hostname and not _is_local_or_private_host(req_hostname):
+        proto = (request.headers.get('X-Forwarded-Proto') or request.scheme or 'https').split(',')[0].strip()
+        if proto not in ('http', 'https'):
+            proto = 'https'
+        public_url = f"{proto}://{req_host}".rstrip('/')
+
     ips = []
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -679,11 +710,16 @@ def get_lan_info():
         pass
 
     primary = ips[0] if ips else '127.0.0.1'
+    local_url = f"http://{primary}:5050"
+    is_online = bool(public_url)
     return jsonify({
         'success': True,
+        'is_online': is_online,
+        'public_url': public_url,
         'primary_ip': primary,
         'port': 5050,
-        'lan_url': f"http://{primary}:5050",
+        'lan_url': public_url if is_online else local_url,
+        'local_url': local_url,
         'all_ips': ips
     })
 
