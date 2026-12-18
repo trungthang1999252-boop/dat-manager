@@ -101,6 +101,68 @@
 
         }
 
+        /* Ghim cố định cột Họ và Tên dịch chuyển theo khi lướt sang ngang */
+        .sticky-table-scroll {
+            -webkit-overflow-scrolling: touch;
+        }
+        #main-table-scroll thead th {
+            position: -webkit-sticky;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background-color: #f1f5f9;
+            box-shadow: inset 0 -1px 0 #cbd5e1;
+        }
+        .sticky-name-col {
+            position: -webkit-sticky;
+            position: sticky;
+            left: 0;
+            box-shadow: inset -1px 0 0 #e2e8f0;
+        }
+        #main-table-scroll thead th.sticky-name-col,
+        .sticky-table-scroll thead th.sticky-name-col {
+            z-index: 30;
+            background-color: #f1f5f9;
+            box-shadow: inset -1px 0 0 #e2e8f0, inset 0 -1px 0 #cbd5e1;
+        }
+        .sticky-table-scroll tbody td.sticky-name-col {
+            z-index: 10;
+            background-color: #ffffff;
+            transition: background-color 0.15s ease, box-shadow 0.2s ease;
+        }
+        #student-tbody tr:hover > td.sticky-name-col {
+            background-color: #f0f7ff;
+        }
+        #roster-tbody tr:hover > td.sticky-name-col,
+        #ocr-tbody tr:hover > td.sticky-name-col {
+            background-color: #f8fafc;
+        }
+        #student-tbody tr.bg-emerald-100 > td.sticky-name-col {
+            background-color: #d1fae5 !important;
+        }
+        .sticky-table-scroll.is-scrolled-x .sticky-name-col {
+            box-shadow: inset -1px 0 0 #cbd5e1, 6px 0 12px -4px rgba(15, 23, 42, 0.16);
+        }
+        .sticky-table-scroll.is-scrolled-x thead th.sticky-name-col {
+            box-shadow: inset -1px 0 0 #cbd5e1, inset 0 -1px 0 #cbd5e1, 6px 0 12px -4px rgba(15, 23, 42, 0.22);
+        }
+        .sticky-course-bar {
+            position: -webkit-sticky;
+            position: sticky;
+            left: 1rem;
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            max-width: calc(100vw - 2.5rem);
+        }
+        @media (max-width: 640px) {
+            .sticky-name-col {
+                min-width: 145px !important;
+                max-width: 170px;
+            }
+        }
+
 @media print {
 
             header, .no-print, #query-section, #kpi-section, .action-col, #mobile-bottom-bar { display: none !important; }
@@ -112,6 +174,8 @@
             table { width: 100% !important; border: 1px solid #000 !important; }
 
             th, td { border: 1px solid #000 !important; padding: 4px 6px !important; }
+
+            .sticky-name-col, .sticky-course-bar, #main-table-scroll thead th, thead { position: static !important; box-shadow: none !important; }
 
         }
 
@@ -637,7 +701,7 @@
 
 <!-- Table of Extracted Items -->
 
-                            <div class="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+                            <div class="border border-slate-200 rounded-xl overflow-x-auto relative shadow-xs sticky-table-scroll">
 
                                 <table class="w-full text-left text-xs">
 
@@ -651,7 +715,7 @@
 
                                             </th>
 
-                                            <th class="py-2.5 px-3">Họ và Tên</th>
+                                            <th class="py-2.5 px-3 min-w-[160px] sticky-name-col">Họ và Tên</th>
 
                                             <th class="py-2.5 px-3">Số CCCD / Mã</th>
 
@@ -831,7 +895,7 @@
 
 <!-- Table of Roster Students -->
 
-                    <div class="border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+                    <div class="border border-slate-200 rounded-2xl overflow-x-auto relative shadow-xs sticky-table-scroll">
 
                         <table class="w-full text-left text-xs">
 
@@ -841,7 +905,7 @@
 
                                     <th class="py-2.5 px-3.5 w-10 text-center">STT</th>
 
-                                    <th class="py-2.5 px-3.5">Họ và Tên</th>
+                                    <th class="py-2.5 px-3.5 min-w-[165px] sticky-name-col">Họ và Tên</th>
 
                                     <th class="py-2.5 px-3.5">Số CCCD / CMND</th>
 
@@ -1139,17 +1203,17 @@
 
 <!-- Table -->
 
-            <div class="overflow-x-auto max-h-[72vh] relative border-b border-slate-200">
+            <div id="main-table-scroll" class="overflow-x-auto max-h-[72vh] relative border-b border-slate-200 sticky-table-scroll">
 
                 <table class="w-full text-left border-collapse text-xs">
 
-                    <thead class="sticky top-0 z-20 bg-slate-100/95 backdrop-blur-md shadow-xs">
+                    <thead class="bg-slate-100 shadow-xs">
 
                         <tr class="text-slate-700 font-black uppercase text-[10px] tracking-wider border-b border-slate-300">
 
-                            <th class="py-3 px-3 w-10 text-center bg-slate-100/95">STT</th>
+                            <th class="py-3 px-3 w-10 text-center bg-slate-100">STT</th>
 
-                            <th class="py-3 px-3 min-w-[170px] bg-slate-100/95">Học Viên</th>
+                            <th class="py-3 px-3 min-w-[175px] bg-slate-100 sticky-name-col">Học Viên</th>
 
                             <th class="py-3 px-3 min-w-[100px] bg-slate-100/95">Khóa & Hạng</th>
 
@@ -3663,6 +3727,18 @@
             }, 80);
         }
 
+        function initStickyTableScroll() {
+            document.querySelectorAll('.sticky-table-scroll').forEach(container => {
+                if (container.dataset.stickyScrollBound === '1') return;
+                container.dataset.stickyScrollBound = '1';
+                const updateScrollState = () => {
+                    container.classList.toggle('is-scrolled-x', container.scrollLeft > 2);
+                };
+                container.addEventListener('scroll', updateScrollState, { passive: true });
+                updateScrollState();
+            });
+        }
+
         document.addEventListener('DOMContentLoaded', async () => {
 
             document.getElementById('print-date').innerText = 'Ngày in: ' + new Date().toLocaleDateString('vi-VN');
@@ -3683,6 +3759,8 @@
             setupDropZone();
 
             initLiveSync(); // Khởi tạo lắng nghe & cập nhật tức thì thời gian thực từ Discord
+
+            initStickyTableScroll(); // Bật hiệu ứng đổ bóng cột Họ và Tên khi lướt ngang
 
 // Đóng danh sách gợi ý khi bấm ra ngoài
 
@@ -4389,7 +4467,7 @@ tr.innerHTML = `
 
                     </td>
 
-                    <td class="py-2 px-3">
+                    <td class="py-2 px-3 sticky-name-col">
 
                         <input type="text" value="${escHtml(s.hoten || '')}" onchange="ocrExtractedStudents[${idx}].hoten = this.value" 
 
@@ -4922,7 +5000,7 @@ let globalIdx = 0;
 
                         <td colspan="15" class="py-2.5 px-4 shadow-xs border-t-2 border-blue-500">
 
-                            <div class="flex items-center justify-between">
+                            <div class="sticky-course-bar">
 
                                 <div class="flex items-center space-x-2.5">
 
@@ -5323,7 +5401,7 @@ tr.innerHTML = `
 
                 <td class="py-3 px-3 text-center text-slate-400 font-bold">${idx + 1}</td>
 
-                <td class="py-3 px-3">
+                <td class="py-3 px-3 sticky-name-col">
 
                     <div class="flex items-center space-x-1.5">
 
@@ -7828,7 +7906,7 @@ const targetQuery = s.mahv || s.cccd || s.hoten;
 
                     <td class="py-2.5 px-3.5 text-center text-slate-400 font-medium">${idx + 1}</td>
 
-                    <td class="py-2.5 px-3.5">
+                    <td class="py-2.5 px-3.5 sticky-name-col">
 
                         <div class="font-bold text-slate-900">${s.hoten || 'Chưa rõ tên'}</div>
 
