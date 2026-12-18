@@ -2991,6 +2991,112 @@ def view_lythuyet_pdf(student_key):
 
     return send_file(dest_path, mimetype='application/pdf')
 
+
+def _resolve_student_pdf(kind, student_key, force_refresh=False):
+    """Giải quyết đường dẫn file PDF cục bộ cho báo cáo phiên học hoặc lý thuyết."""
+    if kind not in ('phien', 'lythuyet'):
+        return None, 'Loại PDF không hợp lệ.', 400
+
+    st = db.get_by_id(student_key)
+    if kind == 'phien':
+        if not st or not st.get('pdf_url'):
+            return None, 'Học viên này chưa có file PDF báo cáo phiên học.', 404
+        pdf_url = st.get('pdf_url')
+        id_part = st.get('mahv') or st.get('cccd') or st.get('hoten', 'HocVien')
+        fname = st.get('pdf_filename') or f"{id_part}_phienhoc.pdf"
+        url_field = 'pdf_url'
+    else:
+        if not st or not st.get('lythuyet_pdf_url'):
+            return None, 'Học viên này chưa có file PDF báo cáo lý thuyết.', 404
+        pdf_url = st.get('lythuyet_pdf_url')
+        id_part = st.get('mahv') or st.get('cccd') or st.get('hoten', 'HocVien')
+        fname = st.get('lythuyet_pdf_filename') or f"{id_part}_lythuyet.pdf"
+        url_field = 'lythuyet_pdf_url'
+
+    dest_path, err = fetch_pdf_file(
+        pdf_url,
+        fname,
+        student_key=student_key,
+        url_field=url_field,
+        force_download=force_refresh,
+    )
+    if err or not dest_path:
+        return None, f"Lỗi tải PDF: {err}", 500
+
+    if kind == 'lythuyet' and force_refresh:
+        import totnghiep_service
+        st = totnghiep_service.evaluate_student(st, DOWNLOADS_DIR)
+        db.upsert_student(st, auto_save=True)
+
+    return dest_path, None, 200
+
+
+@app.route('/api/pdf_pages/<kind>/<student_key>', methods=['GET'])
+def get_pdf_pages(kind, student_key):
+    """Trả về tổng số trang và tên file của PDF để trình xem ảnh trên mobile/PWA."""
+    force_refresh = request.args.get('refresh', '0') == '1' or request.args.get('force', '0') == '1'
+    dest_path, err, status = _resolve_student_pdf(kind, student_key, force_refresh=force_refresh)
+    if err:
+        return jsonify({'success': False, 'error': err}), status
+
+    try:
+        import pymupdf as fitz
+    except ImportError:
+        import fitz
+
+    doc = None
+    try:
+        doc = fitz.open(dest_path)
+        page_count = len(doc)
+    except Exception as e:
+        return jsonify({'success': False, 'error': f'Lỗi đọc PDF: {e}'}), 500
+    finally:
+        if doc is not None:
+            doc.close()
+
+    return jsonify({
+        'success': True,
+        'page_count': page_count,
+        'filename': os.path.basename(dest_path),
+    })
+
+
+@app.route('/api/pdf_page_image/<kind>/<student_key>/<int:page_idx>', methods=['GET'])
+def get_pdf_page_image(kind, student_key, page_idx):
+    """Kết xuất 1 trang PDF thành ảnh PNG cho trình xem nội tuyến trên iOS/PWA."""
+    if page_idx < 0 or page_idx >= 100:
+        return "Số trang không hợp lệ.", 400
+
+    dest_path, err, status = _resolve_student_pdf(kind, student_key, force_refresh=False)
+    if err:
+        return err, status
+
+    try:
+        scale = float(request.args.get('scale', 2.0))
+    except (TypeError, ValueError):
+        scale = 2.0
+    scale = max(1.0, min(3.0, scale))
+
+    try:
+        import pymupdf as fitz
+    except ImportError:
+        import fitz
+
+    doc = None
+    try:
+        doc = fitz.open(dest_path)
+        if page_idx >= len(doc):
+            return "Không tìm thấy trang PDF.", 404
+        pix = doc[page_idx].get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
+        img_bytes = pix.tobytes("png")
+    except Exception as e:
+        return f"Lỗi hiển thị trang PDF: {e}", 500
+    finally:
+        if doc is not None:
+            doc.close()
+
+    return Response(img_bytes, mimetype='image/png')
+
 @app.route('/api/export_excel', methods=['GET'])
 def export_excel_route():
     keyword = request.args.get('search', '')

@@ -93,6 +93,22 @@
 
             }
 
+            @media (max-width: 639px) {
+
+                #pdf-viewer-header {
+
+                    padding-top: max(0.75rem, env(safe-area-inset-top));
+
+                }
+
+                #pdf-viewer-footer {
+
+                    padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+
+                }
+
+            }
+
         }
 
 @media (max-width: 768px) {
@@ -1619,37 +1635,37 @@
 
     </div>
 
-<!-- Modal Xem Trước PDF (PDF Preview Iframe) -->
+<!-- Modal Xem Trước PDF (PDF Preview Iframe / Mobile Image Viewer) -->
 
-    <div id="pdf-viewer-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="pdf-viewer-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-0 sm:p-4" onclick="if (event.target === this) closeModal('pdf-viewer-modal')">
 
-        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full h-[90vh] overflow-hidden flex flex-col">
+        <div class="bg-white sm:rounded-2xl shadow-2xl sm:border border-slate-200 max-w-4xl w-full h-[100dvh] sm:h-[90vh] overflow-hidden flex flex-col">
 
-            <div class="bg-slate-800 text-white px-5 py-3 flex items-center justify-between">
+            <div id="pdf-viewer-header" class="bg-slate-900 text-white px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0">
 
-                <div class="flex items-center space-x-2">
+                <div class="flex items-center space-x-2 min-w-0 flex-1">
 
-                    <i class="fa-solid fa-file-pdf text-red-400 text-lg"></i>
+                    <i class="fa-solid fa-file-pdf text-red-400 text-lg shrink-0"></i>
 
-                    <h3 id="pdf-viewer-title" class="font-bold text-sm">Xem Trước Báo Cáo Phiên Học</h3>
+                    <h3 id="pdf-viewer-title" class="font-bold text-xs sm:text-sm truncate">Xem Trước Báo Cáo</h3>
 
                 </div>
 
-                <div class="flex items-center space-x-2">
+                <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
 
-                    <a id="btn-open-pdf-newtab" href="#" target="_blank" rel="noopener" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1 rounded-lg text-white font-semibold flex items-center space-x-1">
+                    <a id="btn-open-pdf-newtab" href="#" target="_blank" rel="noopener" class="text-xs bg-slate-700 hover:bg-slate-600 px-2.5 py-1.5 rounded-lg text-white font-semibold flex items-center space-x-1 shrink-0">
                         <i class="fa-solid fa-up-right-from-square"></i><span class="hidden sm:inline">Mở tab mới</span>
                     </a>
 
-                    <button id="btn-download-from-viewer" class="text-xs bg-blue-600 hover:bg-blue-500 px-3 py-1 rounded-lg text-white font-semibold flex items-center space-x-1">
+                    <button type="button" id="btn-download-from-viewer" class="text-xs bg-blue-600 hover:bg-blue-500 active:scale-95 px-2.5 sm:px-3 py-1.5 rounded-lg text-white font-semibold flex items-center space-x-1 shrink-0">
 
                         <i class="fa-solid fa-download"></i><span>Tải Về</span>
 
                     </button>
 
-                    <button onclick="closeModal('pdf-viewer-modal')" class="text-slate-400 hover:text-white text-lg">
+                    <button type="button" id="btn-close-pdf-viewer" onclick="closeModal('pdf-viewer-modal')" aria-label="Đóng xem PDF" class="bg-rose-600 hover:bg-rose-500 active:scale-95 text-white min-w-[38px] h-9 sm:w-auto sm:px-3 rounded-xl font-bold text-sm flex items-center justify-center space-x-1 shrink-0 shadow-sm">
 
-                        <i class="fa-solid fa-xmark"></i>
+                        <i class="fa-solid fa-xmark text-base"></i><span class="hidden sm:inline text-xs">Đóng</span>
 
                     </button>
 
@@ -1657,9 +1673,67 @@
 
             </div>
 
-            <div class="flex-1 w-full bg-slate-200">
+            <div class="flex-1 min-h-0 w-full bg-slate-200 relative overflow-hidden">
 
-                <iframe id="pdf-frame" class="w-full h-full border-0" src="about:blank"></iframe>
+                <iframe id="pdf-frame" class="w-full h-full border-0 hidden" src="about:blank"></iframe>
+
+                <div id="pdf-image-viewer" class="hidden w-full h-full overflow-auto bg-slate-700 p-2 sm:p-4" style="-webkit-overflow-scrolling: touch;">
+
+                    <div id="pdf-image-loading" class="hidden flex flex-col items-center justify-center py-16 text-white space-y-3">
+
+                        <i class="fa-solid fa-spinner fa-spin text-2xl text-blue-300"></i>
+
+                        <p class="text-xs font-semibold text-slate-200">Đang tải trang PDF...</p>
+
+                    </div>
+
+                    <div id="pdf-image-error" class="hidden flex flex-col items-center justify-center py-14 px-4 text-center text-white space-y-3">
+
+                        <i class="fa-solid fa-triangle-exclamation text-3xl text-amber-400"></i>
+
+                        <p id="pdf-image-error-text" class="text-xs sm:text-sm text-slate-200 max-w-sm">Không thể tải file PDF.</p>
+
+                        <button type="button" id="btn-retry-pdf-viewer" class="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center space-x-1.5">
+
+                            <i class="fa-solid fa-rotate-right"></i><span>Thử lại</span>
+
+                        </button>
+
+                    </div>
+
+                    <div id="pdf-pages-container" class="mx-auto flex flex-col items-center gap-3 pb-4 transition-all" style="width: 100%;"></div>
+
+                </div>
+
+            </div>
+
+            <div id="pdf-viewer-footer" class="hidden bg-slate-900 border-t border-slate-700 text-white px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+
+                <button type="button" onclick="closeModal('pdf-viewer-modal')" class="bg-rose-600 hover:bg-rose-500 active:scale-95 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 shrink-0">
+
+                    <i class="fa-solid fa-arrow-left"></i><span>Quay lại</span>
+
+                </button>
+
+                <div class="flex items-center space-x-1.5">
+
+                    <button type="button" onclick="adjustPdfZoom(-0.35)" class="bg-slate-700 hover:bg-slate-600 active:scale-95 text-white w-8 h-8 rounded-lg text-xs font-bold flex items-center justify-center" aria-label="Thu nhỏ">
+
+                        <i class="fa-solid fa-magnifying-glass-minus"></i>
+
+                    </button>
+
+                    <span id="pdf-zoom-label" class="text-xs font-bold min-w-[44px] text-center">100%</span>
+
+                    <button type="button" onclick="adjustPdfZoom(0.35)" class="bg-slate-700 hover:bg-slate-600 active:scale-95 text-white w-8 h-8 rounded-lg text-xs font-bold flex items-center justify-center" aria-label="Phóng to">
+
+                        <i class="fa-solid fa-magnifying-glass-plus"></i>
+
+                    </button>
+
+                </div>
+
+                <span id="pdf-page-indicator" class="text-[11px] text-slate-300 font-semibold whitespace-nowrap"></span>
 
             </div>
 
@@ -6910,60 +6984,244 @@ try {
 
         }
 
-function _triggerPwaDownload(url) {
+function _isStandalonePwa() {
+            return Boolean(
+                window.navigator.standalone === true ||
+                (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+            );
+        }
+
+        function _isIosDevice() {
+            return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        }
+
+        function _shouldUseImagePdfViewer() {
+            return _isStandalonePwa() ||
+                _isIosDevice() ||
+                /Android|Mobile/i.test(navigator.userAgent) ||
+                window.innerWidth < 768;
+        }
+
+        function _parseFilenameFromDisposition(headerVal, fallbackName) {
+            if (!headerVal) return fallbackName;
+            const utfMatch = /filename\*=UTF-8''([^;]+)/i.exec(headerVal);
+            if (utfMatch && utfMatch[1]) {
+                try {
+                    return decodeURIComponent(utfMatch[1].trim().replace(/^["']|["']$/g, ''));
+                } catch (_) {}
+            }
+            const plainMatch = /filename="?([^";]+)"?/i.exec(headerVal);
+            if (plainMatch && plainMatch[1]) {
+                return plainMatch[1].trim();
+            }
+            return fallbackName;
+        }
+
+        async function _triggerPwaDownload(url, fallbackFilename = 'baocao.pdf') {
+            if (_isStandalonePwa() || _isIosDevice() || /Android|Mobile/i.test(navigator.userAgent)) {
+                try {
+                    showToast('Đang chuẩn bị file PDF...');
+                    const res = await fetch(url, { credentials: 'same-origin' });
+                    const ctype = (res.headers.get('content-type') || '').toLowerCase();
+                    if (!res.ok || ctype.includes('application/json')) {
+                        let msg = 'Không thể tải file PDF.';
+                        try {
+                            const errData = await res.json();
+                            if (errData && errData.error) msg = errData.error;
+                        } catch (_) {}
+                        showToast(msg, false);
+                        return;
+                    }
+                    const filename = _parseFilenameFromDisposition(
+                        res.headers.get('content-disposition'),
+                        fallbackFilename
+                    );
+                    const blob = await res.blob();
+                    if (navigator.share && navigator.canShare) {
+                        try {
+                            const file = new File([blob], filename, { type: 'application/pdf' });
+                            if (navigator.canShare({ files: [file] })) {
+                                await navigator.share({ files: [file], title: filename });
+                                return;
+                            }
+                        } catch (shareErr) {
+                            if (shareErr && shareErr.name === 'AbortError') {
+                                return;
+                            }
+                        }
+                    }
+                    const blobUrl = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = blobUrl;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+                } catch (err) {
+                    showToast('Lỗi tải file PDF trên thiết bị.', false);
+                }
+                return;
+            }
             const a = document.createElement('a');
             a.href = url;
-            a.download = '';
-            a.target = '_blank';
-            a.rel = 'noopener';
+            a.download = fallbackFilename;
             document.body.appendChild(a);
             a.click();
             a.remove();
         }
 
+        let _pdfViewerReqId = 0;
+        let _pdfZoom = 1.0;
+        let _closingPdfFromPopstate = false;
+
+        function applyPdfZoom() {
+            const container = document.getElementById('pdf-pages-container');
+            const label = document.getElementById('pdf-zoom-label');
+            if (container) {
+                container.style.width = `${Math.round(_pdfZoom * 100)}%`;
+            }
+            if (label) {
+                label.innerText = `${Math.round(_pdfZoom * 100)}%`;
+            }
+        }
+
+        function adjustPdfZoom(delta) {
+            _pdfZoom = Math.max(1.0, Math.min(2.4, Number((_pdfZoom + delta).toFixed(2))));
+            applyPdfZoom();
+        }
+
+        async function openPdfViewer(kind, key, name) {
+            const modal = document.getElementById('pdf-viewer-modal');
+            const frame = document.getElementById('pdf-frame');
+            const openBtn = document.getElementById('btn-open-pdf-newtab');
+            const imgViewer = document.getElementById('pdf-image-viewer');
+            const imgLoading = document.getElementById('pdf-image-loading');
+            const imgError = document.getElementById('pdf-image-error');
+            const imgErrorText = document.getElementById('pdf-image-error-text');
+            const retryBtn = document.getElementById('btn-retry-pdf-viewer');
+            const pagesContainer = document.getElementById('pdf-pages-container');
+            const footer = document.getElementById('pdf-viewer-footer');
+            const pageIndicator = document.getElementById('pdf-page-indicator');
+            const ts = Date.now();
+            const safeName = name || key;
+            const viewUrl = kind === 'phien'
+                ? `/api/view_pdf/${encodeURIComponent(key)}`
+                : `/api/view_lythuyet_pdf/${encodeURIComponent(key)}?t=${ts}`;
+
+            document.getElementById('pdf-viewer-title').innerText =
+                kind === 'phien' ? `Báo Cáo Phiên Học: ${safeName}` : `Báo Cáo Lý Thuyết: ${safeName}`;
+            document.getElementById('btn-download-from-viewer').onclick = () =>
+                (kind === 'phien' ? downloadPdf(key, safeName) : downloadLyThuyetPdf(key, safeName));
+
+            document.body.style.overflow = 'hidden';
+            modal.classList.remove('hidden');
+
+            try {
+                if (!(history.state && history.state.pdfViewerOpen)) {
+                    history.pushState({ pdfViewerOpen: true }, '');
+                }
+            } catch (_) {}
+
+            if (_shouldUseImagePdfViewer()) {
+                if (openBtn) openBtn.classList.add('hidden');
+                if (frame) {
+                    frame.classList.add('hidden');
+                    frame.src = 'about:blank';
+                }
+                imgViewer.classList.remove('hidden');
+                footer.classList.remove('hidden');
+                imgLoading.classList.remove('hidden');
+                imgError.classList.add('hidden');
+                pagesContainer.innerHTML = '';
+                pageIndicator.innerText = '';
+                _pdfZoom = 1.0;
+                applyPdfZoom();
+
+                const reqId = ++_pdfViewerReqId;
+                try {
+                    const res = await fetch(`/api/pdf_pages/${kind}/${encodeURIComponent(key)}?t=${ts}`, {
+                        credentials: 'same-origin'
+                    });
+                    const data = await safeJson(res);
+                    if (reqId !== _pdfViewerReqId) return;
+
+                    if (!res.ok || !data || !data.success || !data.page_count) {
+                        imgLoading.classList.add('hidden');
+                        imgError.classList.remove('hidden');
+                        imgErrorText.innerText = (data && data.error) ? data.error : 'Không thể tải báo cáo PDF.';
+                        if (retryBtn) retryBtn.onclick = () => openPdfViewer(kind, key, name);
+                        return;
+                    }
+
+                    imgLoading.classList.add('hidden');
+                    pageIndicator.innerText = `${data.page_count} trang`;
+
+                    for (let i = 0; i < data.page_count; i++) {
+                        const pageWrap = document.createElement('div');
+                        pageWrap.className = 'w-full bg-white rounded-lg shadow-lg overflow-hidden relative';
+
+                        const badge = document.createElement('span');
+                        badge.className = 'absolute top-2 left-2 z-10 bg-slate-900/75 text-white text-[10px] font-bold px-2 py-0.5 rounded-full pointer-events-none';
+                        badge.innerText = `${i + 1} / ${data.page_count}`;
+
+                        const img = document.createElement('img');
+                        img.src = `/api/pdf_page_image/${kind}/${encodeURIComponent(key)}/${i}?t=${ts}`;
+                        img.alt = `Trang ${i + 1}`;
+                        img.className = 'w-full h-auto block select-none';
+                        img.loading = i === 0 ? 'eager' : 'lazy';
+                        img.ondblclick = () => {
+                            _pdfZoom = _pdfZoom > 1.2 ? 1.0 : 1.75;
+                            applyPdfZoom();
+                        };
+
+                        pageWrap.appendChild(badge);
+                        pageWrap.appendChild(img);
+                        pagesContainer.appendChild(pageWrap);
+                    }
+                } catch (err) {
+                    if (reqId !== _pdfViewerReqId) return;
+                    imgLoading.classList.add('hidden');
+                    imgError.classList.remove('hidden');
+                    imgErrorText.innerText = 'Lỗi kết nối khi tải trang PDF.';
+                    if (retryBtn) retryBtn.onclick = () => openPdfViewer(kind, key, name);
+                }
+            } else {
+                if (openBtn) {
+                    openBtn.classList.remove('hidden');
+                    openBtn.href = viewUrl;
+                }
+                imgViewer.classList.add('hidden');
+                footer.classList.add('hidden');
+                frame.classList.remove('hidden');
+                frame.src = viewUrl;
+            }
+        }
+
         function previewPdf(key, name) {
 
-            const frame = document.getElementById('pdf-frame');
-            const viewUrl = `/api/view_pdf/${encodeURIComponent(key)}`;
-
-            document.getElementById('pdf-viewer-title').innerText = `Báo Cáo Phiên Học: ${name}`;
-
-            document.getElementById('btn-download-from-viewer').onclick = () => downloadPdf(key);
-            const openBtn = document.getElementById('btn-open-pdf-newtab');
-            if (openBtn) openBtn.href = viewUrl;
-
-            frame.src = viewUrl;
-
-            document.getElementById('pdf-viewer-modal').classList.remove('hidden');
+            openPdfViewer('phien', key, name);
 
         }
 
-function downloadPdf(key) {
+function downloadPdf(key, name) {
 
-            _triggerPwaDownload(`/api/download_pdf/${encodeURIComponent(key)}`);
+            const safeKey = String(key || 'HocVien').replace(/[^a-zA-Z0-9._-]/g, '_');
+            _triggerPwaDownload(`/api/download_pdf/${encodeURIComponent(key)}`, `${safeKey}_phienhoc.pdf`);
 
         }
 
 function previewLyThuyetPdf(key, name) {
 
-            const frame = document.getElementById('pdf-frame');
-            const viewUrl = `/api/view_lythuyet_pdf/${encodeURIComponent(key)}?t=${Date.now()}`;
-
-            document.getElementById('pdf-viewer-title').innerText = `Báo Cáo Lý Thuyết: ${name}`;
-
-            document.getElementById('btn-download-from-viewer').onclick = () => downloadLyThuyetPdf(key);
-            const openBtn = document.getElementById('btn-open-pdf-newtab');
-            if (openBtn) openBtn.href = viewUrl;
-
-            frame.src = viewUrl;
-
-            document.getElementById('pdf-viewer-modal').classList.remove('hidden');
+            openPdfViewer('lythuyet', key, name);
 
         }
 
-function downloadLyThuyetPdf(key) {
+function downloadLyThuyetPdf(key, name) {
 
-            _triggerPwaDownload(`/api/download_lythuyet_pdf/${encodeURIComponent(key)}?t=${Date.now()}`);
+            const safeKey = String(key || 'HocVien').replace(/[^a-zA-Z0-9._-]/g, '_');
+            _triggerPwaDownload(`/api/download_lythuyet_pdf/${encodeURIComponent(key)}?t=${Date.now()}`, `${safeKey}_lythuyet.pdf`);
 
         }
 
@@ -7145,11 +7403,43 @@ function closeModal(modalId) {
 
             if (modalId === 'pdf-viewer-modal') {
 
+                _pdfViewerReqId++;
                 document.getElementById('pdf-frame').src = 'about:blank';
+                const pagesContainer = document.getElementById('pdf-pages-container');
+                if (pagesContainer) pagesContainer.innerHTML = '';
+                const imgViewer = document.getElementById('pdf-image-viewer');
+                if (imgViewer) imgViewer.classList.add('hidden');
+                const footer = document.getElementById('pdf-viewer-footer');
+                if (footer) footer.classList.add('hidden');
+                document.body.style.overflow = '';
+
+                if (!_closingPdfFromPopstate && history.state && history.state.pdfViewerOpen) {
+                    try {
+                        history.back();
+                    } catch (_) {}
+                }
 
             }
 
         }
+
+        window.addEventListener('popstate', () => {
+            const pdfModal = document.getElementById('pdf-viewer-modal');
+            if (pdfModal && !pdfModal.classList.contains('hidden')) {
+                _closingPdfFromPopstate = true;
+                closeModal('pdf-viewer-modal');
+                _closingPdfFromPopstate = false;
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const pdfModal = document.getElementById('pdf-viewer-modal');
+                if (pdfModal && !pdfModal.classList.contains('hidden')) {
+                    closeModal('pdf-viewer-modal');
+                }
+            }
+        });
 
 // ================= Chi Tiết Điều Kiện Thi Tốt Nghiệp Modal =================
 

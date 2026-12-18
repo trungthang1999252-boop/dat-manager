@@ -924,5 +924,94 @@ class TestCommercialUpgrades(unittest.TestCase):
         self.assertNotIn("commercial_pro.js", html)
 
 
+class TestPdfViewerApi(unittest.TestCase):
+    def setUp(self):
+        import database
+        import app as dat_app
+        try:
+            import pymupdf as fitz
+        except ImportError:
+            import fitz
+
+        self.tmp_dir = tempfile.mkdtemp(prefix="dat_pdf_test_")
+        self.backup_dir = os.path.join(self.tmp_dir, "backups")
+        self.downloads_dir = os.path.join(self.tmp_dir, "downloads")
+        os.makedirs(self.backup_dir, exist_ok=True)
+        os.makedirs(self.downloads_dir, exist_ok=True)
+
+        self.sample_pdf_path = os.path.join(self.downloads_dir, "sample_lt.pdf")
+        doc = fitz.open()
+        try:
+            p1 = doc.new_page(width=595, height=842)
+            p1.insert_text((72, 72), "Trang 1 Bao cao Ly Thuyet")
+            p2 = doc.new_page(width=595, height=842)
+            p2.insert_text((72, 72), "Trang 2 Chi tiet")
+            doc.save(self.sample_pdf_path)
+        finally:
+            doc.close()
+
+        self.orig_db = dat_app.db
+        self.patches = [
+            patch.object(database, "DATA_DIR", self.tmp_dir),
+            patch.object(database, "BACKUP_DIR", self.backup_dir),
+            patch.object(database, "STUDENTS_FILE", os.path.join(self.tmp_dir, "students.json")),
+            patch.object(database, "ROSTER_FILE", os.path.join(self.tmp_dir, "roster.json")),
+            patch.object(database, "DELETED_FILE", os.path.join(self.tmp_dir, "deleted_students.json")),
+            patch.object(database, "CONFIG_FILE", os.path.join(self.tmp_dir, "config.json")),
+            patch.object(database, "SETTINGS_FILE", os.path.join(self.tmp_dir, "settings.json")),
+            patch.object(database, "AUDIT_LOG_FILE", os.path.join(self.tmp_dir, "audit_log.json")),
+            patch.object(dat_app, "DOWNLOADS_DIR", self.downloads_dir),
+        ]
+        for p in self.patches:
+            p.start()
+
+        self.test_db = database.StudentDatabase()
+        self.test_db.upsert_student({
+            "mahv": "HV_PDF_1",
+            "hoten": "PHẠM NGỌC LIN",
+            "cccd": "051202000905",
+            "khoa": "CD_16C1",
+            "hang": "B",
+            "lythuyet_pdf_url": "https://cdn.example.com/lt.pdf",
+            "lythuyet_pdf_filename": "sample_lt.pdf",
+        })
+        dat_app.db = self.test_db
+        self.client = dat_app.app.test_client()
+        with self.client.session_transaction() as sess:
+            sess["dat_authed"] = True
+
+    def tearDown(self):
+        import shutil
+        import app as dat_app
+        dat_app.db = self.orig_db
+        for p in reversed(self.patches):
+            p.stop()
+        shutil.rmtree(self.tmp_dir, ignore_errors=True)
+
+    def test_pdf_pages_and_page_image_endpoints(self):
+        import app as dat_app
+
+        with patch.object(dat_app, "fetch_pdf_file", return_value=(self.sample_pdf_path, None)):
+            r_pages = self.client.get("/api/pdf_pages/lythuyet/HV_PDF_1")
+            self.assertEqual(r_pages.status_code, 200)
+            payload = r_pages.get_json()
+            self.assertTrue(payload["success"])
+            self.assertEqual(payload["page_count"], 2)
+
+            r_img = self.client.get("/api/pdf_page_image/lythuyet/HV_PDF_1/0")
+            self.assertEqual(r_img.status_code, 200)
+            self.assertEqual(r_img.mimetype, "image/png")
+            self.assertTrue(r_img.data.startswith(b"\x89PNG\r\n\x1a\n"))
+
+            r_oob = self.client.get("/api/pdf_page_image/lythuyet/HV_PDF_1/5")
+            self.assertEqual(r_oob.status_code, 404)
+
+        r_bad_kind = self.client.get("/api/pdf_pages/invalid/HV_PDF_1")
+        self.assertEqual(r_bad_kind.status_code, 400)
+
+        r_missing = self.client.get("/api/pdf_pages/phien/MISSING_ID")
+        self.assertEqual(r_missing.status_code, 404)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
