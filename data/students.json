@@ -1106,12 +1106,12 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (288.1/810 km), Thời gian DAT (thiếu 13.5h, thiếu đêm (0.5/3.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (1/5 ngày)",
-    "updated_at": "19/12/2026 02:28:16",
+    "updated_at": "19/12/2026 02:53:41",
     "lythuyet_pdf_filename": "52001-20261105-000112_lythuyet.pdf",
-    "msg_id": "1583672206607515670",
-    "msg_time": "2026-12-19T02:27:57.262000+00:00",
-    "interaction_user_id": "1476601908847317097",
-    "interaction_username": "duytrung15203",
+    "msg_id": "1583678635502477404",
+    "msg_time": "2026-12-19T02:53:30.030000+00:00",
+    "interaction_user_id": "1574670927948423262",
+    "interaction_username": "tranthang0234",
     "xe_phan": "77A32212",
     "last_daykhoa_time": "18/12/2026 10:38:40",
     "last_daykhoa_res": {
@@ -1127,7 +1127,7 @@
         "phien": 4
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1583672230548603030/avatar.jpg?ex=6b273d32&is=6b25ebb2&hm=64303b4eeb35ebb6a7b4d2f06e9b3dde0f2ddd83152005042e8e0551a242c6f4&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1583678682843578408/avatar.jpg?ex=6b274335&is=6b25f1b5&hm=49d9ea4c92eec8eb8b45600078009a2ae01a7a719e48bb6e1412066d7129b775&",
     "is_dat_embed": true,
     "pdf_filename": "NGUYEN_THANH_BAO_CD_240B_phienhoc.pdf",
     "is_phien_embed": true
