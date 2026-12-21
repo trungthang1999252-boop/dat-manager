@@ -185,7 +185,7 @@ def start_self_ping_worker():
 
     def _pinger():
         time.sleep(25)
-        app_url = os.environ.get('RENDER_EXTERNAL_URL', 'https://dat-manager-pro.onrender.com').rstrip('/')
+        app_url = os.environ.get('RENDER_EXTERNAL_URL', 'https://dat-manager-pro-vn.onrender.com').rstrip('/')
         ping_url = f"{app_url}/api/ping"
         print(f"⏰ [KeepWarm] Kích hoạt giữ ấm {ping_url} khung giờ {start_h:02d}:00–{end_h:02d}:00 (UTC+7).")
         while True:
