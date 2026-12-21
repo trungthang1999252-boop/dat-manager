@@ -281,7 +281,7 @@ class DiscordDATService:
         self.session.mount('http://', adapter)
         self.session.headers.update(self.headers)
         self._thread_local = threading.local()
-        self._is_cloud = bool(os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_URL'))
+        self._is_cloud = bool(os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_URL') or os.environ.get('SPACE_ID') or os.environ.get('SPACE_HOST'))
         self._discord_hosts = (
             'https://discord.com/api/v9',
             'https://canary.discord.com/api/v9',

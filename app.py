@@ -51,8 +51,12 @@ app.secret_key = os.environ.get('FLASK_SECRET_KEY') or hashlib.sha256(
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=14)
-if os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_URL'):
+_IS_HF_SPACE = bool(os.environ.get('SPACE_ID') or os.environ.get('SPACE_HOST'))
+_IS_CLOUD_HOST = bool(os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_URL') or _IS_HF_SPACE)
+if _IS_CLOUD_HOST:
     app.config['SESSION_COOKIE_SECURE'] = True
+if _IS_HF_SPACE:
+    app.config['SESSION_COOKIE_SAMESITE'] = 'None'
 jobs = job_manager.get_job_manager()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -665,7 +669,10 @@ def add_cache_headers(response):
 
     # Security Headers chuẩn thương mại
     response.headers.setdefault('X-Content-Type-Options', 'nosniff')
-    response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+    if os.environ.get('SPACE_ID') or os.environ.get('SPACE_HOST'):
+        response.headers.setdefault('Content-Security-Policy', "frame-ancestors 'self' https://huggingface.co https://*.hf.space")
+    else:
+        response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
     response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
     response.headers.setdefault('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()')
 
@@ -720,10 +727,11 @@ def get_lan_info():
             return False
 
     # 1. Ưu tiên URL công khai nếu chạy trên Render / Cloud hoặc truy cập qua tên miền online
+    _space_host = (os.environ.get('SPACE_HOST') or '').strip()
     public_url = (
         os.environ.get('RENDER_EXTERNAL_URL')
         or os.environ.get('PUBLIC_APP_URL')
-        or ''
+        or (f"https://{_space_host}" if _space_host else '')
     ).strip().rstrip('/')
 
     req_host = (request.headers.get('X-Forwarded-Host') or request.host or '').split(',')[0].strip()
@@ -1062,7 +1070,7 @@ def _start_watcher_bg():
     time.sleep(0.8)
     try:
         # Trên Render Cloud, giãn nhịp nền lên 60s để tài khoản Discord gần như im lặng lúc rảnh, an toàn tuyệt đối
-        watcher_interval = 60.0 if (os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_URL')) else 2.5
+        watcher_interval = 60.0 if (os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_URL') or os.environ.get('SPACE_ID') or os.environ.get('SPACE_HOST')) else 2.5
         ds.start_live_watcher(
             on_student_parsed_cb=handle_live_discord_student,
             interval_sec=watcher_interval,
@@ -1084,7 +1092,7 @@ def sse_events():
                 except Exception:
                     pass
             _sse_subscribers.append(q)
-        stream_ttl = 20 if os.environ.get('RENDER') else 35
+        stream_ttl = 20 if (os.environ.get('RENDER') or os.environ.get('SPACE_ID') or os.environ.get('SPACE_HOST')) else 35
         t_end = time.time() + stream_ttl
         try:
             yield "retry: 500\n: keepalive\n\n"

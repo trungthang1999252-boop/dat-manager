@@ -2,25 +2,33 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-# Cài đặt các gói hệ thống cần thiết cho OpenCV và hình ảnh
+# Cài đặt các gói hệ thống cần thiết cho OpenCV, PyMuPDF và xử lý ảnh
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libglib2.0-0 \
     libsm6 \
     libxext6 \
     libxrender-dev \
+    libgl1 \
     && rm -rf /var/lib/apt/lists/*
+
+# Tạo user non-root UID 1000 theo chuẩn Hugging Face Spaces
+RUN useradd -m -u 1000 user
 
 # Cài đặt Python dependencies
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Sao chép toàn bộ mã nguồn
-COPY . .
+# Sao chép toàn bộ mã nguồn và cấp quyền ghi cho user
+COPY --chown=user:user . /app
+RUN mkdir -p /app/data /app/downloads /app/uploads /app/uploads/cabin /app/data/backups \
+    && chown -R user:user /app
 
-# Tạo thư mục dữ liệu
-RUN mkdir -p data downloads uploads data/backups
+USER user
+ENV HOME=/home/user \
+    PATH=/home/user/.local/bin:$PATH \
+    PORT=7860 \
+    PYTHONUNBUFFERED=1
 
-ENV PORT=5050
-EXPOSE 5050
+EXPOSE 7860
 
-CMD ["gunicorn", "-w", "1", "--threads", "20", "--worker-class", "gthread", "-b", "0.0.0.0:5050", "app:app", "--timeout", "120"]
+CMD ["sh", "-c", "gunicorn -c gunicorn.conf.py -b 0.0.0.0:${PORT:-7860} app:app"]

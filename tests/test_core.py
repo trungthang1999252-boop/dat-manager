@@ -380,6 +380,33 @@ class TestDiscordAndFlask(unittest.TestCase):
             # 18:00 VN = 11:00 UTC -> False
             self.assertFalse(dat_app._is_keep_warm_window(datetime(2026, 12, 21, 11, 0, tzinfo=timezone.utc)))
 
+    def test_hf_space_cloud_relay_and_iframe_headers(self):
+        import app as dat_app
+        import discord_service
+
+        with patch.dict(os.environ, {"SPACE_ID": "user/dat-manager-pro"}, clear=False):
+            os.environ.pop("RENDER", None)
+            os.environ.pop("RENDER_EXTERNAL_URL", None)
+            os.environ.pop("DISCORD_API_BASE", None)
+            svc = discord_service.DiscordDATService(token="t")
+            self.assertTrue(svc._is_cloud)
+            self.assertEqual(svc._get_custom_api_base(), svc.DEFAULT_CLOUD_DISCORD_API_BASE)
+
+            client = dat_app.app.test_client()
+            resp = client.get("/api/ping")
+            self.assertEqual(resp.status_code, 200)
+            csp = resp.headers.get("Content-Security-Policy", "")
+            self.assertIn("https://huggingface.co", csp)
+            self.assertNotEqual(resp.headers.get("X-Frame-Options"), "SAMEORIGIN")
+
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("SPACE_ID", None)
+            os.environ.pop("SPACE_HOST", None)
+            client = dat_app.app.test_client()
+            resp = client.get("/api/ping")
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.headers.get("X-Frame-Options"), "SAMEORIGIN")
+
     def test_job_manager_and_health_and_pin_auth(self):
         import time as _time
         import base64
