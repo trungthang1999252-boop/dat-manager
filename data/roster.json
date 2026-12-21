@@ -107,40 +107,6 @@
     "created_at": "16/11/2026 20:17:40",
     "updated_at": "23/11/2026 08:49:13"
   },
-  "051300000314": {
-    "hoten": "NGUYỄN THỊ QUỲNH LIỄU",
-    "cccd": "051300000314",
-    "mahv": "52001-20261012-000050",
-    "ngaysinh": "22/06/2000",
-    "hang": "B.01",
-    "khoa": "CD_112B.01",
-    "sdt": "",
-    "ghichu": "GV: Trần Thái Trung Thắng",
-    "created_at": "23/11/2026 08:49:13",
-    "updated_at": "23/11/2026 08:49:13"
-  },
-  "052301010960": {
-    "hoten": "LÊ THỊ NỮ",
-    "cccd": "052301010960",
-    "mahv": "52001-20261012-000051",
-    "khoa": "CD_112B.01",
-    "hang": "B.01",
-    "ngaysinh": "01/07/2001",
-    "sdt": "",
-    "ghichu": "GV: Trần Thái Trung Thắng",
-    "updated_at": "23/11/2026 08:49:13"
-  },
-  "052196011175": {
-    "hoten": "NGUYỄN THỊ THU THẮM",
-    "cccd": "052196011175",
-    "mahv": "52001-20261012-000052",
-    "khoa": "CD_112B.01",
-    "hang": "B.01",
-    "ngaysinh": "10/09/1996",
-    "sdt": "",
-    "ghichu": "GV: Trần Thái Trung Thắng",
-    "updated_at": "23/11/2026 08:49:13"
-  },
   "051205010920": {
     "hoten": "PHẠM VĂN BẢO",
     "cccd": "051205010920",
