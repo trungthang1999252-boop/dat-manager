@@ -3402,7 +3402,7 @@
     "so_phien_hople": 0,
     "so_phien_loi": 0,
     "songay_dat": false,
-    "songay_str": "1/5 ngày",
+    "songay_str": "3/5 ngày",
     "target_gio": 20.0,
     "target_km": 810.0,
     "thoigian": 13.88,
@@ -3439,8 +3439,8 @@
         "name": "Số ngày chạy đường DAT",
         "group": "DAT",
         "status": "FAIL",
-        "value": "1/5 ngày",
-        "detail": "Chưa đủ số ngày đường (1/5 ngày)",
+        "value": "3/5 ngày",
+        "detail": "Chưa đủ số ngày đường (3/5 ngày)",
         "rule": "Tối thiểu 4 hoặc 5 ngày đường",
         "exempt": false
       },
@@ -3539,14 +3539,14 @@
     "totnghiep_failing": [
       "Số Km DAT (596.9/810 km)",
       "Thời gian DAT (thiếu 6.1h, thiếu đêm (1.4/3.0h), thiếu TĐ (0.0/2.0h))",
-      "Số ngày đường (1/5 ngày)"
+      "Số ngày đường (3/5 ngày)"
     ],
     "totnghiep_has_pdf": true,
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (596.9/810 km), Thời gian DAT (thiếu 6.1h, thiếu đêm (1.4/3.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (1/5 ngày)",
-    "updated_at": "21/12/2026 07:51:34",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (596.9/810 km), Thời gian DAT (thiếu 6.1h, thiếu đêm (1.4/3.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (3/5 ngày)",
+    "updated_at": "21/12/2026 08:02:14",
     "lythuyet_pdf_filename": "52001-20261105-000108_lythuyet.pdf",
-    "msg_id": "1584478270190256201",
-    "msg_time": "2026-12-21T07:50:57.796000+00:00",
+    "msg_id": "1584481086329847860",
+    "msg_time": "2026-12-21T08:02:09.216000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "77A09471",
@@ -3562,9 +3562,21 @@
         "km": 166.2,
         "gio": 4.11,
         "phien": 2
+      },
+      {
+        "ngay": "19/12/2026",
+        "km": 248.7,
+        "gio": 5.2,
+        "phien": 3
+      },
+      {
+        "ngay": "20/12/2026",
+        "km": 182.1,
+        "gio": 4.57,
+        "phien": 2
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584478344878227577/avatar.jpg?ex=6b2a2bf3&is=6b28da73&hm=5856e8bd43689322d8bb1dafe9292fecf0d268db162e0bac1f6cc843e03230c3&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584481108333043732/avatar.jpg?ex=6b2a2e86&is=6b28dd06&hm=fb45b41077c528cffeb4b26d8ebad39d26c97be2bca1c8bdc874a0b5a56210ac&",
     "is_dat_embed": true,
     "pdf_filename": "PHAM_VAN_SON_CD_240B_phienhoc.pdf",
     "is_phien_embed": true,
