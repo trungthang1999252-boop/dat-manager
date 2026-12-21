@@ -2346,16 +2346,28 @@
     "pct_gio": 15.6,
     "pct_km": 13.9,
     "pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584567667677728901/CHE_MINH_LOC_CD_240B_phienhoc.pdf?ex=6b2a7f23&is=6b292da3&hm=56aad15124cc160cd1e3bbf881d7d2ced2aa4b83a7ab6253c1066ec6317b4e11&",
-    "phien_loi_detail": [],
+    "phien_loi_detail": [
+      {
+        "ma_loi": "103",
+        "biensoxe": "77A32212",
+        "nhan_dien_pct": 100.0,
+        "phien_time": "16:47-18:22",
+        "raw_text": "2 16:47-18:22(21/12/26) 77A32212 B 52001096 Nguyễn\nVăn Phúc 1h34 58.46 km Đã lên TC\nNhận diện 100.0%",
+        "is_permanent": false,
+        "ly_do": "Phiên chưa đồng bộ lên Tổng cục (xử lý qua /dongbo)"
+      }
+    ],
     "phien_permanent_reasons": [],
-    "phien_recoverable_cars": [],
-    "phien_status": "Hợp lệ",
+    "phien_recoverable_cars": [
+      "77A32212"
+    ],
+    "phien_status": "Chờ đồng bộ (77A32212)",
     "quangduong": 112.78,
     "quangduong_dat": false,
     "quangduong_thieu": 697.2,
     "sdt": "",
-    "so_phien_hople": 2,
-    "so_phien_loi": 0,
+    "so_phien_hople": 0,
+    "so_phien_loi": 1,
     "songay_dat": false,
     "songay_str": "1/5 ngày",
     "target_gio": 20.0,
@@ -2498,7 +2510,7 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (112.8/810 km), Thời gian DAT (thiếu 16.9h, thiếu đêm (1.9/3.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (1/5 ngày)",
-    "updated_at": "21/12/2026 13:46:17",
+    "updated_at": "21/12/2026 13:46:34",
     "lythuyet_pdf_filename": "52001-20261105-000113_lythuyet.pdf",
     "msg_id": "1584567600396902523",
     "msg_time": "2026-12-21T13:45:55.777000+00:00",
@@ -2522,7 +2534,8 @@
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584567667451367514/avatar.jpg?ex=6b2a7f23&is=6b292da3&hm=a6975eaf198577ecce78737d56899feb9afc5660426e2719e79b2ccf433169d5&",
     "is_dat_embed": true,
     "pdf_filename": "CHE_MINH_LOC_CD_240B_phienhoc.pdf",
-    "is_phien_embed": true
+    "is_phien_embed": true,
+    "has_permanent_error": false
   },
   "52001-20261105-000029": {
     "cabin_image_url": "",
