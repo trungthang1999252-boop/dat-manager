@@ -3,7 +3,7 @@ import sys
 import threading
 import json
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import re
 import base64
 import hashlib
@@ -135,20 +135,64 @@ def ensure_worker_background_services():
         start_auto_cloud_sync_worker()
 
 
+_VN_TZ = timezone(timedelta(hours=7))
+
+
+def _get_keep_warm_config():
+    """Đọc cấu hình giữ ấm Render (giờ VN UTC+7) từ biến môi trường."""
+    enabled_raw = str(os.environ.get('KEEP_WARM_ENABLED', '1')).strip().lower()
+    enabled = enabled_raw not in ('0', 'false', 'no', 'off')
+    try:
+        start_h = int(os.environ.get('KEEP_WARM_START_HOUR', '6'))
+    except (TypeError, ValueError):
+        start_h = 6
+    try:
+        end_h = int(os.environ.get('KEEP_WARM_END_HOUR', '22'))
+    except (TypeError, ValueError):
+        end_h = 22
+    start_h = max(0, min(23, start_h))
+    end_h = max(0, min(24, end_h))
+    return enabled, start_h, end_h
+
+
+def _is_keep_warm_window(now_utc=None):
+    """Chỉ giữ ấm trong khung giờ làm việc theo giờ Việt Nam (mặc định 06:00–22:00) để không vượt 750h Free/tháng."""
+    enabled, start_h, end_h = _get_keep_warm_config()
+    if not enabled or start_h == end_h:
+        return False
+    if now_utc is None:
+        now_vn = datetime.now(_VN_TZ)
+    else:
+        if now_utc.tzinfo is None:
+            now_utc = now_utc.replace(tzinfo=timezone.utc)
+        now_vn = now_utc.astimezone(_VN_TZ)
+    hour = now_vn.hour
+    if start_h < end_h:
+        return start_h <= hour < end_h
+    return hour >= start_h or hour < end_h
+
+
 def start_self_ping_worker():
-    """Tự động đánh thức máy chủ Render định kỳ (chỉ chạy trên Cloud, gộp làm 1 worker duy nhất)."""
+    """Tự động đánh thức máy chủ Render định kỳ trong giờ làm việc (mặc định 06:00–22:00 giờ VN) để không vượt hạn mức 750h Free/tháng."""
+    enabled, start_h, end_h = _get_keep_warm_config()
+    if not enabled:
+        print("ℹ️ [KeepWarm] Đã tắt tự ping qua biến môi trường KEEP_WARM_ENABLED=0.")
+        return
+
     def _pinger():
         time.sleep(25)
         app_url = os.environ.get('RENDER_EXTERNAL_URL', 'https://dat-manager-pro.onrender.com').rstrip('/')
         ping_url = f"{app_url}/api/ping"
+        print(f"⏰ [KeepWarm] Kích hoạt giữ ấm {ping_url} khung giờ {start_h:02d}:00–{end_h:02d}:00 (UTC+7).")
         while True:
-            try:
-                req = urllib.request.Request(ping_url, headers={'User-Agent': 'DAT-KeepWarm/2.0'})
-                with urllib.request.urlopen(req, timeout=10) as resp:
+            if _is_keep_warm_window():
+                try:
+                    req = urllib.request.Request(ping_url, headers={'User-Agent': 'DAT-KeepWarm/2.1'})
+                    with urllib.request.urlopen(req, timeout=10) as resp:
+                        pass
+                except Exception:
                     pass
-            except Exception:
-                pass
-            time.sleep(540)  # Mỗi 9 phút ping 1 lần (Render ngủ đông sau 15 phút)
+            time.sleep(540)  # Mỗi 9 phút kiểm tra 1 lần (Render ngủ đông sau 15 phút ngoài giờ làm việc)
 
     t = threading.Thread(target=_pinger, daemon=True, name="DAT-KeepWarm")
     t.start()

@@ -346,6 +346,40 @@ class TestDiscordAndFlask(unittest.TestCase):
         payload = resp_dk.get_json()
         self.assertFalse(payload["success"])
 
+    def test_keep_warm_working_hours_vn_window(self):
+        from datetime import datetime, timezone
+        import app as dat_app
+
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("KEEP_WARM_ENABLED", None)
+            os.environ.pop("KEEP_WARM_START_HOUR", None)
+            os.environ.pop("KEEP_WARM_END_HOUR", None)
+            # 05:59 VN = 22:59 UTC hôm trước -> False
+            self.assertFalse(dat_app._is_keep_warm_window(datetime(2026, 12, 20, 22, 59, tzinfo=timezone.utc)))
+            # 06:00 VN = 23:00 UTC hôm trước -> True
+            self.assertTrue(dat_app._is_keep_warm_window(datetime(2026, 12, 20, 23, 0, tzinfo=timezone.utc)))
+            # 14:30 VN = 07:30 UTC -> True
+            self.assertTrue(dat_app._is_keep_warm_window(datetime(2026, 12, 21, 7, 30, tzinfo=timezone.utc)))
+            # 21:59 VN = 14:59 UTC -> True
+            self.assertTrue(dat_app._is_keep_warm_window(datetime(2026, 12, 21, 14, 59, tzinfo=timezone.utc)))
+            # 22:00 VN = 15:00 UTC -> False
+            self.assertFalse(dat_app._is_keep_warm_window(datetime(2026, 12, 21, 15, 0, tzinfo=timezone.utc)))
+            # 02:00 VN = 19:00 UTC hôm trước -> False
+            self.assertFalse(dat_app._is_keep_warm_window(datetime(2026, 12, 20, 19, 0, tzinfo=timezone.utc)))
+
+        # KEEP_WARM_ENABLED=0 -> False kể cả lúc 10:00 VN (03:00 UTC)
+        with patch.dict(os.environ, {"KEEP_WARM_ENABLED": "0"}):
+            self.assertFalse(dat_app._is_keep_warm_window(datetime(2026, 12, 21, 3, 0, tzinfo=timezone.utc)))
+
+        # Tùy chỉnh 07:00 - 18:00 VN
+        with patch.dict(os.environ, {"KEEP_WARM_START_HOUR": "7", "KEEP_WARM_END_HOUR": "18"}):
+            # 06:59 VN = 23:59 UTC hôm trước -> False
+            self.assertFalse(dat_app._is_keep_warm_window(datetime(2026, 12, 20, 23, 59, tzinfo=timezone.utc)))
+            # 07:00 VN = 00:00 UTC -> True
+            self.assertTrue(dat_app._is_keep_warm_window(datetime(2026, 12, 21, 0, 0, tzinfo=timezone.utc)))
+            # 18:00 VN = 11:00 UTC -> False
+            self.assertFalse(dat_app._is_keep_warm_window(datetime(2026, 12, 21, 11, 0, tzinfo=timezone.utc)))
+
     def test_job_manager_and_health_and_pin_auth(self):
         import time as _time
         import base64
