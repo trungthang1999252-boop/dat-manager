@@ -9020,7 +9020,7 @@
     "ketqua": "Chưa Đạt",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "21/12/2026 10:18:48",
+    "updated_at": "21/12/2026 11:28:25",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -9166,8 +9166,8 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (387.4/825 km), Thời gian DAT (thiếu 12.8h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (3/5 ngày)",
     "lythuyet_pdf_filename": "52001-20261116-000093_lythuyet.pdf",
-    "msg_id": "1584511962933362753",
-    "msg_time": "2026-12-21T10:04:50.772000+00:00",
+    "msg_id": "1584532790102331573",
+    "msg_time": "2026-12-21T11:27:36.356000+00:00",
     "interaction_user_id": "1547866401178517606",
     "interaction_username": "nguyenvansy66913",
     "xe_phan": "78A27162",
@@ -9197,7 +9197,7 @@
         "phien": 2
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584512022819639336/avatar.jpg?ex=6b2a4b51&is=6b28f9d1&hm=00ea4b63937b7649d92beab85986a0ce729738ce3b6238f53841dcc61ee1cfc9&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584532808259346553/avatar.jpg?ex=6b2a5eac&is=6b290d2c&hm=25f9c00c8594545ea9c2ade38f4fa405849838450fcc5b6c17dcd3b2e54750e9&",
     "is_dat_embed": true
   },
   "52001-20261116-000089": {
