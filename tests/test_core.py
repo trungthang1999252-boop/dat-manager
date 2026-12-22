@@ -1231,6 +1231,54 @@ class TestPdfViewerApi(unittest.TestCase):
         self.assertIn("isVerifiedLtPlate", tpl_html)
         self.assertIn("Biển số xe trong file lý thuyết", tpl_html)
 
+        # 6. Auto-refresh cached lythuyet PDF when attachment URL changes (ignoring signature query drift)
+        import shutil
+        pdf_v1 = os.path.join(self.downloads_dir, "lt_v1.pdf")
+        doc = fitz.open()
+        doc.new_page().insert_text((50, 50), "Họ và tên: URL DRIFT\nPhân Xe: 77A36508\nTên đào tạo")
+        doc.save(pdf_v1)
+        doc.close()
+
+        pdf_v2 = os.path.join(self.downloads_dir, "lt_v2.pdf")
+        doc = fitz.open()
+        doc.new_page().insert_text((50, 50), "Họ và tên: URL DRIFT\nPhân Xe: 81A78293\nTên đào tạo")
+        doc.save(pdf_v2)
+        doc.close()
+
+        drift_path = os.path.join(self.downloads_dir, "HV_URL_DRIFT_lythuyet.pdf")
+        shutil.copyfile(pdf_v1, drift_path)
+
+        st_drift = {
+            "mahv": "HV_URL_DRIFT",
+            "hoten": "URL DRIFT",
+            "khoa": "CD_TEST_LT",
+            "hang": "C1",
+            "lythuyet_pdf_url": "https://cdn.example.com/att1/lt.pdf?ex=111",
+            "lythuyet_pdf_filename": "HV_URL_DRIFT_lythuyet.pdf",
+        }
+        with patch.object(dat_app.db, "_save"), patch.object(dat_app.db, "_save_roster"):
+            st_drift = dat_app.ensure_lythuyet_evaluated(st_drift, force_download=False, auto_save=False)
+            self.assertEqual(st_drift["xe_phan"], "77A36508")
+            self.assertEqual(st_drift["lythuyet_evaluated_url"], "https://cdn.example.com/att1/lt.pdf")
+
+            # Signature-only query change must NOT re-download
+            st_drift["lythuyet_pdf_url"] = "https://cdn.example.com/att1/lt.pdf?ex=222"
+            with patch.object(dat_app, "fetch_pdf_file") as mock_fetch_sig:
+                st_drift = dat_app.ensure_lythuyet_evaluated(st_drift, force_download=False, auto_save=False)
+                mock_fetch_sig.assert_not_called()
+
+            # Attachment URL change must trigger force_download=True and update xe_phan + lythuyet_evaluated_url
+            st_drift["lythuyet_pdf_url"] = "https://cdn.example.com/att2/lt.pdf?ex=333"
+            def _fake_fetch(pdf_url, fname, student_key=None, url_field=None, force_download=False):
+                self.assertTrue(force_download)
+                shutil.copyfile(pdf_v2, drift_path)
+                return drift_path, None
+
+            with patch.object(dat_app, "fetch_pdf_file", side_effect=_fake_fetch):
+                st_drift = dat_app.ensure_lythuyet_evaluated(st_drift, force_download=False, auto_save=False)
+            self.assertEqual(st_drift["xe_phan"], "81A78293")
+            self.assertEqual(st_drift["lythuyet_evaluated_url"], "https://cdn.example.com/att2/lt.pdf")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -788,6 +788,11 @@ def get_status():
         'app_id': discord_service.APP_ID
     })
 
+def _canonical_pdf_url(url):
+    """Trả về phần URL gốc (bỏ query chữ ký ?ex=...&is=...&hm=...) để nhận biết khi Discord Bot xuất file PDF mới."""
+    return str(url or '').split('?')[0].strip()
+
+
 def fetch_pdf_file(pdf_url, fname, student_key=None, url_field=None, force_download=False):
     clean_fname = "".join([c if c.isalnum() or c in '._-' else '_' for c in fname])
     dest_path = os.path.join(DOWNLOADS_DIR, clean_fname)
@@ -865,7 +870,9 @@ def fetch_pdf_file(pdf_url, fname, student_key=None, url_field=None, force_downl
                         continue
                 return None, str(e)
 
-    return (dest_path, None) if os.path.exists(dest_path) else (None, "Không thể tải tệp PDF hợp lệ")
+    if not force_download and os.path.exists(dest_path):
+        return dest_path, None
+    return None, "Không thể tải tệp PDF hợp lệ"
 
 def _find_local_lythuyet_pdf(student_obj):
     """Tìm đường dẫn file PDF lý thuyết đã có sẵn trên ổ đĩa."""
@@ -895,14 +902,18 @@ def ensure_lythuyet_evaluated(student_obj, exempt_all_cabin=False, force_downloa
 
     local_pdf = _find_local_lythuyet_pdf(student_obj)
     pdf_url = student_obj.get('lythuyet_pdf_url')
+    canonical_url = _canonical_pdf_url(pdf_url)
+    evaluated_url = _canonical_pdf_url(student_obj.get('lythuyet_evaluated_url'))
+    url_changed = bool(canonical_url and evaluated_url and evaluated_url != canonical_url)
+    effective_force = bool(force_download or url_changed)
 
-    # Chỉ trả về cache ngay khi file PDF cục bộ đã được đánh giá và đã đồng bộ xe_phan từ PDF
+    # Chỉ trả về cache ngay khi file PDF cục bộ đã được đánh giá, khớp URL và đã đồng bộ xe_phan từ PDF
     if (
-        not force_download
+        not effective_force
         and student_obj.get('totnghiep_has_pdf')
         and student_obj.get('lythuyet_status') in ('Đạt', 'Không')
         and (
-            (local_pdf and student_obj.get('xe_phan_source') == 'lythuyet_pdf')
+            (local_pdf and student_obj.get('xe_phan_source') == 'lythuyet_pdf' and (not canonical_url or evaluated_url == canonical_url))
             or (not local_pdf and not pdf_url)
         )
     ):
@@ -911,20 +922,24 @@ def ensure_lythuyet_evaluated(student_obj, exempt_all_cabin=False, force_downloa
     fname = student_obj.get('lythuyet_pdf_filename') or f"{student_obj.get('mahv', 'HV')}_lythuyet.pdf"
 
     try:
-        if not force_download and local_pdf:
+        if not effective_force and local_pdf:
             student_obj['lythuyet_pdf_filename'] = os.path.basename(local_pdf)
             student_obj['has_lythuyet'] = True
             student_obj = totnghiep_service.evaluate_student(student_obj, DOWNLOADS_DIR, exempt_all_cabin=exempt_all_cabin)
+            if canonical_url and student_obj.get('totnghiep_has_pdf'):
+                student_obj['lythuyet_evaluated_url'] = canonical_url
             db.upsert_student(student_obj, auto_save=auto_save)
             return student_obj
 
         if pdf_url:
             st_key = student_obj.get('mahv') or student_obj.get('cccd')
-            dest_path, err = fetch_pdf_file(pdf_url, fname, student_key=st_key, url_field='lythuyet_pdf_url', force_download=force_download)
-            if dest_path and os.path.exists(dest_path):
+            dest_path, err = fetch_pdf_file(pdf_url, fname, student_key=st_key, url_field='lythuyet_pdf_url', force_download=effective_force)
+            if not err and dest_path and os.path.exists(dest_path):
                 student_obj['lythuyet_pdf_filename'] = os.path.basename(dest_path)
                 student_obj['has_lythuyet'] = True
                 student_obj = totnghiep_service.evaluate_student(student_obj, DOWNLOADS_DIR, exempt_all_cabin=exempt_all_cabin)
+                if canonical_url and student_obj.get('totnghiep_has_pdf'):
+                    student_obj['lythuyet_evaluated_url'] = canonical_url
                 db.upsert_student(student_obj, auto_save=auto_save)
                 return student_obj
 
@@ -1193,12 +1208,17 @@ def get_students():
                     snapshot_students = [dict(s) for s in db.students.values()]
                 for s in snapshot_students:
                     local_p = _find_local_lythuyet_pdf(s)
+                    canonical_u = _canonical_pdf_url(s.get('lythuyet_pdf_url'))
+                    eval_u = _canonical_pdf_url(s.get('lythuyet_evaluated_url'))
+                    url_drifted = bool(canonical_u and eval_u and eval_u != canonical_u)
                     needs_eval = (
                         not s.get('totnghiep_has_pdf')
                         or 'dat_quangduong' not in s.get('totnghiep_details', {})
                         or s.get('xe_phan_source') != 'lythuyet_pdf'
                     )
-                    if local_p and needs_eval:
+                    if url_drifted:
+                        missing_lt_students.append(s)
+                    elif local_p and needs_eval:
                         ensure_lythuyet_evaluated(s, auto_save=False)
                         dirty = True
                     elif not local_p and s.get('lythuyet_pdf_url') and (not s.get('totnghiep_has_pdf') or s.get('xe_phan_source') != 'lythuyet_pdf'):
@@ -2084,16 +2104,17 @@ def query_batch():
         if skip_cached:
             cached = db.find_student(target_id) or db.find_student(item_str)
             if cached:
+                lt_url_ok = (not cached.get('lythuyet_evaluated_url')) or (_canonical_pdf_url(cached.get('lythuyet_evaluated_url')) == _canonical_pdf_url(cached.get('lythuyet_pdf_url')))
                 if cmd_type == 'dat' and (cached.get('quangduong', 0) > 0 or cached.get('thoigian', 0) > 0):
                     results.append({'query': item_str, 'resolved_to': resolved_queries[item_str]['hoten'], 'success': True, 'student': cached, 'source': 'cache'})
                     matched_cached = True
                 elif cmd_type == 'phien' and cached.get('pdf_url'):
                     results.append({'query': item_str, 'resolved_to': resolved_queries[item_str]['hoten'], 'success': True, 'student': cached, 'source': 'cache'})
                     matched_cached = True
-                elif cmd_type == 'lythuyet' and cached.get('lythuyet_pdf_url') and cached.get('totnghiep_has_pdf') and cached.get('xe_phan_source') == 'lythuyet_pdf':
+                elif cmd_type == 'lythuyet' and cached.get('lythuyet_pdf_url') and cached.get('totnghiep_has_pdf') and cached.get('xe_phan_source') == 'lythuyet_pdf' and lt_url_ok:
                     results.append({'query': item_str, 'resolved_to': resolved_queries[item_str]['hoten'], 'success': True, 'student': cached, 'source': 'cache'})
                     matched_cached = True
-                elif cmd_type == 'combo' and (cached.get('quangduong', 0) > 0 or cached.get('thoigian', 0) > 0) and cached.get('lythuyet_pdf_url') and cached.get('totnghiep_has_pdf') and cached.get('xe_phan_source') == 'lythuyet_pdf':
+                elif cmd_type == 'combo' and (cached.get('quangduong', 0) > 0 or cached.get('thoigian', 0) > 0) and cached.get('lythuyet_pdf_url') and cached.get('totnghiep_has_pdf') and cached.get('xe_phan_source') == 'lythuyet_pdf' and lt_url_ok:
                     results.append({'query': item_str, 'resolved_to': resolved_queries[item_str]['hoten'], 'success': True, 'student': cached, 'source': 'cache'})
                     matched_cached = True
 
@@ -3101,14 +3122,31 @@ def view_lythuyet_pdf(student_key):
 
     force_refresh = request.args.get('refresh', '0') == '1' or request.args.get('force', '0') == '1'
     pdf_url = st.get('lythuyet_pdf_url')
+    canonical_url = _canonical_pdf_url(pdf_url)
+    evaluated_url = _canonical_pdf_url(st.get('lythuyet_evaluated_url'))
+    url_changed = bool(canonical_url and evaluated_url and evaluated_url != canonical_url)
+    effective_force = bool(force_refresh or url_changed)
     id_part = st.get('mahv') or st.get('cccd') or st.get('hoten', 'HocVien')
     fname = st.get('lythuyet_pdf_filename') or f"{id_part}_lythuyet.pdf"
-    dest_path, err = fetch_pdf_file(pdf_url, fname, student_key=student_key, url_field='lythuyet_pdf_url', force_download=force_refresh)
+    downloaded_new = False
+    dest_path, err = fetch_pdf_file(pdf_url, fname, student_key=student_key, url_field='lythuyet_pdf_url', force_download=effective_force)
+    if not err and dest_path:
+        downloaded_new = True
+    elif url_changed and not force_refresh:
+        fallback_pdf = _find_local_lythuyet_pdf(st)
+        if fallback_pdf:
+            dest_path = fallback_pdf
+            err = None
+            downloaded_new = False
     if err or not dest_path:
         return f"Lỗi tải PDF lý thuyết: {err}", 500
 
-    if force_refresh or not st.get('totnghiep_has_pdf') or st.get('xe_phan_source') != 'lythuyet_pdf':
+    if effective_force or not st.get('totnghiep_has_pdf') or st.get('xe_phan_source') != 'lythuyet_pdf' or (canonical_url and evaluated_url != canonical_url):
+        st['lythuyet_pdf_filename'] = os.path.basename(dest_path)
+        st['has_lythuyet'] = True
         st = totnghiep_service.evaluate_student(st, DOWNLOADS_DIR)
+        if canonical_url and st.get('totnghiep_has_pdf') and downloaded_new:
+            st['lythuyet_evaluated_url'] = canonical_url
         db.upsert_student(st, auto_save=True)
         broadcast_live_event('student_updated', st)
 
@@ -3121,6 +3159,10 @@ def _resolve_student_pdf(kind, student_key, force_refresh=False):
         return None, 'Loại PDF không hợp lệ.', 400
 
     st = db.get_by_id(student_key)
+    canonical_url = ''
+    evaluated_url = ''
+    url_changed = False
+    effective_force = bool(force_refresh)
     if kind == 'phien':
         if not st or not st.get('pdf_url'):
             return None, 'Học viên này chưa có file PDF báo cáo phiên học.', 404
@@ -3132,22 +3174,39 @@ def _resolve_student_pdf(kind, student_key, force_refresh=False):
         if not st or not st.get('lythuyet_pdf_url'):
             return None, 'Học viên này chưa có file PDF báo cáo lý thuyết.', 404
         pdf_url = st.get('lythuyet_pdf_url')
+        canonical_url = _canonical_pdf_url(pdf_url)
+        evaluated_url = _canonical_pdf_url(st.get('lythuyet_evaluated_url'))
+        url_changed = bool(canonical_url and evaluated_url and evaluated_url != canonical_url)
+        effective_force = bool(force_refresh or url_changed)
         id_part = st.get('mahv') or st.get('cccd') or st.get('hoten', 'HocVien')
         fname = st.get('lythuyet_pdf_filename') or f"{id_part}_lythuyet.pdf"
         url_field = 'lythuyet_pdf_url'
 
+    downloaded_new = False
     dest_path, err = fetch_pdf_file(
         pdf_url,
         fname,
         student_key=student_key,
         url_field=url_field,
-        force_download=force_refresh,
+        force_download=effective_force,
     )
+    if not err and dest_path:
+        downloaded_new = True
+    elif kind == 'lythuyet' and url_changed and not force_refresh:
+        fallback_pdf = _find_local_lythuyet_pdf(st)
+        if fallback_pdf:
+            dest_path = fallback_pdf
+            err = None
+            downloaded_new = False
     if err or not dest_path:
         return None, f"Lỗi tải PDF: {err}", 500
 
-    if kind == 'lythuyet' and (force_refresh or not st.get('totnghiep_has_pdf') or st.get('xe_phan_source') != 'lythuyet_pdf'):
+    if kind == 'lythuyet' and (effective_force or not st.get('totnghiep_has_pdf') or st.get('xe_phan_source') != 'lythuyet_pdf' or (canonical_url and evaluated_url != canonical_url)):
+        st['lythuyet_pdf_filename'] = os.path.basename(dest_path)
+        st['has_lythuyet'] = True
         st = totnghiep_service.evaluate_student(st, DOWNLOADS_DIR)
+        if canonical_url and st.get('totnghiep_has_pdf') and downloaded_new:
+            st['lythuyet_evaluated_url'] = canonical_url
         db.upsert_student(st, auto_save=True)
         broadcast_live_event('student_updated', st)
 

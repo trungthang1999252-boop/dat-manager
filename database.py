@@ -332,9 +332,13 @@ class StudentDatabase:
                     if s.get('xe_phan_source') == 'lythuyet_pdf' and u.get('xe_phan_source') != 'lythuyet_pdf':
                         u['xe_phan'] = s.get('xe_phan') or ''
                         u['xe_phan_source'] = 'lythuyet_pdf'
+                        if s.get('lythuyet_evaluated_url') and not u.get('lythuyet_evaluated_url'):
+                            u['lythuyet_evaluated_url'] = s['lythuyet_evaluated_url']
                     elif s.get('xe_phan') and not u.get('xe_phan') and u.get('xe_phan_source') != 'lythuyet_pdf' and s.get('totnghiep_has_pdf'):
                         u['xe_phan'] = s['xe_phan']
                         u['xe_phan_source'] = 'lythuyet_pdf'
+                        if s.get('lythuyet_evaluated_url') and not u.get('lythuyet_evaluated_url'):
+                            u['lythuyet_evaluated_url'] = s['lythuyet_evaluated_url']
                     if s.get('dieukien_totnghiep') in ('Đạt', 'Không') and u.get('dieukien_totnghiep') not in ('Đạt', 'Không'):
                         u['dieukien_totnghiep'] = s['dieukien_totnghiep']
                     if s.get('lythuyet_status') in ('Đạt', 'Không') and u.get('lythuyet_status') not in ('Đạt', 'Không'):
@@ -796,7 +800,7 @@ class StudentDatabase:
                             if v == 'lythuyet_pdf':
                                 existing['xe_phan_source'] = 'lythuyet_pdf'
                             continue
-                        if k in ('lythuyet_status', 'dieukien_totnghiep', 'lythuyet_pdf_url', 'lythuyet_pdf_filename') and not v and existing.get(k):
+                        if k in ('lythuyet_status', 'dieukien_totnghiep', 'lythuyet_pdf_url', 'lythuyet_pdf_filename', 'lythuyet_evaluated_url') and not v and existing.get(k):
                             continue
                         if k in ('dieukien_totnghiep', 'lythuyet_status') and v in ('Chưa tra LT', 'Chưa tra', '') and existing.get(k) in ('Đạt', 'Không'):
                             continue
