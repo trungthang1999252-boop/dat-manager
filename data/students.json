@@ -12840,7 +12840,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "22/12/2026 01:46:55",
+    "updated_at": "22/12/2026 10:28:24",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -13016,7 +13016,7 @@
     "xe_phan_source": "lythuyet_pdf",
     "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584744620716204202/52001-20261116-000098_lythuyet.pdf",
     "cabin_web_synced": true,
-    "cabin_web_sync_at": "22/12/2026 01:46:55",
+    "cabin_web_sync_at": "22/12/2026 10:28:24",
     "cabin_gio_str": "1h7p",
     "cabin_seconds": 4020,
     "cabin_threshold_seconds": 7200,
@@ -13087,10 +13087,10 @@
     "caotoc_dat": true,
     "caotoc_ghi_chu": "",
     "cabin_pull_last_result": {
-      "at": "22/12/2026 01:46:55",
+      "at": "22/12/2026 10:28:24",
       "outcome": "success",
       "message": "3/3 máy con đang hoạt động. Kéo dữ liệu: 1/1 học viên.",
-      "elapsed_seconds": 13,
+      "elapsed_seconds": 12,
       "machines": [
         {
           "id": 2,
