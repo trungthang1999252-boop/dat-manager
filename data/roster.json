@@ -629,5 +629,101 @@
     "ghichu": "GV: Trần Thái Trung Thắng",
     "created_at": "13/12/2026 05:45:41",
     "updated_at": "13/12/2026 05:45:41"
+  },
+  "052301003015": {
+    "hoten": "NGÔ THU HẰNG",
+    "cccd": "052301003015",
+    "mahv": "52001-20261127-000011",
+    "ngaysinh": "19/06/2001",
+    "hang": "B.01",
+    "khoa": "CD_113B.01",
+    "sdt": "",
+    "ghichu": "GV: Trần Thái Trung Thắng",
+    "created_at": "22/12/2026 01:53:06",
+    "updated_at": "22/12/2026 01:53:06"
+  },
+  "051190007182": {
+    "hoten": "NGUYỄN THỊ BÍCH HUỆ",
+    "cccd": "051190007182",
+    "mahv": "52001-20261127-000009",
+    "ngaysinh": "12/11/1990",
+    "hang": "B.01",
+    "khoa": "CD_113B.01",
+    "sdt": "",
+    "ghichu": "GV: Trần Thái Trung Thắng",
+    "created_at": "22/12/2026 01:53:06",
+    "updated_at": "22/12/2026 01:53:06"
+  },
+  "040186007963": {
+    "hoten": "NGUYỄN THỊ HỒNG LAM",
+    "cccd": "040186007963",
+    "mahv": "52001-20261127-000010",
+    "ngaysinh": "21/08/1986",
+    "hang": "B.01",
+    "khoa": "CD_113B.01",
+    "sdt": "",
+    "ghichu": "GV: Trần Thái Trung Thắng",
+    "created_at": "22/12/2026 01:53:06",
+    "updated_at": "22/12/2026 01:53:06"
+  },
+  "051088013962": {
+    "hoten": "PHẠM VĂN LÂM",
+    "cccd": "051088013962",
+    "mahv": "52001-20261127-000005",
+    "ngaysinh": "10/10/1988",
+    "hang": "B.01",
+    "khoa": "CD_113B.01",
+    "sdt": "",
+    "ghichu": "GV: Trần Thái Trung Thắng",
+    "created_at": "22/12/2026 01:53:06",
+    "updated_at": "22/12/2026 01:53:06"
+  },
+  "052193010087": {
+    "hoten": "BÙI QUÝ LOAN",
+    "cccd": "052193010087",
+    "mahv": "52001-20261127-000099",
+    "ngaysinh": "21/12/1993",
+    "hang": "B.01",
+    "khoa": "CD_113B.01",
+    "sdt": "",
+    "ghichu": "GV: Trần Thái Trung Thắng",
+    "created_at": "22/12/2026 01:53:06",
+    "updated_at": "22/12/2026 01:53:06"
+  },
+  "052198012803": {
+    "hoten": "NGUYỄN THỊ ÁI NHI",
+    "cccd": "052198012803",
+    "mahv": "52001-20261127-000012",
+    "ngaysinh": "15/02/1998",
+    "hang": "B.01",
+    "khoa": "CD_113B.01",
+    "sdt": "",
+    "ghichu": "GV: Trần Thái Trung Thắng",
+    "created_at": "22/12/2026 01:53:06",
+    "updated_at": "22/12/2026 01:53:06"
+  },
+  "051083010665": {
+    "hoten": "PHẠM VĂN PHÂN",
+    "cccd": "051083010665",
+    "mahv": "52001-20261127-000003",
+    "ngaysinh": "17/07/1983",
+    "hang": "B.01",
+    "khoa": "CD_113B.01",
+    "sdt": "",
+    "ghichu": "GV: Trần Thái Trung Thắng",
+    "created_at": "22/12/2026 01:53:06",
+    "updated_at": "22/12/2026 01:53:06"
+  },
+  "048185005866": {
+    "hoten": "HUỲNH THỊ BÍCH SA",
+    "cccd": "048185005866",
+    "mahv": "52001-20261127-000083",
+    "ngaysinh": "23/09/1985",
+    "hang": "B.01",
+    "khoa": "CD_113B.01",
+    "sdt": "",
+    "ghichu": "GV: Trần Thái Trung Thắng",
+    "created_at": "22/12/2026 01:53:06",
+    "updated_at": "22/12/2026 01:53:06"
   }
 }
