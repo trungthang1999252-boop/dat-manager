@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dat-manager-v9.3';
+const CACHE_NAME = 'dat-manager-v9.4';
 const ASSETS_TO_CACHE = [
   '/manifest.json',
   '/static/icons/apple-touch-icon.png',

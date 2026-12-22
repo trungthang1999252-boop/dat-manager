@@ -7707,6 +7707,11 @@ document.getElementById('detail-modal').classList.remove('hidden');
 
         }
 
+function openModal(modalId) {
+            const el = document.getElementById(modalId);
+            if (el) el.classList.remove('hidden');
+        }
+
 function closeModal(modalId) {
 
             document.getElementById(modalId).classList.add('hidden');
@@ -8271,6 +8276,7 @@ function toggleCabinExemptRule() {
             } else {
                 box.innerHTML = list.map(s => {
                     const key = String(s.mahv || s.cccd || s.hoten || '').trim();
+                    const escapedKey = escHtml(key.replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
                     const checked = _lxtbSelectedKeys.has(key) ? 'checked' : '';
                     const hasCccd = !!(s.cccd || '').trim();
                     const stPill = s.cabin_web_synced
@@ -8279,7 +8285,7 @@ function toggleCabinExemptRule() {
                     return `
                         <label class="flex items-center justify-between px-3 py-2 hover:bg-slate-50 cursor-pointer text-xs gap-2">
                             <div class="flex items-center space-x-2 min-w-0">
-                                <input type="checkbox" ${checked} ${hasCccd ? '' : 'disabled'} onchange="toggleCabinSyncKey('${escHtml(key)}', this.checked)" class="rounded text-teal-600">
+                                <input type="checkbox" ${checked} ${hasCccd ? '' : 'disabled'} onchange="toggleCabinSyncKey('${escapedKey}', this.checked)" class="rounded text-teal-600">
                                 <div class="min-w-0">
                                     <div class="font-bold text-slate-800 truncate">${escHtml(s.hoten || '')}</div>
                                     <div class="text-[10px] text-slate-500 font-mono truncate">${escHtml(s.khoa || '')} · CCCD: ${hasCccd ? escHtml(s.cccd) : '<span class="text-rose-500">Thiếu</span>'}</div>
