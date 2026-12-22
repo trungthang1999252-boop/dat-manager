@@ -343,6 +343,24 @@ class StudentDatabase:
                         u['dieukien_totnghiep'] = s['dieukien_totnghiep']
                     if s.get('lythuyet_status') in ('Đạt', 'Không') and u.get('lythuyet_status') not in ('Đạt', 'Không'):
                         u['lythuyet_status'] = s['lythuyet_status']
+                    if s.get('cabin_web_synced'):
+                        s_sec = int(s.get('cabin_seconds') or 0)
+                        u_sec = int(u.get('cabin_seconds') or 0)
+                        s_sync = str(s.get('cabin_web_sync_at') or '')
+                        u_sync = str(u.get('cabin_web_sync_at') or '')
+                        s_phien_len = len(s.get('cabin_phien') or [])
+                        u_phien_len = len(u.get('cabin_phien') or [])
+                        if (not u.get('cabin_web_synced')) or (s_sec > u_sec) or (s_sec == u_sec and (s_phien_len > u_phien_len or s_sync > u_sync)):
+                            for cf in (
+                                'cabin_web_synced', 'cabin_web_sync_at', 'cabin_gio_str', 'cabin_seconds',
+                                'cabin_threshold_seconds', 'cabin_hours', 'cabin_bai_hoan_thanh', 'cabin_bai_count',
+                                'cabin_sessions_count', 'cabin_dat', 'cabin_last_session_end', 'cabin_ghi_chu',
+                                'cabin_phien', 'caotoc_applies', 'caotoc_gio_str', 'caotoc_seconds', 'caotoc_hours',
+                                'caotoc_km', 'caotoc_van_toc_tb', 'caotoc_sessions_count', 'caotoc_dat',
+                                'caotoc_ghi_chu', 'cabin_pull_last_result',
+                            ):
+                                if cf in s and s.get(cf) is not None:
+                                    u[cf] = s[cf]
                     unique_students[matched_k] = self.calculate_progress(u)
                 else:
                     canonical_k = s.get('mahv') or s.get('cccd') or s.get('hoten')
@@ -806,6 +824,19 @@ class StudentDatabase:
                             continue
                         if v == '' and k in ('hoten', 'mahv', 'cccd', 'ngaysinh', 'khoa', 'hang', 'sdt', 'pdf_url') and existing.get(k):
                             continue
+                        # Bảo vệ dữ liệu Cabin & Cao tốc đã đồng bộ từ laixetrungbo.net
+                        # khỏi bị các lệnh /dat hoặc /lythuyet ghi đè rỗng/0/False
+                        if k in (
+                            'cabin_web_synced', 'cabin_web_sync_at', 'cabin_gio_str', 'cabin_seconds',
+                            'cabin_threshold_seconds', 'cabin_hours', 'cabin_bai_hoan_thanh', 'cabin_bai_count',
+                            'cabin_sessions_count', 'cabin_dat', 'cabin_last_session_end', 'cabin_ghi_chu',
+                            'cabin_phien', 'caotoc_applies', 'caotoc_gio_str', 'caotoc_seconds', 'caotoc_hours',
+                            'caotoc_km', 'caotoc_van_toc_tb', 'caotoc_sessions_count', 'caotoc_dat',
+                            'caotoc_ghi_chu', 'cabin_pull_last_result',
+                        ):
+                            if not data.get('cabin_web_synced') and not data.get('_force_overwrite'):
+                                if existing.get('cabin_web_synced') and v in (None, '', [], 0, 0.0, False):
+                                    continue
                         existing[k] = v
 
                 existing['updated_at'] = now_str
@@ -2085,6 +2116,9 @@ class StudentDatabase:
         totnghiep_passed = 0
         has_lythuyet_pdf = 0
         has_cabin = 0
+        cabin_web_synced = 0
+        cabin_web_dat = 0
+        caotoc_web_dat = 0
         permanent_errors = 0
         total_km = 0.0
         total_hours = 0.0
@@ -2126,6 +2160,12 @@ class StudentDatabase:
                 has_lythuyet_pdf += 1
             if s.get('cabin_uploaded') or s.get('cabin_image_url'):
                 has_cabin += 1
+            if s.get('cabin_web_synced'):
+                cabin_web_synced += 1
+                if s.get('cabin_dat'):
+                    cabin_web_dat += 1
+                if s.get('caotoc_dat') or s.get('caotoc_applies') is False:
+                    caotoc_web_dat += 1
             if is_err:
                 permanent_errors += 1
 
@@ -2262,6 +2302,9 @@ class StudentDatabase:
                 'totnghiep_pass_rate': round((totnghiep_passed / total) * 100.0, 1) if total else 0.0,
                 'has_lythuyet_pdf': has_lythuyet_pdf,
                 'has_cabin': has_cabin,
+                'cabin_web_synced': cabin_web_synced,
+                'cabin_web_dat': cabin_web_dat,
+                'caotoc_web_dat': caotoc_web_dat,
                 'permanent_errors': permanent_errors,
                 'avg_pct': round(pct_sum / total, 1) if total else 0.0,
                 'total_km': round(total_km, 1),

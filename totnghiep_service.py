@@ -269,6 +269,154 @@ def evaluate_pdf_file(pdf_path, exempt_all_cabin=False):
             except Exception:
                 pass
 
+def _fmt_sec_hm(seconds):
+    try:
+        sec = max(0, int(round(float(seconds or 0))))
+    except (TypeError, ValueError):
+        sec = 0
+    return f"{sec // 3600}h{(sec % 3600) // 60:02d}p"
+
+
+def _remove_item_from_list(items, target_name):
+    if not items or not target_name:
+        return
+    while target_name in items:
+        items.remove(target_name)
+
+
+def _apply_web_cabin_caotoc(student_record, combined_details, lt_fails, combined_failing, has_pdf, exempt_all_cabin=False):
+    """
+    Kết hợp dữ liệu Cabin & Cao tốc đã kéo trực tiếp từ laixetrungbo.net vào kết quả đánh giá tốt nghiệp:
+    - Khi CHƯA có PDF /lythuyet: chấm ngay PASS/FAIL cho 5 mục Cabin & Cao tốc.
+    - Khi ĐÃ có PDF /lythuyet: gắn số liệu thực tế (giờ, bài, km, vận tốc) vào 5 mục;
+      nếu web xác nhận PASS (hoặc không áp dụng cao tốc) trong khi PDF cũ báo FAIL/NONE,
+      nâng cấp sang PASS và gỡ khỏi danh sách lỗi.
+    """
+    if not student_record or not student_record.get('cabin_web_synced'):
+        return
+
+    row_names = {k: name for k, name, _, _ in ROW_DEFINITIONS}
+
+    cabin_seconds = int(student_record.get('cabin_seconds') or 0)
+    cabin_threshold = int(student_record.get('cabin_threshold_seconds') or 7200)
+    if cabin_threshold <= 0:
+        cabin_threshold = 7200
+    cabin_gio_str = str(student_record.get('cabin_gio_str') or _fmt_sec_hm(cabin_seconds))
+    threshold_str = _fmt_sec_hm(cabin_threshold)
+    bai_str = str(student_record.get('cabin_bai_hoan_thanh') or '').strip()
+    bai_count = int(student_record.get('cabin_bai_count') or 0)
+    cabin_sessions = int(student_record.get('cabin_sessions_count') or len(student_record.get('cabin_phien') or []))
+    cabin_dat = bool(student_record.get('cabin_dat'))
+
+    caotoc_applies = student_record.get('caotoc_applies', True) is not False
+    caotoc_seconds = int(student_record.get('caotoc_seconds') or 0)
+    caotoc_gio_str = str(student_record.get('caotoc_gio_str') or _fmt_sec_hm(caotoc_seconds))
+    caotoc_km = float(student_record.get('caotoc_km') or 0.0)
+    caotoc_vt = float(student_record.get('caotoc_van_toc_tb') or 0.0)
+    caotoc_sessions = int(student_record.get('caotoc_sessions_count') or 0)
+    caotoc_dat = bool(student_record.get('caotoc_dat')) if caotoc_applies else True
+
+    note_pass = bool(cabin_dat or bai_count >= 8)
+    gio_cabin_pass = bool(cabin_dat or cabin_seconds >= cabin_threshold)
+
+    if not caotoc_applies:
+        ct_gio_pass = True
+        ct_km_pass = True
+        ct_vt_pass = True
+        ct_gio_val = "Không áp dụng"
+        ct_km_val = "Không áp dụng"
+        ct_vt_val = "Không áp dụng"
+        ct_detail = "Không áp dụng cho hạng này (laixetrungbo.net)"
+    else:
+        ct_gio_pass = bool(caotoc_dat or caotoc_seconds >= 3600)
+        ct_km_pass = bool(caotoc_dat or caotoc_km >= 60.0)
+        ct_vt_pass = bool(caotoc_dat or caotoc_vt >= 60.0)
+        ct_gio_val = f"{caotoc_gio_str} ({caotoc_sessions} phiên)" if caotoc_sessions else caotoc_gio_str
+        ct_km_val = f"{caotoc_km:.1f} km"
+        ct_vt_val = f"{caotoc_vt:.1f} km/h"
+        ct_detail = None
+
+    note_val = f"{bai_count}/8 bài ({bai_str})" if bai_str else f"{bai_count}/8 bài"
+    gio_cabin_val = f"{cabin_gio_str} / {threshold_str} ({cabin_sessions} buổi)"
+
+    web_items = [
+        (
+            'note_cabin',
+            note_pass,
+            bool(exempt_all_cabin),
+            note_val,
+            f"{note_val} — {'Đạt' if note_pass else 'Chưa đủ 8 bài'}",
+        ),
+        (
+            'gio_cabin',
+            gio_cabin_pass,
+            bool(exempt_all_cabin),
+            gio_cabin_val,
+            f"{gio_cabin_val} — {'Đạt' if gio_cabin_pass else 'Chưa đủ giờ'}",
+        ),
+        (
+            'gio_cao_toc',
+            ct_gio_pass,
+            not caotoc_applies,
+            ct_gio_val,
+            ct_detail or f"{ct_gio_val} — {'Đạt' if ct_gio_pass else 'Chưa đủ 1h cao tốc'}",
+        ),
+        (
+            'km_cao_toc',
+            ct_km_pass,
+            not caotoc_applies,
+            ct_km_val,
+            ct_detail or f"{ct_km_val} — {'Đạt' if ct_km_pass else 'Chưa đủ 60 km cao tốc'}",
+        ),
+        (
+            'van_toc_tb',
+            ct_vt_pass,
+            not caotoc_applies,
+            ct_vt_val,
+            ct_detail or f"{ct_vt_val} — {'Đạt' if ct_vt_pass else 'Chưa đạt 60 km/h'}",
+        ),
+    ]
+
+    for key, is_pass, is_exempt, val_str, detail_str in web_items:
+        name = row_names.get(key, key)
+        item = combined_details.get(key)
+        if not item:
+            item = {
+                'name': name,
+                'group': 'LY_THUYET',
+                'status': 'NONE',
+                'exempt': is_exempt,
+                'rule': 'Miễn trừ (Bỏ qua)' if is_exempt else 'Bắt buộc đạt',
+            }
+            combined_details[key] = item
+
+        item['value'] = val_str
+        item['source'] = 'laixetrungbo.net'
+        if (not caotoc_applies) and ('cao_toc' in key or key == 'van_toc_tb'):
+            item['exempt'] = True
+            item['rule'] = 'Miễn trừ (Không áp dụng)'
+
+        if not has_pdf:
+            item['status'] = 'PASS' if is_pass else 'FAIL'
+            item['detail'] = f"{detail_str} (laixetrungbo.net)"
+            if (not is_pass) and (not item.get('exempt')):
+                if name not in combined_failing:
+                    combined_failing.append(name)
+        else:
+            prev_status = item.get('status')
+            if is_pass and prev_status in ('FAIL', 'NONE'):
+                item['status'] = 'PASS'
+                item['detail'] = f"{detail_str} (Cập nhật từ laixetrungbo.net)"
+                _remove_item_from_list(lt_fails, name)
+                _remove_item_from_list(combined_failing, name)
+            elif (not is_pass) and item.get('exempt') and not caotoc_applies:
+                item['detail'] = f"{detail_str} (laixetrungbo.net)"
+                _remove_item_from_list(lt_fails, name)
+                _remove_item_from_list(combined_failing, name)
+            else:
+                item['detail'] = f"{detail_str} (laixetrungbo.net)"
+
+
 def evaluate_student(student_record, downloads_dir, exempt_all_cabin=False):
     """
     Đánh giá điều kiện thi tốt nghiệp toàn diện cho một bản ghi học viên.
@@ -440,6 +588,16 @@ def evaluate_student(student_record, downloads_dir, exempt_all_cabin=False):
             student_record['xe_phan'] = ''
             student_record['xe_phan_source'] = ''
 
+    # Kết hợp dữ liệu Cabin & Cao tốc kéo trực tiếp từ laixetrungbo.net (nếu có)
+    _apply_web_cabin_caotoc(
+        student_record,
+        combined_details,
+        lt_fails,
+        combined_failing,
+        has_pdf=has_pdf,
+        exempt_all_cabin=exempt_all_cabin,
+    )
+
     # Đánh giá riêng phần Lý thuyết
     if has_pdf:
         if len(lt_fails) == 0:
@@ -471,7 +629,12 @@ def evaluate_student(student_record, downloads_dir, exempt_all_cabin=False):
         student_record['dieukien_totnghiep'] = 'Đạt'
         student_record['totnghiep_reason'] = 'Đủ điều kiện thi tốt nghiệp: Đủ Km, Giờ, Ngày đường thực hành DAT và các môn Lý thuyết (Miễn trừ hình cabin)'
     else:
-        is_brand_new = (student_record.get('ketqua') == 'Chưa tra DAT') and (not has_pdf) and (not student_record.get('lythuyet_pdf_url'))
+        is_brand_new = (
+            (student_record.get('ketqua') == 'Chưa tra DAT')
+            and (not has_pdf)
+            and (not student_record.get('lythuyet_pdf_url'))
+            and (not student_record.get('cabin_web_synced'))
+        )
         if is_brand_new:
             student_record['dieukien_totnghiep'] = 'Chưa tra'
             student_record['totnghiep_reason'] = 'Chưa tra cứu DAT và Lý thuyết'

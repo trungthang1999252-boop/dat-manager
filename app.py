@@ -39,6 +39,7 @@ import sync_service
 import phien_service
 import teacher_sync_service
 import job_manager
+import laixetrungbo_service
 
 app = Flask(__name__, template_folder='templates', static_folder='static')
 app.config['JSON_AS_ASCII'] = False
@@ -3050,6 +3051,8 @@ def get_totnghiep_details(student_key):
     st = db.calculate_progress(st)
     exempt_cabin = request.args.get('exempt_cabin', '0') == '1'
     st = ensure_lythuyet_evaluated(st, exempt_all_cabin=exempt_cabin, force_download=force_refresh)
+    if exempt_cabin or st.get('cabin_web_synced'):
+        st = totnghiep_service.evaluate_student(st, DOWNLOADS_DIR, exempt_all_cabin=exempt_cabin)
     return jsonify({
         'success': True,
         'student': {
@@ -3064,7 +3067,16 @@ def get_totnghiep_details(student_key):
             'totnghiep_failing': st.get('totnghiep_failing', []),
             'totnghiep_details': st.get('totnghiep_details', {}),
             'has_lythuyet': bool(st.get('has_lythuyet') or st.get('lythuyet_pdf_url')),
-            'lythuyet_pdf_url': st.get('lythuyet_pdf_url')
+            'lythuyet_pdf_url': st.get('lythuyet_pdf_url'),
+            'cabin_web_synced': bool(st.get('cabin_web_synced')),
+            'cabin_gio_str': st.get('cabin_gio_str', ''),
+            'cabin_bai_count': int(st.get('cabin_bai_count') or 0),
+            'cabin_dat': bool(st.get('cabin_dat')),
+            'caotoc_applies': st.get('caotoc_applies', True) is not False,
+            'caotoc_gio_str': st.get('caotoc_gio_str', ''),
+            'caotoc_km': float(st.get('caotoc_km') or 0.0),
+            'caotoc_van_toc_tb': float(st.get('caotoc_van_toc_tb') or 0.0),
+            'caotoc_dat': bool(st.get('caotoc_dat')),
         }
     })
 
@@ -4071,6 +4083,446 @@ def clear_audit_logs_api():
     db.clear_audit_logs()
     db.log_audit('clear_audit_logs', target='audit_log', detail='Đã dọn nhật ký hoạt động cũ', ip=_get_client_ip())
     return jsonify({'success': True, 'logs': db.get_audit_logs(limit=50)})
+
+
+# =============================================================================
+# LAIXETRUNGBO.NET SYNC APIs: CABIN & CAO TỐC
+# =============================================================================
+
+def _resolve_lxtb_target(student_key='', raw_cccd=''):
+    st = db.get_by_id(student_key) if student_key else None
+    if not st and raw_cccd:
+        st = db.find_student(str(raw_cccd).strip())
+    cccd = laixetrungbo_service.clean_cccd(raw_cccd or (st.get('cccd') if st else ''))
+    return st, cccd
+
+
+def _apply_lxtb_normalized_to_db(st, cccd, normalized, auto_save=True):
+    if not normalized:
+        return st
+    if st:
+        payload = {
+            'mahv': st.get('mahv', ''),
+            'cccd': st.get('cccd') or cccd,
+            'hoten': st.get('hoten', ''),
+        }
+        payload.update(normalized)
+        updated = db.upsert_student(payload, auto_save=auto_save)
+        if updated:
+            updated = totnghiep_service.evaluate_student(updated, DOWNLOADS_DIR)
+            with db._lock:
+                ukey = updated.get('mahv') or updated.get('cccd') or updated.get('hoten')
+                if ukey and ukey in db.students:
+                    db.students[ukey] = updated
+            if auto_save:
+                try:
+                    db._save()
+                except Exception:
+                    pass
+                on_database_change()
+            broadcast_live_event('student_updated', updated)
+        return updated or st
+    return normalized
+
+
+@app.route('/api/laixetrungbo/config', methods=['GET'])
+def get_laixetrungbo_config_api():
+    return jsonify({
+        'success': True,
+        **laixetrungbo_service.get_public_config_status(),
+    })
+
+
+@app.route('/api/laixetrungbo/config', methods=['POST'])
+def save_laixetrungbo_config_api():
+    data = request.get_json(silent=True) or {}
+    user = str(data.get('user') or data.get('userEmail') or '').strip()
+    password = str(data.get('password') or '')
+    base_url = str(data.get('base_url') or laixetrungbo_service.DEFAULT_BASE_URL).strip()
+
+    if not user:
+        return jsonify({'success': False, 'error': 'Vui lòng nhập CCCD hoặc Email đăng nhập laixetrungbo.net!'}), 400
+    if not password:
+        existing_cfg = laixetrungbo_service.load_laixetrungbo_config()
+        if existing_cfg.get('user') == user and existing_cfg.get('password'):
+            password = existing_cfg['password']
+        else:
+            return jsonify({'success': False, 'error': 'Vui lòng nhập mật khẩu đăng nhập laixetrungbo.net!'}), 400
+
+    svc = laixetrungbo_service.get_service()
+    login_res = svc.login(user_email=user, password=password, base_url=base_url)
+    if not login_res.get('success'):
+        return jsonify({
+            'success': False,
+            'connected': False,
+            'error': login_res.get('error') or 'Đăng nhập laixetrungbo.net thất bại!',
+        }), 400
+
+    saved = laixetrungbo_service.save_laixetrungbo_config(
+        user=login_res.get('user', user),
+        password=password,
+        base_url=login_res.get('base_url', base_url),
+        display_name=login_res.get('display_name', ''),
+        role=login_res.get('role', ''),
+    )
+    os.environ['LAIXETRUNGBO_USER'] = saved.get('user', '')
+    os.environ['LAIXETRUNGBO_PASS'] = password
+    os.environ['LAIXETRUNGBO_BASE_URL'] = saved.get('base_url', laixetrungbo_service.DEFAULT_BASE_URL)
+
+    if os.environ.get('DAT_TESTING') != '1':
+        def _sync_lxtb_render_env(lxtb_user, lxtb_pass, lxtb_base):
+            try:
+                render_api_key = os.environ.get('RENDER_API_KEY', 'rnd_msh5d4qIgzC3N74Jdm1BADLAu5DY').strip()
+                service_id = os.environ.get('RENDER_SERVICE_ID', 'srv-dbv862jl550s7390v3e0').strip()
+                if not render_api_key or not service_id:
+                    return
+                url = f"https://api.render.com/v1/services/{service_id}/env-vars"
+                headers = {
+                    'Authorization': f'Bearer {render_api_key}',
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
+                }
+                with requests.Session() as rs:
+                    rs.trust_env = False
+                    r_get = rs.get(url, headers=headers, timeout=(4.0, 10.0))
+                    if r_get.status_code != 200 or not isinstance(r_get.json(), list):
+                        print(f"⚠️ [Render Env] Không đọc được env hiện tại (status={r_get.status_code}), hủy PUT để bảo vệ cấu hình!")
+                        return
+                    merged = {}
+                    for item in r_get.json():
+                        ev = item.get('envVar') if isinstance(item, dict) and 'envVar' in item else item
+                        if isinstance(ev, dict) and ev.get('key'):
+                            merged[ev['key']] = ev.get('value', '')
+                    merged['LAIXETRUNGBO_USER'] = lxtb_user
+                    merged['LAIXETRUNGBO_PASS'] = lxtb_pass
+                    merged['LAIXETRUNGBO_BASE_URL'] = lxtb_base
+                    merged.setdefault('PYTHON_VERSION', '3.11.9')
+                    payload = [{'key': k, 'value': v} for k, v in merged.items()]
+                    r_put = rs.put(url, headers=headers, json=payload, timeout=(4.0, 10.0))
+                    if r_put.status_code in (200, 201):
+                        print("☁️ [Render Env] Đã cập nhật biến môi trường LAIXETRUNGBO_* lên Render Cloud thành công!")
+                    else:
+                        print(f"⚠️ [Render Env] Lỗi PUT env LAIXETRUNGBO_*: {r_put.status_code}")
+            except Exception as ex:
+                print("⚠️ [Render Env] Lỗi đồng bộ LAIXETRUNGBO_* lên Render:", ex)
+
+        threading.Thread(
+            target=_sync_lxtb_render_env,
+            args=(saved.get('user', ''), password, saved.get('base_url', laixetrungbo_service.DEFAULT_BASE_URL)),
+            daemon=True,
+        ).start()
+
+    db.log_audit(
+        'laixetrungbo_config',
+        target=saved.get('user', ''),
+        detail=f"Kết nối laixetrungbo.net ({saved.get('display_name') or saved.get('user')})",
+        ip=_get_client_ip(),
+    )
+    return jsonify({
+        'success': True,
+        'connected': True,
+        'configured': True,
+        'user': saved.get('user', ''),
+        'base_url': saved.get('base_url', ''),
+        'display_name': saved.get('display_name', ''),
+        'role': saved.get('role', ''),
+        'message': f"Đã kết nối thành công tới laixetrungbo.net ({saved.get('display_name') or saved.get('user')})!",
+    })
+
+
+@app.route('/api/laixetrungbo/cabin_status', methods=['POST'])
+def laixetrungbo_cabin_status_api():
+    data = request.get_json(silent=True) or {}
+    student_key = str(data.get('student_key') or '').strip()
+    raw_cccd = str(data.get('cccd') or '').strip()
+
+    st, cccd = _resolve_lxtb_target(student_key, raw_cccd)
+    if not cccd:
+        return jsonify({'success': False, 'error': 'Học viên chưa có số CCCD hợp lệ để kiểm tra trên laixetrungbo.net.'}), 400
+
+    cfg = laixetrungbo_service.load_laixetrungbo_config()
+    if not (cfg.get('user') and cfg.get('password')):
+        return jsonify({
+            'success': False,
+            'need_config': True,
+            'error': 'Chưa cấu hình tài khoản đăng nhập laixetrungbo.net. Vui lòng nhập tài khoản trong nút Kéo Cabin + Cao Tốc.',
+        }), 400
+
+    svc = laixetrungbo_service.get_service()
+    res = svc.fetch_cached_cabin_and_highway(cccd)
+    if not res.get('success'):
+        return jsonify({'success': False, 'error': res.get('error') or 'Không kiểm tra được máy chủ Cabin.'}), 502
+
+    updated_st = _apply_lxtb_normalized_to_db(st, cccd, res.get('normalized'), auto_save=True)
+    return jsonify({
+        'success': True,
+        'student': updated_st,
+        'status': res.get('status'),
+        'cached': res.get('cached'),
+        'warning': res.get('warning'),
+    })
+
+
+@app.route('/api/laixetrungbo/cabin_pull', methods=['POST'])
+def laixetrungbo_cabin_pull_api():
+    data = request.get_json(silent=True) or {}
+    student_key = str(data.get('student_key') or '').strip()
+    raw_cccd = str(data.get('cccd') or '').strip()
+    mode = str(data.get('mode') or 'pull').strip().lower()
+    if mode not in ('pull', 'cached'):
+        mode = 'pull'
+
+    st, cccd = _resolve_lxtb_target(student_key, raw_cccd)
+    if not cccd:
+        return jsonify({'success': False, 'error': 'Học viên chưa có số CCCD hợp lệ để kéo Cabin + Cao tốc.'}), 400
+
+    cfg = laixetrungbo_service.load_laixetrungbo_config()
+    if not (cfg.get('user') and cfg.get('password')):
+        return jsonify({
+            'success': False,
+            'need_config': True,
+            'error': 'Chưa cấu hình tài khoản đăng nhập laixetrungbo.net.',
+        }), 400
+
+    svc = laixetrungbo_service.get_service()
+    if mode == 'cached':
+        res = svc.fetch_cached_cabin_and_highway(cccd)
+        if not res.get('success'):
+            return jsonify({'success': False, 'error': res.get('error') or 'Không đọc được dữ liệu Cabin + Cao tốc.'}), 502
+        updated_st = _apply_lxtb_normalized_to_db(st, cccd, res.get('normalized'), auto_save=True)
+        db.log_audit(
+            'cabin_pull_cached',
+            target=(st.get('hoten') if st else cccd),
+            detail=f"Đọc nhanh Cabin + Cao tốc ({cccd})",
+            ip=_get_client_ip(),
+        )
+        return jsonify({
+            'success': True,
+            'student': updated_st,
+            'status': res.get('status'),
+            'cached': res.get('cached'),
+            'warning': res.get('warning'),
+            'message': 'Đã cập nhật dữ liệu Cabin + Cao tốc từ web!',
+        })
+
+    hoten = (st.get('hoten') if st else cccd) or cccd
+
+    def _run_single_pull(progress_cb):
+        step_labels = {
+            'pull': 'Đang gửi lệnh tới các máy Cabin (02/03/04)...',
+            'refresh': 'Đang đồng bộ lại dữ liệu lên web...',
+            'done': 'Hoàn tất kéo dữ liệu Cabin + Cao tốc!',
+        }
+
+        def _on_poll(step='', state='', ahead=0, elapsed=0):
+            if state == 'queued' and ahead:
+                msg = f"Đang xếp hàng chờ lượt (còn {ahead} lượt trước) — {elapsed}s"
+            else:
+                msg = f"{step_labels.get(step, 'Đang kéo dữ liệu Cabin + Cao tốc...')} ({elapsed}s)"
+            progress_cb(done=0, total=1, current=hoten, message=msg)
+
+        pull_res = svc.pull_cabin_and_highway(cccd, progress_cb=_on_poll)
+        if not pull_res.get('success'):
+            return {
+                'success': False,
+                'error': pull_res.get('error') or 'Kéo dữ liệu Cabin + Cao tốc thất bại.',
+                'cccd': cccd,
+            }
+
+        fresh_st, _ = _resolve_lxtb_target(student_key, cccd)
+        updated_st = _apply_lxtb_normalized_to_db(fresh_st or st, cccd, pull_res.get('normalized'), auto_save=True)
+        progress_cb(done=1, total=1, current=hoten, message=pull_res.get('message') or 'Hoàn tất!')
+        db.log_audit(
+            'cabin_pull',
+            target=hoten,
+            detail=f"Kéo Cabin + Cao tốc ({cccd}): {pull_res.get('message', '')}",
+        )
+        return {
+            'success': True,
+            'message': pull_res.get('message') or 'Đã kéo dữ liệu Cabin + Cao tốc thành công!',
+            'student': updated_st,
+            'pull_dt': pull_res.get('pull_dt'),
+            'status': pull_res.get('status'),
+            'cached': pull_res.get('cached'),
+        }
+
+    job_id = jobs.start_job('cabin_pull_single', _run_single_pull, total=1, meta={'cccd': cccd, 'hoten': hoten})
+    return jsonify({
+        'success': True,
+        'async': True,
+        'job_id': job_id,
+        'cccd': cccd,
+        'hoten': hoten,
+    })
+
+
+@app.route('/api/laixetrungbo/cabin_pull_batch', methods=['POST'])
+def laixetrungbo_cabin_pull_batch_api():
+    data = request.get_json(silent=True) or {}
+    mode = str(data.get('mode') or 'students').strip().lower()
+    pull_mode = str(data.get('pull_mode') or 'cached').strip().lower()
+    if pull_mode not in ('cached', 'pull'):
+        pull_mode = 'cached'
+
+    cfg = laixetrungbo_service.load_laixetrungbo_config()
+    if not (cfg.get('user') and cfg.get('password')):
+        return jsonify({
+            'success': False,
+            'need_config': True,
+            'error': 'Chưa cấu hình tài khoản đăng nhập laixetrungbo.net.',
+        }), 400
+
+    targets = []
+    skipped_no_cccd = []
+    seen_cccd = set()
+
+    if mode == 'course':
+        course = str(data.get('course') or '').strip()
+        if not course or course.lower() == 'all':
+            with db._lock:
+                candidates = list(db.students.values())
+        else:
+            c_low = course.lower()
+            with db._lock:
+                candidates = [
+                    s for s in db.students.values()
+                    if (s.get('khoa') or '').strip().lower() == c_low
+                ]
+        for s in candidates:
+            cccd = laixetrungbo_service.clean_cccd(s.get('cccd'))
+            if not cccd:
+                skipped_no_cccd.append(s.get('hoten') or s.get('mahv') or 'Không rõ tên')
+                continue
+            if cccd not in seen_cccd:
+                seen_cccd.add(cccd)
+                targets.append(dict(s))
+    else:
+        keys = data.get('student_keys') or []
+        if not isinstance(keys, list) or not keys:
+            return jsonify({'success': False, 'error': 'Vui lòng chọn ít nhất 1 học viên để đồng bộ!'}), 400
+        for k in keys:
+            s = db.get_by_id(str(k).strip())
+            if not s:
+                continue
+            cccd = laixetrungbo_service.clean_cccd(s.get('cccd'))
+            if not cccd:
+                skipped_no_cccd.append(s.get('hoten') or str(k))
+                continue
+            if cccd not in seen_cccd:
+                seen_cccd.add(cccd)
+                targets.append(dict(s))
+
+    if not targets:
+        return jsonify({
+            'success': False,
+            'error': 'Không tìm thấy học viên có số CCCD hợp lệ để đồng bộ Cabin + Cao tốc.',
+            'skipped_no_cccd': skipped_no_cccd,
+        }), 400
+
+    svc = laixetrungbo_service.get_service()
+    total = len(targets)
+
+    def _run_batch(progress_cb):
+        ok_count = 0
+        fail_count = 0
+        results = []
+        dirty_since_save = 0
+
+        for idx, s in enumerate(targets, start=1):
+            hoten = s.get('hoten') or s.get('mahv') or s.get('cccd')
+            cccd = laixetrungbo_service.clean_cccd(s.get('cccd'))
+            progress_cb(
+                done=idx - 1,
+                total=total,
+                current=hoten,
+                message=f"[{idx}/{total}] Đang {'kéo máy Cabin' if pull_mode == 'pull' else 'đọc web'}: {hoten} ({cccd})...",
+            )
+
+            if pull_mode == 'pull':
+                res = svc.pull_cabin_and_highway(
+                    cccd,
+                    progress_cb=lambda step='', state='', ahead=0, elapsed=0, _idx=idx, _hoten=hoten: progress_cb(
+                        done=_idx - 1,
+                        total=total,
+                        current=_hoten,
+                        message=f"[{_idx}/{total}] Đang kéo {_hoten} ({step or state}, {elapsed}s)...",
+                    ),
+                )
+            else:
+                res = svc.fetch_cached_cabin_and_highway(cccd)
+
+            if res.get('success') and res.get('normalized'):
+                auto_save_now = (dirty_since_save + 1) >= 3
+                fresh_st = db.get_by_id(s.get('mahv') or s.get('cccd')) or s
+                updated_st = _apply_lxtb_normalized_to_db(fresh_st, cccd, res.get('normalized'), auto_save=auto_save_now)
+                if auto_save_now:
+                    dirty_since_save = 0
+                else:
+                    dirty_since_save += 1
+                ok_count += 1
+                results.append({
+                    'hoten': hoten,
+                    'cccd': cccd,
+                    'success': True,
+                    'cabin_gio_str': updated_st.get('cabin_gio_str', ''),
+                    'cabin_bai_count': int(updated_st.get('cabin_bai_count') or 0),
+                    'cabin_dat': bool(updated_st.get('cabin_dat')),
+                    'caotoc_km': float(updated_st.get('caotoc_km') or 0.0),
+                    'caotoc_dat': bool(updated_st.get('caotoc_dat')),
+                })
+            else:
+                fail_count += 1
+                results.append({
+                    'hoten': hoten,
+                    'cccd': cccd,
+                    'success': False,
+                    'error': res.get('error') or 'Thất bại',
+                })
+
+            progress_cb(
+                done=idx,
+                total=total,
+                current=hoten,
+                message=f"Đã xử lý {idx}/{total} — Thành công: {ok_count}, Lỗi: {fail_count}",
+            )
+
+        if dirty_since_save > 0:
+            try:
+                db._save()
+            except Exception:
+                pass
+            on_database_change()
+
+        db.log_audit(
+            'cabin_pull_batch',
+            target=f"{total} học viên ({pull_mode})",
+            detail=f"OK: {ok_count}, Lỗi: {fail_count}, Bỏ qua thiếu CCCD: {len(skipped_no_cccd)}",
+            status='ok' if ok_count > 0 else 'warn',
+        )
+        return {
+            'success': ok_count > 0,
+            'error': None if ok_count > 0 else (
+                f"Tất cả {fail_count}/{total} học viên đều lỗi"
+                + (f": {results[0].get('error')}" if results and results[0].get('error') else ".")
+            ),
+            'total': total,
+            'ok_count': ok_count,
+            'fail_count': fail_count,
+            'skipped_no_cccd': skipped_no_cccd,
+            'results': results,
+            'message': f"Hoàn tất đồng bộ Cabin + Cao tốc: {ok_count}/{total} thành công"
+                       + (f", {fail_count} lỗi" if fail_count else "")
+                       + (f", bỏ qua {len(skipped_no_cccd)} HV thiếu CCCD" if skipped_no_cccd else ""),
+        }
+
+    job_id = jobs.start_job('cabin_pull_batch', _run_batch, total=total, meta={'mode': mode, 'pull_mode': pull_mode})
+    return jsonify({
+        'success': True,
+        'async': True,
+        'job_id': job_id,
+        'total': total,
+        'skipped_no_cccd': skipped_no_cccd,
+    })
 
 
 if __name__ == '__main__':

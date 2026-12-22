@@ -272,7 +272,7 @@ class TestParsersAndExports(unittest.TestCase):
         wb = openpyxl.load_workbook(out)
         ws = wb["Tất_Cả_Học_Viên"]
         self.assertEqual(ws["C6"].value, "'=CMD()")
-        self.assertEqual(ws["T6"].value, "'- thiếu học phí")
+        self.assertEqual(ws["V6"].value, "'- thiếu học phí")
         wb.close()
         os.remove(tmp_xlsx)
 

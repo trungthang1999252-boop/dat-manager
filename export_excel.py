@@ -62,23 +62,24 @@ def export_students_to_excel(students_list, output_path=None, org_name=None):
         headers = [
             "STT", "Mã học viên", "Họ và tên", "Ngày sinh", "Số CCCD",
             "Khóa học", "Hạng", "Tổng Km", "Đủ Km?", "Tổng Giờ",
-            "Giờ đêm", "Giờ tự động", "Số ngày đường", "Tiến độ %", "Kết quả DAT",
+            "Giờ đêm", "Giờ tự động", "Số ngày đường", "Cabin (Web)", "Cao tốc (Web)",
+            "Tiến độ %", "Kết quả DAT",
             "ĐK Thi Tốt Nghiệp", "Chi Tiết Thiếu (Tốt Nghiệp)",
             "Báo cáo Phiên", "Báo cáo Lý Thuyết", "Ghi chú giáo viên"
         ]
 
         def render_student_sheet(ws, title_text, s_list):
-            ws.merge_cells('A1:T1')
+            ws.merge_cells('A1:V1')
             ws['A1'] = org_title
             ws['A1'].font = font_header_title
             ws['A1'].alignment = align_center
 
-            ws.merge_cells('A2:T2')
+            ws.merge_cells('A2:V2')
             ws['A2'] = title_text
             ws['A2'].font = font_cell_bold
             ws['A2'].alignment = align_center
 
-            ws.merge_cells('A3:T3')
+            ws.merge_cells('A3:V3')
             ws['A3'] = f"Thời điểm xuất báo cáo: {datetime.now().strftime('%d/%m/%Y %H:%M')} — Tổng số: {len(s_list)} học viên"
             ws['A3'].font = font_sub_title
             ws['A3'].alignment = align_center
@@ -121,6 +122,29 @@ def export_students_to_excel(students_list, output_path=None, org_name=None):
                 lt_display = "ĐẠT (PDF)" if is_lt_pass else ("CHƯA ĐẠT (PDF)" if has_lt else "—")
                 lt_fill = fill_pass if is_lt_pass else (fill_fail if has_lt else None)
 
+                if s.get('cabin_web_synced'):
+                    cab_gio = s.get('cabin_gio_str') or '0h00p'
+                    cab_bai = int(s.get('cabin_bai_count') or 0)
+                    cab_ok = bool(s.get('cabin_dat'))
+                    cabin_web_str = f"{cab_gio} · {cab_bai}/8 ({'ĐẠT' if cab_ok else 'THIẾU'})"
+                    cabin_web_fill = fill_pass if cab_ok else fill_fail
+
+                    if s.get('caotoc_applies') is False:
+                        caotoc_web_str = "Miễn (Không AD)"
+                        caotoc_web_fill = fill_pass
+                    else:
+                        ct_gio = s.get('caotoc_gio_str') or '0h00p'
+                        ct_km = _safe_float(s.get('caotoc_km'))
+                        ct_vt = _safe_float(s.get('caotoc_van_toc_tb'))
+                        ct_ok = bool(s.get('caotoc_dat'))
+                        caotoc_web_str = f"{ct_gio} · {ct_km:.1f}km · {ct_vt:.0f}km/h ({'ĐẠT' if ct_ok else 'THIẾU'})"
+                        caotoc_web_fill = fill_pass if ct_ok else fill_fail
+                else:
+                    cabin_web_str = "—"
+                    cabin_web_fill = None
+                    caotoc_web_str = "—"
+                    caotoc_web_fill = None
+
                 vals = [
                     (i, align_center, None),
                     (_safe_excel_text(s.get('mahv', '')), align_center, None),
@@ -135,6 +159,8 @@ def export_students_to_excel(students_list, output_path=None, org_name=None):
                     (dem_val, align_right, None),
                     (td_val, align_right, None),
                     (_safe_excel_text(songay), align_center, fill_pass if s.get('songay_dat') else fill_warn),
+                    (_safe_excel_text(cabin_web_str), align_center, cabin_web_fill),
+                    (_safe_excel_text(caotoc_web_str), align_center, caotoc_web_fill),
                     (pct, align_center, fill_pass if is_passed else None),
                     (ketqua, align_center, fill_pass if is_passed else fill_fail),
                     (dk_totnghiep, align_center, fill_pass if is_tn_pass else (fill_fail if is_tn_fail else fill_warn)),
@@ -159,7 +185,9 @@ def export_students_to_excel(students_list, output_path=None, org_name=None):
             ws.column_dimensions['A'].width = 5
             ws.column_dimensions['B'].width = 24
             ws.column_dimensions['C'].width = 24
-            ws.column_dimensions['P'].width = 25
+            ws.column_dimensions['N'].width = 20
+            ws.column_dimensions['O'].width = 26
+            ws.column_dimensions['R'].width = 25
 
         # 1. Sheet Tổng hợp
         ws_all = wb.active
