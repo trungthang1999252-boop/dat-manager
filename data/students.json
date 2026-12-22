@@ -14269,7 +14269,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "22/12/2026 01:39:41",
+    "updated_at": "22/12/2026 01:44:18",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -14365,9 +14365,9 @@
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "2h5p / 2h00p (9 buổi)",
+        "value": "2h5p / 2h00p (8 buổi)",
         "source": "laixetrungbo.net",
-        "detail": "2h5p / 2h00p (9 buổi) — Đạt (laixetrungbo.net)"
+        "detail": "2h5p / 2h00p (8 buổi) — Đạt (laixetrungbo.net)"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
@@ -14389,9 +14389,9 @@
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "1h01p (2 phiên)",
+        "value": "1h1p (2 phiên)",
         "source": "laixetrungbo.net",
-        "detail": "1h01p (2 phiên) — Đạt (laixetrungbo.net)"
+        "detail": "1h1p (2 phiên) — Đạt (laixetrungbo.net)"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
@@ -14409,9 +14409,9 @@
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "61.3 km/h",
+        "value": "61.0 km/h",
         "source": "laixetrungbo.net",
-        "detail": "61.3 km/h — Đạt (laixetrungbo.net)"
+        "detail": "61.0 km/h — Đạt (laixetrungbo.net)"
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
@@ -14443,14 +14443,14 @@
     "xe_phan_source": "lythuyet_pdf",
     "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584744517284794520/52001-20261116-000092_lythuyet.pdf",
     "cabin_web_synced": true,
-    "cabin_web_sync_at": "22/12/2026 01:39:41",
+    "cabin_web_sync_at": "22/12/2026 01:44:18",
     "cabin_gio_str": "2h5p",
     "cabin_seconds": 7500,
     "cabin_threshold_seconds": 7200,
     "cabin_hours": 2.08,
     "cabin_bai_hoan_thanh": "1,2,3,4,5,6,7,8",
     "cabin_bai_count": 8,
-    "cabin_sessions_count": 9,
+    "cabin_sessions_count": 8,
     "cabin_dat": true,
     "cabin_last_session_end": "2026-12-10T14:04:00",
     "cabin_ghi_chu": "",
@@ -14460,16 +14460,8 @@
         "baiTap": "Bài lái trong đô thị",
         "ngay": "10/12/2026",
         "gioVao": "11:59",
-        "gioRa": "12:00",
-        "giay": 60
-      },
-      {
-        "idBaiTap": 2,
-        "baiTap": "Bài lái trong đô thị",
-        "ngay": "10/12/2026",
-        "gioVao": "12:00",
         "gioRa": "12:01",
-        "giay": 60
+        "giay": 120
       },
       {
         "idBaiTap": 1,
@@ -14529,14 +14521,90 @@
       }
     ],
     "caotoc_applies": true,
-    "caotoc_gio_str": "1h01p",
+    "caotoc_gio_str": "1h1p",
     "caotoc_seconds": 3694,
     "caotoc_hours": 1.03,
     "caotoc_km": 62.88,
-    "caotoc_van_toc_tb": 61.3,
+    "caotoc_van_toc_tb": 61.0,
     "caotoc_sessions_count": 2,
-    "caotoc_dat": false,
-    "caotoc_ghi_chu": ""
+    "caotoc_dat": true,
+    "caotoc_ghi_chu": "",
+    "cabin_pull_last_result": {
+      "at": "22/12/2026 01:44:18",
+      "outcome": "success",
+      "message": "3/3 máy con đang hoạt động. Kéo dữ liệu: 1/1 học viên.",
+      "elapsed_seconds": 12,
+      "machines": [
+        {
+          "id": 2,
+          "name": "02",
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 0,
+          "note": null
+        },
+        {
+          "id": 3,
+          "name": "03",
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 8,
+          "note": null
+        },
+        {
+          "id": 24,
+          "name": "04",
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 0,
+          "note": null
+        }
+      ],
+      "before": {
+        "cabin": {
+          "seconds": 7500,
+          "thresholdSeconds": 7200,
+          "sessions": 9,
+          "eligible": true,
+          "lastSessionEnd": "2026-12-10T14:04:00"
+        },
+        "highway": {
+          "hasData": true,
+          "seconds": 3694,
+          "km": 62.88,
+          "sessions": 2,
+          "eligible": true
+        },
+        "highwayApplies": true
+      },
+      "after": {
+        "cabin": {
+          "seconds": 7500,
+          "thresholdSeconds": 7200,
+          "sessions": 8,
+          "eligible": true,
+          "lastSessionEnd": "2026-12-10T14:04:00"
+        },
+        "highway": {
+          "hasData": true,
+          "seconds": 3694,
+          "km": 62.88,
+          "sessions": 2,
+          "eligible": true
+        },
+        "highwayApplies": true
+      },
+      "changes": {
+        "cabinSecondsAdded": 0,
+        "cabinSessionsAdded": -1,
+        "cabinRecordsAdded": 8,
+        "cabinRecordsRemoved": 9,
+        "highwaySecondsAdded": 0,
+        "highwaySessionsAdded": 0,
+        "highwayKmAdded": 0.0
+      },
+      "warnings": []
+    }
   },
   "52001-20261116-000086": {
     "hoten": "TRẦN QUỐC THỜI",
