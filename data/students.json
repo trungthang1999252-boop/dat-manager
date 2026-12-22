@@ -5907,14 +5907,20 @@
         "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
-        "rule": "Bắt buộc đạt"
+        "rule": "Bắt buộc đạt",
+        "value": "8/8 bài (1,2,3,4,5,6,7,8)",
+        "source": "laixetrungbo.net",
+        "detail": "8/8 bài (1,2,3,4,5,6,7,8) — Đạt (laixetrungbo.net)"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
         "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
-        "rule": "Bắt buộc đạt"
+        "rule": "Bắt buộc đạt",
+        "value": "2h35p / 2h00p (9 buổi)",
+        "source": "laixetrungbo.net",
+        "detail": "2h35p / 2h00p (9 buổi) — Đạt (laixetrungbo.net)"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
@@ -5935,21 +5941,30 @@
         "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
-        "rule": "Bắt buộc đạt"
+        "rule": "Bắt buộc đạt",
+        "value": "1h1p (2 phiên)",
+        "source": "laixetrungbo.net",
+        "detail": "1h1p (2 phiên) — Đạt (laixetrungbo.net)"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
         "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
-        "rule": "Bắt buộc đạt"
+        "rule": "Bắt buộc đạt",
+        "value": "66.9 km",
+        "source": "laixetrungbo.net",
+        "detail": "66.9 km — Đạt (laixetrungbo.net)"
       },
       "van_toc_tb": {
         "name": "Vận tốc TB",
         "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
-        "rule": "Bắt buộc đạt"
+        "rule": "Bắt buộc đạt",
+        "value": "65.0 km/h",
+        "source": "laixetrungbo.net",
+        "detail": "65.0 km/h — Đạt (laixetrungbo.net)"
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
@@ -5966,12 +5981,107 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (601.6/825 km), Thời gian DAT (thiếu 9.6h, thiếu đêm (0.0/2.0h)), Số ngày đường (3/5 ngày)",
-    "updated_at": "22/12/2026 01:31:05",
+    "updated_at": "22/12/2026 01:39:01",
     "xe_phan": "81A78293",
     "is_dat_embed": true,
     "_force_unmark_deleted": true,
     "xe_phan_source": "lythuyet_pdf",
-    "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576460034773090374/52001-20261016-000039_lythuyet.pdf"
+    "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576460034773090374/52001-20261016-000039_lythuyet.pdf",
+    "cabin_web_synced": true,
+    "cabin_web_sync_at": "22/12/2026 01:39:01",
+    "cabin_gio_str": "2h35p",
+    "cabin_seconds": 9300,
+    "cabin_threshold_seconds": 7200,
+    "cabin_hours": 2.58,
+    "cabin_bai_hoan_thanh": "1,2,3,4,5,6,7,8",
+    "cabin_bai_count": 8,
+    "cabin_sessions_count": 9,
+    "cabin_dat": true,
+    "cabin_last_session_end": "2026-11-22T06:54:00",
+    "cabin_ghi_chu": "",
+    "cabin_phien": [
+      {
+        "idBaiTap": 2,
+        "baiTap": "Bài lái trong đô thị",
+        "ngay": "19/11/2026",
+        "gioVao": "09:26",
+        "gioRa": "09:37",
+        "giay": 660
+      },
+      {
+        "idBaiTap": 1,
+        "baiTap": "Bài tập lái xe tổng hợp",
+        "ngay": "19/11/2026",
+        "gioVao": "09:37",
+        "gioRa": "10:13",
+        "giay": 2160
+      },
+      {
+        "idBaiTap": 3,
+        "baiTap": "Bài lái cao tốc",
+        "ngay": "19/11/2026",
+        "gioVao": "10:13",
+        "gioRa": "10:20",
+        "giay": 420
+      },
+      {
+        "idBaiTap": 4,
+        "baiTap": "Bài lái đường đồi núi",
+        "ngay": "19/11/2026",
+        "gioVao": "10:20",
+        "gioRa": "10:23",
+        "giay": 180
+      },
+      {
+        "idBaiTap": 5,
+        "baiTap": "Bài lái xe lên, xuống phà",
+        "ngay": "19/11/2026",
+        "gioVao": "10:23",
+        "gioRa": "10:29",
+        "giay": 360
+      },
+      {
+        "idBaiTap": 6,
+        "baiTap": "Bài lái xe trên đường lầy",
+        "ngay": "19/11/2026",
+        "gioVao": "10:29",
+        "gioRa": "10:57",
+        "giay": 1680
+      },
+      {
+        "idBaiTap": 7,
+        "baiTap": "Bài lái xe trong điều kiện sương mù",
+        "ngay": "19/11/2026",
+        "gioVao": "10:57",
+        "gioRa": "11:21",
+        "giay": 1440
+      },
+      {
+        "idBaiTap": 8,
+        "baiTap": "Lái xe qua đường ngập nước, lái xe qua ngầm",
+        "ngay": "19/11/2026",
+        "gioVao": "11:21",
+        "gioRa": "11:32",
+        "giay": 660
+      },
+      {
+        "idBaiTap": 2,
+        "baiTap": "Bài lái trong đô thị",
+        "ngay": "22/11/2026",
+        "gioVao": "06:25",
+        "gioRa": "06:54",
+        "giay": 1740
+      }
+    ],
+    "caotoc_applies": true,
+    "caotoc_gio_str": "1h1p",
+    "caotoc_seconds": 3689,
+    "caotoc_hours": 1.02,
+    "caotoc_km": 66.87,
+    "caotoc_van_toc_tb": 65.0,
+    "caotoc_sessions_count": 2,
+    "caotoc_dat": true,
+    "caotoc_ghi_chu": ""
   },
   "52001-20261016-000042": {
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576090521955209236/avatar.jpg?ex=6b0ba82e&is=6b0a56ae&hm=c228fc3551521ac6e013887141f9223ed909c45e8f045e8802410e7894dbdf57&",
@@ -6130,14 +6240,20 @@
         "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
-        "rule": "Bắt buộc đạt"
+        "rule": "Bắt buộc đạt",
+        "value": "8/8 bài (1,2,3,4,5,6,7,8)",
+        "source": "laixetrungbo.net",
+        "detail": "8/8 bài (1,2,3,4,5,6,7,8) — Đạt (laixetrungbo.net)"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
         "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
-        "rule": "Bắt buộc đạt"
+        "rule": "Bắt buộc đạt",
+        "value": "2h3p / 2h00p (12 buổi)",
+        "source": "laixetrungbo.net",
+        "detail": "2h3p / 2h00p (12 buổi) — Đạt (laixetrungbo.net)"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
@@ -6158,21 +6274,30 @@
         "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
-        "rule": "Bắt buộc đạt"
+        "rule": "Bắt buộc đạt",
+        "value": "1h1p (2 phiên)",
+        "source": "laixetrungbo.net",
+        "detail": "1h1p (2 phiên) — Đạt (laixetrungbo.net)"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
         "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
-        "rule": "Bắt buộc đạt"
+        "rule": "Bắt buộc đạt",
+        "value": "63.6 km",
+        "source": "laixetrungbo.net",
+        "detail": "63.6 km — Đạt (laixetrungbo.net)"
       },
       "van_toc_tb": {
         "name": "Vận tốc TB",
         "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
-        "rule": "Bắt buộc đạt"
+        "rule": "Bắt buộc đạt",
+        "value": "62.0 km/h",
+        "source": "laixetrungbo.net",
+        "detail": "62.0 km/h — Đạt (laixetrungbo.net)"
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
@@ -6185,12 +6310,131 @@
     "totnghiep_failing": [],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Đủ điều kiện thi tốt nghiệp: Đủ Km, Giờ, Ngày đường thực hành DAT và các môn Lý thuyết (Miễn trừ hình cabin)",
-    "updated_at": "22/12/2026 01:31:05",
+    "updated_at": "22/12/2026 01:39:04",
     "xe_phan": "81A78293",
     "is_dat_embed": true,
     "_force_unmark_deleted": true,
     "xe_phan_source": "lythuyet_pdf",
-    "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576460071007686856/52001-20261016-000042_lythuyet.pdf"
+    "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576460071007686856/52001-20261016-000042_lythuyet.pdf",
+    "cabin_web_synced": true,
+    "cabin_web_sync_at": "22/12/2026 01:39:04",
+    "cabin_gio_str": "2h3p",
+    "cabin_seconds": 7380,
+    "cabin_threshold_seconds": 7200,
+    "cabin_hours": 2.05,
+    "cabin_bai_hoan_thanh": "1,2,3,4,5,6,7,8",
+    "cabin_bai_count": 8,
+    "cabin_sessions_count": 12,
+    "cabin_dat": true,
+    "cabin_last_session_end": "2026-11-20T06:45:00",
+    "cabin_ghi_chu": "",
+    "cabin_phien": [
+      {
+        "idBaiTap": 2,
+        "baiTap": "Bài lái trong đô thị",
+        "ngay": "19/11/2026",
+        "gioVao": "11:20",
+        "gioRa": "11:21",
+        "giay": 60
+      },
+      {
+        "idBaiTap": 2,
+        "baiTap": "Bài lái trong đô thị",
+        "ngay": "19/11/2026",
+        "gioVao": "11:21",
+        "gioRa": "11:24",
+        "giay": 180
+      },
+      {
+        "idBaiTap": 1,
+        "baiTap": "Bài tập lái xe tổng hợp",
+        "ngay": "19/11/2026",
+        "gioVao": "11:24",
+        "gioRa": "11:33",
+        "giay": 540
+      },
+      {
+        "idBaiTap": 3,
+        "baiTap": "Bài lái cao tốc",
+        "ngay": "19/11/2026",
+        "gioVao": "11:33",
+        "gioRa": "11:40",
+        "giay": 420
+      },
+      {
+        "idBaiTap": 4,
+        "baiTap": "Bài lái đường đồi núi",
+        "ngay": "19/11/2026",
+        "gioVao": "11:40",
+        "gioRa": "12:19",
+        "giay": 2340
+      },
+      {
+        "idBaiTap": 5,
+        "baiTap": "Bài lái xe lên, xuống phà",
+        "ngay": "19/11/2026",
+        "gioVao": "12:19",
+        "gioRa": "12:20",
+        "giay": 60
+      },
+      {
+        "idBaiTap": 2,
+        "baiTap": "Bài lái trong đô thị",
+        "ngay": "19/11/2026",
+        "gioVao": "12:37",
+        "gioRa": "12:38",
+        "giay": 60
+      },
+      {
+        "idBaiTap": 6,
+        "baiTap": "Bài lái xe trên đường lầy",
+        "ngay": "19/11/2026",
+        "gioVao": "12:38",
+        "gioRa": "12:48",
+        "giay": 600
+      },
+      {
+        "idBaiTap": 7,
+        "baiTap": "Bài lái xe trong điều kiện sương mù",
+        "ngay": "19/11/2026",
+        "gioVao": "12:48",
+        "gioRa": "13:17",
+        "giay": 1740
+      },
+      {
+        "idBaiTap": 8,
+        "baiTap": "Lái xe qua đường ngập nước, lái xe qua ngầm",
+        "ngay": "19/11/2026",
+        "gioVao": "13:17",
+        "gioRa": "13:19",
+        "giay": 120
+      },
+      {
+        "idBaiTap": 2,
+        "baiTap": "Bài lái trong đô thị",
+        "ngay": "20/11/2026",
+        "gioVao": "06:24",
+        "gioRa": "06:25",
+        "giay": 60
+      },
+      {
+        "idBaiTap": 2,
+        "baiTap": "Bài lái trong đô thị",
+        "ngay": "20/11/2026",
+        "gioVao": "06:25",
+        "gioRa": "06:45",
+        "giay": 1200
+      }
+    ],
+    "caotoc_applies": true,
+    "caotoc_gio_str": "1h1p",
+    "caotoc_seconds": 3716,
+    "caotoc_hours": 1.03,
+    "caotoc_km": 63.65,
+    "caotoc_van_toc_tb": 62.0,
+    "caotoc_sessions_count": 2,
+    "caotoc_dat": true,
+    "caotoc_ghi_chu": ""
   },
   "52001-20261016-000101": {
     "cccd": "051098008218",
@@ -6302,14 +6546,20 @@
         "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
-        "rule": "Bắt buộc đạt"
+        "rule": "Bắt buộc đạt",
+        "value": "8/8 bài (1,2,3,4,5,6,7,8)",
+        "source": "laixetrungbo.net",
+        "detail": "8/8 bài (1,2,3,4,5,6,7,8) — Đạt (laixetrungbo.net)"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
         "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
-        "rule": "Bắt buộc đạt"
+        "rule": "Bắt buộc đạt",
+        "value": "2h1p / 2h00p (10 buổi)",
+        "source": "laixetrungbo.net",
+        "detail": "2h1p / 2h00p (10 buổi) — Đạt (laixetrungbo.net)"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
@@ -6330,21 +6580,30 @@
         "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
-        "rule": "Bắt buộc đạt"
+        "rule": "Bắt buộc đạt",
+        "value": "1h1p (2 phiên)",
+        "source": "laixetrungbo.net",
+        "detail": "1h1p (2 phiên) — Đạt (laixetrungbo.net)"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
         "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
-        "rule": "Bắt buộc đạt"
+        "rule": "Bắt buộc đạt",
+        "value": "63.2 km",
+        "source": "laixetrungbo.net",
+        "detail": "63.2 km — Đạt (laixetrungbo.net)"
       },
       "van_toc_tb": {
         "name": "Vận tốc TB",
         "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
-        "rule": "Bắt buộc đạt"
+        "rule": "Bắt buộc đạt",
+        "value": "62.0 km/h",
+        "source": "laixetrungbo.net",
+        "detail": "62.0 km/h — Đạt (laixetrungbo.net)"
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
@@ -6357,7 +6616,7 @@
     "totnghiep_failing": [],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Đủ điều kiện thi tốt nghiệp: Đủ Km, Giờ, Ngày đường thực hành DAT và các môn Lý thuyết (Miễn trừ hình cabin)",
-    "updated_at": "22/12/2026 01:31:06",
+    "updated_at": "22/12/2026 01:38:58",
     "suckhoe": "Chưa có dữ liệu",
     "so_phien_hople": 0,
     "so_phien_loi": 0,
@@ -6404,7 +6663,110 @@
     "pdf_filename": "PHAM_VAN_TRI_CD_15C1_phienhoc.pdf",
     "is_phien_embed": true,
     "xe_phan_source": "lythuyet_pdf",
-    "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576459055319224363/52001-20261016-000101_lythuyet.pdf"
+    "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576459055319224363/52001-20261016-000101_lythuyet.pdf",
+    "cabin_web_synced": true,
+    "cabin_web_sync_at": "22/12/2026 01:38:58",
+    "cabin_gio_str": "2h1p",
+    "cabin_seconds": 7260,
+    "cabin_threshold_seconds": 7200,
+    "cabin_hours": 2.02,
+    "cabin_bai_hoan_thanh": "1,2,3,4,5,6,7,8",
+    "cabin_bai_count": 8,
+    "cabin_sessions_count": 10,
+    "cabin_dat": true,
+    "cabin_last_session_end": "2026-11-22T20:03:00",
+    "cabin_ghi_chu": "",
+    "cabin_phien": [
+      {
+        "idBaiTap": 2,
+        "baiTap": "Bài lái trong đô thị",
+        "ngay": "19/11/2026",
+        "gioVao": "09:37",
+        "gioRa": "10:13",
+        "giay": 2160
+      },
+      {
+        "idBaiTap": 1,
+        "baiTap": "Bài tập lái xe tổng hợp",
+        "ngay": "19/11/2026",
+        "gioVao": "10:13",
+        "gioRa": "10:20",
+        "giay": 420
+      },
+      {
+        "idBaiTap": 3,
+        "baiTap": "Bài lái cao tốc",
+        "ngay": "19/11/2026",
+        "gioVao": "10:20",
+        "gioRa": "10:24",
+        "giay": 240
+      },
+      {
+        "idBaiTap": 5,
+        "baiTap": "Bài lái xe lên, xuống phà",
+        "ngay": "19/11/2026",
+        "gioVao": "10:24",
+        "gioRa": "10:27",
+        "giay": 180
+      },
+      {
+        "idBaiTap": 4,
+        "baiTap": "Bài lái đường đồi núi",
+        "ngay": "19/11/2026",
+        "gioVao": "10:27",
+        "gioRa": "10:29",
+        "giay": 120
+      },
+      {
+        "idBaiTap": 6,
+        "baiTap": "Bài lái xe trên đường lầy",
+        "ngay": "19/11/2026",
+        "gioVao": "10:29",
+        "gioRa": "10:57",
+        "giay": 1680
+      },
+      {
+        "idBaiTap": 7,
+        "baiTap": "Bài lái xe trong điều kiện sương mù",
+        "ngay": "19/11/2026",
+        "gioVao": "10:57",
+        "gioRa": "11:21",
+        "giay": 1440
+      },
+      {
+        "idBaiTap": 8,
+        "baiTap": "Lái xe qua đường ngập nước, lái xe qua ngầm",
+        "ngay": "19/11/2026",
+        "gioVao": "11:21",
+        "gioRa": "11:23",
+        "giay": 120
+      },
+      {
+        "idBaiTap": 2,
+        "baiTap": "Bài lái trong đô thị",
+        "ngay": "20/11/2026",
+        "gioVao": "07:14",
+        "gioRa": "07:25",
+        "giay": 660
+      },
+      {
+        "idBaiTap": 2,
+        "baiTap": "Bài lái trong đô thị",
+        "ngay": "22/11/2026",
+        "gioVao": "19:59",
+        "gioRa": "20:03",
+        "giay": 240
+      }
+    ],
+    "caotoc_applies": true,
+    "caotoc_gio_str": "1h1p",
+    "caotoc_seconds": 3623,
+    "caotoc_hours": 1.01,
+    "caotoc_km": 63.17,
+    "caotoc_van_toc_tb": 62.0,
+    "caotoc_sessions_count": 2,
+    "caotoc_dat": true,
+    "caotoc_ghi_chu": ""
   },
   "52001-20261007-000089": {
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1574557452752388146/avatar.jpg?ex=6b061466&is=6b04c2e6&hm=24c9dc59699c2115e9006e7e5bc2050babec71a4a1a69f9fc9bd74c3a179c1d1&",
