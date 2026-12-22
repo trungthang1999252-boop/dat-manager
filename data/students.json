@@ -9251,12 +9251,12 @@
     "phien_recoverable_cars": [],
     "phien_permanent_reasons": [],
     "has_lythuyet": true,
-    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1583292932394328175/52001-20261116-000092_lythuyet.pdf?ex=6b2a7933&is=6b2927b3&hm=28039dc4f12ccd914ee824ab00813b932edeb7f46f559fb05d5e0edd3486800d&",
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584744517284794520/52001-20261116-000092_lythuyet.pdf?ex=6b2b23d8&is=6b29d258&hm=1688d350032f174eafa4992e1b28c5f179f23ae0d87cc26df39aec0d566bb948&",
     "pdf_url": null,
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "22/12/2026 01:21:37",
+    "updated_at": "22/12/2026 01:28:58",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -9270,9 +9270,9 @@
     "thoigian_dem_thieu": 2.0,
     "thoigian_tudong_thieu": 2.0,
     "has_phien_pdf": false,
-    "lythuyet_dat": false,
-    "lythuyet_status": "Không",
-    "lythuyet_reason": "Chưa đạt các môn: Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
+    "lythuyet_dat": true,
+    "lythuyet_status": "Đạt",
+    "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
     "totnghiep_details": {
       "dat_quangduong": {
         "name": "Số Km thực hành DAT",
@@ -9366,21 +9366,21 @@
       },
       "gio_cao_toc": {
         "name": "Giờ Cao Tốc",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt"
       },
       "van_toc_tb": {
         "name": "Vận tốc TB",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt"
@@ -9396,17 +9396,14 @@
     "totnghiep_failing": [
       "Số Km DAT (0.0/825 km)",
       "Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h))",
-      "Số ngày đường (0/5 ngày)",
-      "Giờ Cao Tốc",
-      "Km Cao Tốc",
-      "Vận tốc TB"
+      "Số ngày đường (0/5 ngày)"
     ],
     "totnghiep_has_pdf": true,
     "dieukien_totnghiep": "Không",
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/825 km), Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày), Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/825 km), Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày)",
     "lythuyet_pdf_filename": "52001-20261116-000092_lythuyet.pdf",
-    "msg_id": "1583292907803115675",
-    "msg_time": "2026-12-18T01:20:45.380000+00:00",
+    "msg_id": "1584744493523935234",
+    "msg_time": "2026-12-22T01:28:50.385000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "78A27162",
@@ -9416,7 +9413,7 @@
       "message": "Đã đẩy khóa CD_16C1 xuống xe 77C21923 thành công!"
     },
     "xe_phan_source": "lythuyet_pdf",
-    "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1583292932394328175/52001-20261116-000092_lythuyet.pdf"
+    "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584744517284794520/52001-20261116-000092_lythuyet.pdf"
   },
   "52001-20261116-000086": {
     "hoten": "TRẦN QUỐC THỜI",
@@ -9832,12 +9829,12 @@
     "phien_recoverable_cars": [],
     "phien_permanent_reasons": [],
     "has_lythuyet": true,
-    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1583293030499090442/52001-20261116-000097_lythuyet.pdf?ex=6b2a794a&is=6b2927ca&hm=32b878c8f7e249c6d0cb0b18eb87fc95dac7ec53de4be202889aa32c0109a0d8&",
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584744484577611836/52001-20261116-000097_lythuyet.pdf?ex=6b2b23d0&is=6b29d250&hm=f45d4357ad6984a81292d4399d271382c48184c8b50346cefd64d1a7bf40dfa9&",
     "pdf_url": null,
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "22/12/2026 01:21:38",
+    "updated_at": "22/12/2026 01:28:49",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -9851,9 +9848,9 @@
     "thoigian_dem_thieu": 2.0,
     "thoigian_tudong_thieu": 2.0,
     "has_phien_pdf": false,
-    "lythuyet_dat": false,
-    "lythuyet_status": "Không",
-    "lythuyet_reason": "Chưa đạt các môn: Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
+    "lythuyet_dat": true,
+    "lythuyet_status": "Đạt",
+    "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
     "totnghiep_details": {
       "dat_quangduong": {
         "name": "Số Km thực hành DAT",
@@ -9947,21 +9944,21 @@
       },
       "gio_cao_toc": {
         "name": "Giờ Cao Tốc",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt"
       },
       "van_toc_tb": {
         "name": "Vận tốc TB",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt"
@@ -9977,17 +9974,14 @@
     "totnghiep_failing": [
       "Số Km DAT (0.0/825 km)",
       "Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h))",
-      "Số ngày đường (0/5 ngày)",
-      "Giờ Cao Tốc",
-      "Km Cao Tốc",
-      "Vận tốc TB"
+      "Số ngày đường (0/5 ngày)"
     ],
     "totnghiep_has_pdf": true,
     "dieukien_totnghiep": "Không",
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/825 km), Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày), Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/825 km), Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày)",
     "lythuyet_pdf_filename": "52001-20261116-000097_lythuyet.pdf",
-    "msg_id": "1583293004230172743",
-    "msg_time": "2026-12-18T01:21:08.370000+00:00",
+    "msg_id": "1584744464591888385",
+    "msg_time": "2026-12-22T01:28:43.487000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "77C21923",
@@ -9997,7 +9991,7 @@
       "message": "Đã đẩy khóa CD_16C1 xuống xe 77C21923 thành công!"
     },
     "xe_phan_source": "lythuyet_pdf",
-    "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1583293030499090442/52001-20261116-000097_lythuyet.pdf"
+    "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584744484577611836/52001-20261116-000097_lythuyet.pdf"
   },
   "52001-20261116-000095": {
     "hoten": "ĐÀO DUY TUẤN",
@@ -10027,12 +10021,12 @@
     "phien_recoverable_cars": [],
     "phien_permanent_reasons": [],
     "has_lythuyet": true,
-    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1583293061381754902/52001-20261116-000095_lythuyet.pdf?ex=6b2a7951&is=6b2927d1&hm=074a8f9a715700834763774e90919d679476344880a95a4388243347dd172893&",
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584744454353330358/52001-20261116-000095_lythuyet.pdf?ex=6b2b23c9&is=6b29d249&hm=12156b6c749b7610c3ef694e4a84dfa7ef7320f0983dc84793d1ce654438f1c6&",
     "pdf_url": null,
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "22/12/2026 01:21:39",
+    "updated_at": "22/12/2026 01:28:41",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -10046,9 +10040,9 @@
     "thoigian_dem_thieu": 2.0,
     "thoigian_tudong_thieu": 2.0,
     "has_phien_pdf": false,
-    "lythuyet_dat": false,
-    "lythuyet_status": "Không",
-    "lythuyet_reason": "Chưa đạt các môn: Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
+    "lythuyet_dat": true,
+    "lythuyet_status": "Đạt",
+    "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
     "totnghiep_details": {
       "dat_quangduong": {
         "name": "Số Km thực hành DAT",
@@ -10142,21 +10136,21 @@
       },
       "gio_cao_toc": {
         "name": "Giờ Cao Tốc",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt"
       },
       "van_toc_tb": {
         "name": "Vận tốc TB",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt"
@@ -10172,17 +10166,14 @@
     "totnghiep_failing": [
       "Số Km DAT (0.0/825 km)",
       "Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h))",
-      "Số ngày đường (0/5 ngày)",
-      "Giờ Cao Tốc",
-      "Km Cao Tốc",
-      "Vận tốc TB"
+      "Số ngày đường (0/5 ngày)"
     ],
     "totnghiep_has_pdf": true,
     "dieukien_totnghiep": "Không",
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/825 km), Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày), Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/825 km), Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày)",
     "lythuyet_pdf_filename": "52001-20261116-000095_lythuyet.pdf",
-    "msg_id": "1583293040838181007",
-    "msg_time": "2026-12-18T01:21:17.098000+00:00",
+    "msg_id": "1584744432400343090",
+    "msg_time": "2026-12-22T01:28:35.812000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "77C21923",
@@ -10192,7 +10183,7 @@
       "message": "Đã đẩy khóa CD_16C1 xuống xe 77C21923 thành công!"
     },
     "xe_phan_source": "lythuyet_pdf",
-    "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1583293061381754902/52001-20261116-000095_lythuyet.pdf"
+    "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584744454353330358/52001-20261116-000095_lythuyet.pdf"
   },
   "52001-20261116-000091": {
     "hoten": "PHẠM CHÍ VỸ",
