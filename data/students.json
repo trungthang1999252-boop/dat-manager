@@ -14022,7 +14022,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "22/12/2026 01:39:41",
+    "updated_at": "22/12/2026 01:44:42",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -14036,9 +14036,9 @@
     "thoigian_dem_thieu": 2.0,
     "thoigian_tudong_thieu": 2.0,
     "has_phien_pdf": false,
-    "lythuyet_dat": false,
-    "lythuyet_status": "Không",
-    "lythuyet_reason": "Chưa đạt các môn: Note Cabin (Bài cabin)",
+    "lythuyet_dat": true,
+    "lythuyet_status": "Đạt",
+    "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
     "totnghiep_details": {
       "dat_quangduong": {
         "name": "Số Km thực hành DAT",
@@ -14104,13 +14104,13 @@
       },
       "note_cabin": {
         "name": "Note Cabin (Bài cabin)",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "2/8 bài (2,3)",
+        "value": "8/8 bài (1,2,3,4,5,6,7,8)",
         "source": "laixetrungbo.net",
-        "detail": "2/8 bài (2,3) — Chưa đủ 8 bài (laixetrungbo.net)"
+        "detail": "8/8 bài (1,2,3,4,5,6,7,8) — Đạt (Cập nhật từ laixetrungbo.net)"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
@@ -14118,9 +14118,9 @@
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "1h25p / 2h00p (7 buổi)",
+        "value": "2h45p / 2h00p (8 buổi)",
         "source": "laixetrungbo.net",
-        "detail": "1h25p / 2h00p (7 buổi) — Đạt (laixetrungbo.net)"
+        "detail": "2h45p / 2h00p (8 buổi) — Đạt (laixetrungbo.net)"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
@@ -14177,12 +14177,11 @@
     "totnghiep_failing": [
       "Số Km DAT (0.0/825 km)",
       "Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h))",
-      "Số ngày đường (0/5 ngày)",
-      "Note Cabin (Bài cabin)"
+      "Số ngày đường (0/5 ngày)"
     ],
     "totnghiep_has_pdf": true,
     "dieukien_totnghiep": "Không",
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/825 km), Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày), Note Cabin (Bài cabin)",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/825 km), Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày)",
     "lythuyet_pdf_filename": "52001-20261116-000087_lythuyet.pdf",
     "msg_id": "1584744559257194586",
     "msg_time": "2026-12-22T01:29:06.057000+00:00",
@@ -14197,15 +14196,15 @@
     "xe_phan_source": "lythuyet_pdf",
     "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584744580476051588/52001-20261116-000087_lythuyet.pdf",
     "cabin_web_synced": true,
-    "cabin_web_sync_at": "22/12/2026 01:39:41",
-    "cabin_gio_str": "1h25p",
+    "cabin_web_sync_at": "22/12/2026 01:44:42",
+    "cabin_gio_str": "2h45p",
     "cabin_seconds": 9900,
     "cabin_threshold_seconds": 7200,
     "cabin_hours": 2.75,
-    "cabin_bai_hoan_thanh": "2,3",
-    "cabin_bai_count": 2,
-    "cabin_sessions_count": 7,
-    "cabin_dat": false,
+    "cabin_bai_hoan_thanh": "1,2,3,4,5,6,7,8",
+    "cabin_bai_count": 8,
+    "cabin_sessions_count": 8,
+    "cabin_dat": true,
     "cabin_last_session_end": "2026-12-19T08:24:00",
     "cabin_ghi_chu": "",
     "cabin_phien": [
@@ -14224,6 +14223,54 @@
         "gioVao": "06:58",
         "gioRa": "07:04",
         "giay": 360
+      },
+      {
+        "idBaiTap": 4,
+        "baiTap": "Bài lái đường đồi núi",
+        "ngay": "19/12/2026",
+        "gioVao": "07:04",
+        "gioRa": "07:09",
+        "giay": 300
+      },
+      {
+        "idBaiTap": 5,
+        "baiTap": "Bài lái xe lên, xuống phà",
+        "ngay": "19/12/2026",
+        "gioVao": "07:09",
+        "gioRa": "07:22",
+        "giay": 780
+      },
+      {
+        "idBaiTap": 6,
+        "baiTap": "Bài lái xe trên đường lầy",
+        "ngay": "19/12/2026",
+        "gioVao": "07:22",
+        "gioRa": "07:53",
+        "giay": 1860
+      },
+      {
+        "idBaiTap": 1,
+        "baiTap": "Bài tập lái xe tổng hợp",
+        "ngay": "19/12/2026",
+        "gioVao": "07:53",
+        "gioRa": "08:12",
+        "giay": 1140
+      },
+      {
+        "idBaiTap": 7,
+        "baiTap": "Bài lái xe trong điều kiện sương mù",
+        "ngay": "19/12/2026",
+        "gioVao": "08:12",
+        "gioRa": "08:16",
+        "giay": 240
+      },
+      {
+        "idBaiTap": 8,
+        "baiTap": "Lái xe qua đường ngập nước, lái xe qua ngầm",
+        "ngay": "19/12/2026",
+        "gioVao": "08:16",
+        "gioRa": "08:24",
+        "giay": 480
       }
     ],
     "caotoc_applies": true,
@@ -14234,7 +14281,83 @@
     "caotoc_van_toc_tb": 61.0,
     "caotoc_sessions_count": 1,
     "caotoc_dat": true,
-    "caotoc_ghi_chu": ""
+    "caotoc_ghi_chu": "",
+    "cabin_pull_last_result": {
+      "at": "22/12/2026 01:44:42",
+      "outcome": "success",
+      "message": "3/3 máy con đang hoạt động. Kéo dữ liệu: 1/1 học viên.",
+      "elapsed_seconds": 13,
+      "machines": [
+        {
+          "id": 2,
+          "name": "02",
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 1,
+          "note": null
+        },
+        {
+          "id": 3,
+          "name": "03",
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 8,
+          "note": null
+        },
+        {
+          "id": 24,
+          "name": "04",
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 0,
+          "note": null
+        }
+      ],
+      "before": {
+        "cabin": {
+          "seconds": 9900,
+          "thresholdSeconds": 7200,
+          "sessions": 7,
+          "eligible": true,
+          "lastSessionEnd": "2026-12-19T08:24:00"
+        },
+        "highway": {
+          "hasData": true,
+          "seconds": 3844,
+          "km": 65.11,
+          "sessions": 1,
+          "eligible": true
+        },
+        "highwayApplies": true
+      },
+      "after": {
+        "cabin": {
+          "seconds": 9900,
+          "thresholdSeconds": 7200,
+          "sessions": 8,
+          "eligible": true,
+          "lastSessionEnd": "2026-12-19T08:24:00"
+        },
+        "highway": {
+          "hasData": true,
+          "seconds": 3844,
+          "km": 65.11,
+          "sessions": 1,
+          "eligible": true
+        },
+        "highwayApplies": true
+      },
+      "changes": {
+        "cabinSecondsAdded": 0,
+        "cabinSessionsAdded": 1,
+        "cabinRecordsAdded": 9,
+        "cabinRecordsRemoved": 7,
+        "highwaySecondsAdded": 0,
+        "highwaySessionsAdded": 0,
+        "highwayKmAdded": 0.0
+      },
+      "warnings": []
+    }
   },
   "52001-20261116-000092": {
     "hoten": "PHẠM VIỆT QUỲNH",
