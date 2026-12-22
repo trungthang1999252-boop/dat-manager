@@ -867,32 +867,68 @@ def fetch_pdf_file(pdf_url, fname, student_key=None, url_field=None, force_downl
 
     return (dest_path, None) if os.path.exists(dest_path) else (None, "Không thể tải tệp PDF hợp lệ")
 
+def _find_local_lythuyet_pdf(student_obj):
+    """Tìm đường dẫn file PDF lý thuyết đã có sẵn trên ổ đĩa."""
+    if not student_obj:
+        return None
+    candidates = []
+    fname = student_obj.get('lythuyet_pdf_filename')
+    if fname:
+        candidates.append(os.path.join(DOWNLOADS_DIR, fname))
+    if student_obj.get('mahv'):
+        candidates.append(os.path.join(DOWNLOADS_DIR, f"{student_obj.get('mahv')}_lythuyet.pdf"))
+    if student_obj.get('cccd'):
+        candidates.append(os.path.join(DOWNLOADS_DIR, f"{student_obj.get('cccd')}_lythuyet.pdf"))
+    for p in candidates:
+        try:
+            if p and os.path.exists(p) and os.path.getsize(p) > 500:
+                return p
+        except Exception:
+            continue
+    return None
+
+
 def ensure_lythuyet_evaluated(student_obj, exempt_all_cabin=False, force_download=False, auto_save=True):
     """Tự động tải file PDF lý thuyết về máy và chấm điểm điều kiện thi tốt nghiệp."""
     if not student_obj:
         return student_obj
 
-    # Nếu đã được đánh giá trước đó và không yêu cầu bắt buộc tải lại: trả về ngay
-    if not force_download and student_obj.get('totnghiep_has_pdf') and student_obj.get('lythuyet_status') in ('Đạt', 'Không'):
+    local_pdf = _find_local_lythuyet_pdf(student_obj)
+    pdf_url = student_obj.get('lythuyet_pdf_url')
+
+    # Chỉ trả về cache ngay khi file PDF cục bộ đã được đánh giá và đã đồng bộ xe_phan từ PDF
+    if (
+        not force_download
+        and student_obj.get('totnghiep_has_pdf')
+        and student_obj.get('lythuyet_status') in ('Đạt', 'Không')
+        and (
+            (local_pdf and student_obj.get('xe_phan_source') == 'lythuyet_pdf')
+            or (not local_pdf and not pdf_url)
+        )
+    ):
         return student_obj
 
-    pdf_url = student_obj.get('lythuyet_pdf_url')
     fname = student_obj.get('lythuyet_pdf_filename') or f"{student_obj.get('mahv', 'HV')}_lythuyet.pdf"
 
     try:
+        if not force_download and local_pdf:
+            student_obj['lythuyet_pdf_filename'] = os.path.basename(local_pdf)
+            student_obj['has_lythuyet'] = True
+            student_obj = totnghiep_service.evaluate_student(student_obj, DOWNLOADS_DIR, exempt_all_cabin=exempt_all_cabin)
+            db.upsert_student(student_obj, auto_save=auto_save)
+            return student_obj
+
         if pdf_url:
             st_key = student_obj.get('mahv') or student_obj.get('cccd')
             dest_path, err = fetch_pdf_file(pdf_url, fname, student_key=st_key, url_field='lythuyet_pdf_url', force_download=force_download)
             if dest_path and os.path.exists(dest_path):
                 student_obj['lythuyet_pdf_filename'] = os.path.basename(dest_path)
                 student_obj['has_lythuyet'] = True
-                import totnghiep_service
                 student_obj = totnghiep_service.evaluate_student(student_obj, DOWNLOADS_DIR, exempt_all_cabin=exempt_all_cabin)
                 db.upsert_student(student_obj, auto_save=auto_save)
                 return student_obj
 
-        # Nếu đã có file sẵn trên ổ đĩa
-        import totnghiep_service
+        # Nếu đã có file sẵn trên ổ đĩa hoặc cần dọn trạng thái khi chưa có PDF
         student_obj = totnghiep_service.evaluate_student(student_obj, DOWNLOADS_DIR, exempt_all_cabin=exempt_all_cabin)
         db.upsert_student(student_obj, auto_save=auto_save)
     except Exception as e:
@@ -1152,17 +1188,39 @@ def get_students():
         with _init_lock:
             if not _has_initialized_totnghiep:
                 dirty = False
+                missing_lt_students = []
                 with db._lock:
                     snapshot_students = [dict(s) for s in db.students.values()]
                 for s in snapshot_students:
-                    if not s.get('totnghiep_has_pdf') or 'dat_quangduong' not in s.get('totnghiep_details', {}):
-                        fname = s.get('lythuyet_pdf_filename') or (f"{s.get('mahv')}_lythuyet.pdf" if s.get('mahv') else '')
-                        p = os.path.join(DOWNLOADS_DIR, fname) if fname else ''
-                        if p and os.path.exists(p):
-                            ensure_lythuyet_evaluated(s, auto_save=False)
-                            dirty = True
+                    local_p = _find_local_lythuyet_pdf(s)
+                    needs_eval = (
+                        not s.get('totnghiep_has_pdf')
+                        or 'dat_quangduong' not in s.get('totnghiep_details', {})
+                        or s.get('xe_phan_source') != 'lythuyet_pdf'
+                    )
+                    if local_p and needs_eval:
+                        ensure_lythuyet_evaluated(s, auto_save=False)
+                        dirty = True
+                    elif not local_p and s.get('lythuyet_pdf_url') and (not s.get('totnghiep_has_pdf') or s.get('xe_phan_source') != 'lythuyet_pdf'):
+                        missing_lt_students.append(s)
                 if dirty:
                     db._save()
+                if missing_lt_students and os.environ.get('DAT_TESTING') != '1':
+                    def _hydrate_missing_lythuyet_pdfs(targets):
+                        hydrated = 0
+                        for st_item in targets:
+                            try:
+                                upd = ensure_lythuyet_evaluated(dict(st_item), force_download=False, auto_save=False)
+                                if upd and upd.get('totnghiep_has_pdf'):
+                                    hydrated += 1
+                                    broadcast_live_event('student_updated', upd)
+                                    if hydrated % 5 == 0:
+                                        db._save()
+                            except Exception:
+                                pass
+                        if hydrated > 0:
+                            db._save()
+                    threading.Thread(target=_hydrate_missing_lythuyet_pdfs, args=(missing_lt_students,), daemon=True, name="HydrateLyThuyetPDFs").start()
                 _has_initialized_totnghiep = True
 
     # 2. Kiểm tra ETag 304 Not Modified
@@ -1434,8 +1492,11 @@ def query_student():
                 pdf_path = os.path.join(DOWNLOADS_DIR, fname)
 
         if pdf_path and os.path.exists(pdf_path):
-            import totnghiep_service
             car = totnghiep_service.extract_car_from_lythuyet_pdf(pdf_path)
+            if car:
+                clean_pdf_car = ds.clean_plate(car)
+                final_st['xe_phan'] = clean_pdf_car
+                final_st['xe_phan_source'] = 'lythuyet_pdf'
 
         if not car:
             car = final_st.get('xe_phan')
@@ -1462,7 +1523,7 @@ def query_student():
 
         clean_car = ds.clean_plate(car)
         res_daykhoa = ds.send_daykhoa(c_name, clean_car)
-        final_st['xe_phan'] = clean_car
+        final_st['last_daykhoa_car'] = clean_car
         final_st['last_daykhoa_time'] = datetime.now().strftime('%d/%m/%Y %H:%M:%S')
         final_st['last_daykhoa_res'] = res_daykhoa
         db.upsert_student(final_st, auto_save=True)
@@ -1749,8 +1810,11 @@ def daykhoa_api():
                     pdf_path = os.path.join(DOWNLOADS_DIR, fname)
 
             if pdf_path and os.path.exists(pdf_path):
-                import totnghiep_service
                 car = totnghiep_service.extract_car_from_lythuyet_pdf(pdf_path)
+                if car:
+                    clean_pdf_car = ds.clean_plate(car)
+                    st['xe_phan'] = clean_pdf_car
+                    st['xe_phan_source'] = 'lythuyet_pdf'
 
             if not car:
                 car = st.get('xe_phan')
@@ -1777,8 +1841,8 @@ def daykhoa_api():
         clean_car = ds.clean_plate(car)
         res_daykhoa = ds.send_daykhoa(final_course, clean_car)
 
-        # Cập nhật thông tin học viên
-        st['xe_phan'] = clean_car
+        # Cập nhật lịch sử /daykhoa (KHÔNG ghi đè xe_phan vì xe_phan phải luôn lấy từ file lý thuyết)
+        st['last_daykhoa_car'] = clean_car
         st['last_daykhoa_time'] = datetime.now().strftime('%d/%m/%Y %H:%M:%S')
         st['last_daykhoa_res'] = res_daykhoa
         db.upsert_student(st, auto_save=True)
@@ -1838,7 +1902,7 @@ def daykhoa_api():
                 updated_hvs = []
                 for s in all_students:
                     if (s.get('khoa') or '').strip().upper() == c_name.strip().upper():
-                        s['xe_phan'] = clean_car
+                        s['last_daykhoa_car'] = clean_car
                         s['last_daykhoa_time'] = now_str
                         s['last_daykhoa_res'] = res_dk
                         db.upsert_student(s, auto_save=False)
@@ -1899,11 +1963,13 @@ def daykhoa_api():
                 continue
 
             passed_students.append(s)
-            car = s.get('xe_phan')
+            pdf_path = _find_local_lythuyet_pdf(s)
+            if not pdf_path and s.get('lythuyet_pdf_url'):
+                s = ensure_lythuyet_evaluated(s, force_download=True)
+                pdf_path = _find_local_lythuyet_pdf(s)
+            car = totnghiep_service.extract_car_from_lythuyet_pdf(pdf_path) if pdf_path else None
             if not car:
-                fname = s.get('lythuyet_pdf_filename')
-                if fname and os.path.exists(os.path.join(DOWNLOADS_DIR, fname)):
-                    car = totnghiep_service.extract_car_from_lythuyet_pdf(os.path.join(DOWNLOADS_DIR, fname))
+                car = s.get('xe_phan')
             if car:
                 clean_c = ds.clean_plate(car)
                 c_k = (s.get('khoa') or '').strip()
@@ -1938,7 +2004,7 @@ def daykhoa_api():
                 res_dk = ds.send_daykhoa(c_name, c_plate)
                 now_str = datetime.now().strftime('%d/%m/%Y %H:%M:%S')
                 for hv in hvs:
-                    hv['xe_phan'] = c_plate
+                    hv['last_daykhoa_car'] = c_plate
                     hv['last_daykhoa_time'] = now_str
                     hv['last_daykhoa_res'] = res_dk
                     db.upsert_student(hv, auto_save=False)
@@ -2024,10 +2090,10 @@ def query_batch():
                 elif cmd_type == 'phien' and cached.get('pdf_url'):
                     results.append({'query': item_str, 'resolved_to': resolved_queries[item_str]['hoten'], 'success': True, 'student': cached, 'source': 'cache'})
                     matched_cached = True
-                elif cmd_type == 'lythuyet' and cached.get('lythuyet_pdf_url'):
+                elif cmd_type == 'lythuyet' and cached.get('lythuyet_pdf_url') and cached.get('totnghiep_has_pdf') and cached.get('xe_phan_source') == 'lythuyet_pdf':
                     results.append({'query': item_str, 'resolved_to': resolved_queries[item_str]['hoten'], 'success': True, 'student': cached, 'source': 'cache'})
                     matched_cached = True
-                elif cmd_type == 'combo' and (cached.get('quangduong', 0) > 0 or cached.get('thoigian', 0) > 0) and cached.get('lythuyet_pdf_url'):
+                elif cmd_type == 'combo' and (cached.get('quangduong', 0) > 0 or cached.get('thoigian', 0) > 0) and cached.get('lythuyet_pdf_url') and cached.get('totnghiep_has_pdf') and cached.get('xe_phan_source') == 'lythuyet_pdf':
                     results.append({'query': item_str, 'resolved_to': resolved_queries[item_str]['hoten'], 'success': True, 'student': cached, 'source': 'cache'})
                     matched_cached = True
 
@@ -2044,6 +2110,8 @@ def query_batch():
             t_id = resolved_queries[it]['target']
             if t_id in scanned_found:
                 saved = db.upsert_student(scanned_found[t_id])
+                if saved and (cmd_type == 'lythuyet' or saved.get('lythuyet_pdf_url')):
+                    saved = ensure_lythuyet_evaluated(saved, force_download=(cmd_type == 'lythuyet'), auto_save=True)
                 results.append({'query': it, 'resolved_to': resolved_queries[it]['hoten'], 'success': True, 'student': saved, 'source': 'discord_history'})
             else:
                 still_pending.append(it)
@@ -2646,11 +2714,14 @@ def sync_from_discord():
 
         if is_my_student and hoten and (mahv or cccd):
             s['is_my_query'] = True
+            prev_st = db.find_student(mahv) or db.find_student(cccd) or db.find_student(hoten)
+            prev_lt_url = prev_st.get('lythuyet_pdf_url') if prev_st else None
             st_saved = db.upsert_student(s, auto_save=False)
             if st_saved:
                 # Tự động tải PDF lý thuyết và cập nhật điều kiện tốt nghiệp ngay
                 if st_saved.get('lythuyet_pdf_url') or not st_saved.get('totnghiep_has_pdf'):
-                    ensure_lythuyet_evaluated(st_saved, auto_save=False)
+                    need_dl = bool(s.get('lythuyet_pdf_url') and s.get('lythuyet_pdf_url') != prev_lt_url)
+                    ensure_lythuyet_evaluated(st_saved, force_download=need_dl, auto_save=False)
             synced_count += 1
 
     if synced_count > 0:
@@ -3036,10 +3107,10 @@ def view_lythuyet_pdf(student_key):
     if err or not dest_path:
         return f"Lỗi tải PDF lý thuyết: {err}", 500
 
-    if force_refresh:
-        import totnghiep_service
+    if force_refresh or not st.get('totnghiep_has_pdf') or st.get('xe_phan_source') != 'lythuyet_pdf':
         st = totnghiep_service.evaluate_student(st, DOWNLOADS_DIR)
         db.upsert_student(st, auto_save=True)
+        broadcast_live_event('student_updated', st)
 
     return send_file(dest_path, mimetype='application/pdf')
 
@@ -3075,10 +3146,10 @@ def _resolve_student_pdf(kind, student_key, force_refresh=False):
     if err or not dest_path:
         return None, f"Lỗi tải PDF: {err}", 500
 
-    if kind == 'lythuyet' and force_refresh:
-        import totnghiep_service
+    if kind == 'lythuyet' and (force_refresh or not st.get('totnghiep_has_pdf') or st.get('xe_phan_source') != 'lythuyet_pdf'):
         st = totnghiep_service.evaluate_student(st, DOWNLOADS_DIR)
         db.upsert_student(st, auto_save=True)
+        broadcast_live_event('student_updated', st)
 
     return dest_path, None, 200
 
@@ -3283,8 +3354,12 @@ def _should_merge_remote_student(local_st, remote_st):
     if rem_ts > loc_ts:
         return True
     for fld in ('mahv', 'cccd', 'khoa', 'hang', 'lythuyet_pdf_url', 'pdf_url', 'xe_phan', 'lythuyet_pdf_filename'):
+        if fld == 'xe_phan' and remote_st.get('xe_phan_source') != 'lythuyet_pdf':
+            continue
         if remote_st.get(fld) and not local_st.get(fld):
             return True
+    if remote_st.get('xe_phan_source') == 'lythuyet_pdf' and local_st.get('xe_phan_source') != 'lythuyet_pdf':
+        return True
     for num_fld in ('quangduong', 'thoigian', 'thoigian_dem', 'thoigian_tudong'):
         if float(remote_st.get(num_fld, 0) or 0) > float(local_st.get(num_fld, 0) or 0):
             return True

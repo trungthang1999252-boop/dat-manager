@@ -40,23 +40,45 @@ ROW_DEFINITIONS = [
     ('hinh_cabin', 'Nhận diện Cabin (Hình cabin)', 681, True)  # Luôn miễn trừ theo yêu cầu của thầy
 ]
 
+_PLATE_PATTERN = re.compile(r'\b(\d{2}[A-Za-z]{1,2}(?:[-\s.]*\d){4,6})\b')
+_PLATE_STRICT_CHECK = re.compile(r'^\d{2}[A-Z]{1,2}\d{4,6}$')
+
+
+def _normalize_extracted_plate(raw_text):
+    """Chuẩn hóa và xác thực chuỗi biển số xe hợp lệ (vd: 77A24156, 81A-782.93 -> 81A78293)."""
+    if not raw_text:
+        return None
+    m_plate = _PLATE_PATTERN.search(raw_text)
+    if not m_plate:
+        return None
+    clean = re.sub(r'[^A-Za-z0-9]', '', m_plate.group(1)).upper()
+    if _PLATE_STRICT_CHECK.match(clean):
+        return clean
+    return None
+
+
 def _extract_car_from_doc(doc):
     """Trích xuất biển số xe từ đối tượng PyMuPDF Document đã mở."""
     if not doc:
         return None
     for page in doc:
         text = page.get_text()
-        m = re.search(r'Phân\s*Xe:\s*([^\n\r]+)', text, re.IGNORECASE)
-        if not m:
-            m = re.search(r'Biển\s*số\s*xe:\s*([^\n\r]+)', text, re.IGNORECASE)
-        if m:
-            raw_val = m.group(1).strip()
-            m_plate = re.search(r'\b(\d{2}[A-Za-z]{1,2}[-\s.]?\d{4,6})\b', raw_val)
-            if m_plate:
-                return re.sub(r'[^A-Za-z0-9]', '', m_plate.group(1)).upper()
-            clean = re.sub(r'[^A-Za-z0-9]', '', raw_val).upper()
-            if clean:
-                return clean
+        for m in re.finditer(r'(?:Phân\s*Xe|Biển\s*số\s*xe)\s*[:：][ \t]*([^\n\r]*)', text, re.IGNORECASE):
+            same_line = (m.group(1) or '').strip()
+            plate = _normalize_extracted_plate(same_line)
+            if plate:
+                return plate
+            # Nếu nhãn ở cuối dòng và giá trị biển số nằm ngay đầu dòng kế tiếp
+            if not same_line:
+                after = text[m.end():]
+                next_line_m = re.match(r'[ \t]*\r?\n[ \t]*([^\n\r]+)', after)
+                if next_line_m:
+                    next_line = next_line_m.group(1).strip()
+                    m_start_plate = re.match(r'^(\d{2}[A-Za-z]{1,2}(?:[-\s.]*\d){4,6})\b', next_line)
+                    if m_start_plate:
+                        plate = _normalize_extracted_plate(m_start_plate.group(1))
+                        if plate:
+                            return plate
     return None
 
 
@@ -362,12 +384,17 @@ def evaluate_student(student_record, downloads_dir, exempt_all_cabin=False):
 
     has_pdf = False
     lt_fails = []
+    was_evaluated_from_pdf = bool(
+        student_record.get('totnghiep_has_pdf')
+        and student_record.get('lythuyet_status') in ('Đạt', 'Không')
+    )
     if pdf_path and os.path.exists(pdf_path):
         has_pdf = True
         res = evaluate_pdf_file(pdf_path, exempt_all_cabin=exempt_all_cabin)
-        car = res.get('xe_phan')
-        if car:
+        if res.get('ketqua_totnghiep') in ('Đạt', 'Không'):
+            car = res.get('xe_phan') or ''
             student_record['xe_phan'] = car
+            student_record['xe_phan_source'] = 'lythuyet_pdf'
         pdf_details = res.get('details', {})
         if pdf_details:
             for k, v in pdf_details.items():
@@ -402,8 +429,16 @@ def evaluate_student(student_record, downloads_dir, exempt_all_cabin=False):
             }
         if student_record.get('lythuyet_pdf_url'):
             combined_failing.append("Đang chờ tải báo cáo lý thuyết")
+            if was_evaluated_from_pdf and student_record.get('xe_phan_source') != 'lythuyet_pdf':
+                student_record['xe_phan_source'] = 'lythuyet_pdf'
+            # Chỉ giữ xe_phan khi đã xác thực từ PDF lý thuyết; dọn sạch mọi biển số không rõ nguồn hoặc từ /daykhoa
+            if not was_evaluated_from_pdf and student_record.get('xe_phan_source') != 'lythuyet_pdf':
+                student_record['xe_phan'] = ''
+                student_record['xe_phan_source'] = ''
         else:
             combined_failing.append("Chưa tra cứu lý thuyết (/lythuyet)")
+            student_record['xe_phan'] = ''
+            student_record['xe_phan_source'] = ''
 
     # Đánh giá riêng phần Lý thuyết
     if has_pdf:

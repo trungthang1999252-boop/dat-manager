@@ -11,6 +11,7 @@ from datetime import datetime
 from functools import lru_cache
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
+DOWNLOADS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'downloads')
 BACKUP_DIR = os.path.join(DATA_DIR, 'backups')
 STUDENTS_FILE = os.path.join(DATA_DIR, 'students.json')
 ROSTER_FILE = os.path.join(DATA_DIR, 'roster.json')
@@ -306,6 +307,8 @@ class StudentDatabase:
                 if matched_k:
                     u = unique_students[matched_k]
                     for f, v in s.items():
+                        if f in ('xe_phan', 'xe_phan_source'):
+                            continue
                         if v and not u.get(f):
                             u[f] = v
                     if float(s.get('quangduong', 0.0) or 0.0) > float(u.get('quangduong', 0.0) or 0.0):
@@ -326,8 +329,12 @@ class StudentDatabase:
                         u['pdf_url'] = s['pdf_url']
                     if s.get('lythuyet_pdf_url') and not u.get('lythuyet_pdf_url'):
                         u['lythuyet_pdf_url'] = s['lythuyet_pdf_url']
-                    if s.get('xe_phan') and not u.get('xe_phan'):
+                    if s.get('xe_phan_source') == 'lythuyet_pdf' and u.get('xe_phan_source') != 'lythuyet_pdf':
+                        u['xe_phan'] = s.get('xe_phan') or ''
+                        u['xe_phan_source'] = 'lythuyet_pdf'
+                    elif s.get('xe_phan') and not u.get('xe_phan') and u.get('xe_phan_source') != 'lythuyet_pdf' and s.get('totnghiep_has_pdf'):
                         u['xe_phan'] = s['xe_phan']
+                        u['xe_phan_source'] = 'lythuyet_pdf'
                     if s.get('dieukien_totnghiep') in ('Đạt', 'Không') and u.get('dieukien_totnghiep') not in ('Đạt', 'Không'):
                         u['dieukien_totnghiep'] = s['dieukien_totnghiep']
                     if s.get('lythuyet_status') in ('Đạt', 'Không') and u.get('lythuyet_status') not in ('Đạt', 'Không'):
@@ -703,8 +710,7 @@ class StudentDatabase:
         # Đánh giá điều kiện thi tốt nghiệp từ PDF lý thuyết
         try:
             import totnghiep_service
-            downloads_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'downloads')
-            student = totnghiep_service.evaluate_student(student, downloads_dir)
+            student = totnghiep_service.evaluate_student(student, DOWNLOADS_DIR)
         except Exception as e:
             student['dieukien_totnghiep'] = student.get('dieukien_totnghiep', 'Chưa tra LT')
 
@@ -780,8 +786,17 @@ class StudentDatabase:
                             continue
                         if k == 'songay_dat' and not v and existing.get('songay_dat') is True:
                             continue
-                        # Bảo vệ kết quả lý thuyết và xe phân không bị ghi đè bởi lệnh tra DAT đơn thuần
-                        if k in ('lythuyet_status', 'dieukien_totnghiep', 'xe_phan', 'lythuyet_pdf_url', 'lythuyet_pdf_filename') and not v and existing.get(k):
+                        # Bảo vệ kết quả lý thuyết và xe phân: xe_phan CHỈ được cập nhật từ kết quả đọc PDF lý thuyết
+                        if k == 'xe_phan':
+                            if data.get('totnghiep_has_pdf') is True or data.get('xe_phan_source') == 'lythuyet_pdf':
+                                existing['xe_phan'] = v or ''
+                                existing['xe_phan_source'] = 'lythuyet_pdf'
+                            continue
+                        if k == 'xe_phan_source':
+                            if v == 'lythuyet_pdf':
+                                existing['xe_phan_source'] = 'lythuyet_pdf'
+                            continue
+                        if k in ('lythuyet_status', 'dieukien_totnghiep', 'lythuyet_pdf_url', 'lythuyet_pdf_filename') and not v and existing.get(k):
                             continue
                         if k in ('dieukien_totnghiep', 'lythuyet_status') and v in ('Chưa tra LT', 'Chưa tra', '') and existing.get(k) in ('Đạt', 'Không'):
                             continue

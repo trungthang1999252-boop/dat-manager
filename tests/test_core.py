@@ -1021,6 +1021,7 @@ class TestPdfViewerApi(unittest.TestCase):
             patch.object(database, "CONFIG_FILE", os.path.join(self.tmp_dir, "config.json")),
             patch.object(database, "SETTINGS_FILE", os.path.join(self.tmp_dir, "settings.json")),
             patch.object(database, "AUDIT_LOG_FILE", os.path.join(self.tmp_dir, "audit_log.json")),
+            patch.object(database, "DOWNLOADS_DIR", self.downloads_dir),
             patch.object(dat_app, "DOWNLOADS_DIR", self.downloads_dir),
         ]
         for p in self.patches:
@@ -1072,6 +1073,163 @@ class TestPdfViewerApi(unittest.TestCase):
 
         r_missing = self.client.get("/api/pdf_pages/phien/MISSING_ID")
         self.assertEqual(r_missing.status_code, 404)
+
+    def test_lythuyet_plate_extraction_daykhoa_isolation_and_pdf_sync(self):
+        import app as dat_app
+        try:
+            import pymupdf as fitz
+        except ImportError:
+            import fitz
+
+        # 1. Regex edge cases in extract_car_from_lythuyet_pdf
+        pdf_blank = os.path.join(self.downloads_dir, "lt_blank.pdf")
+        doc = fitz.open()
+        doc.new_page().insert_text((50, 50), "Phân Xe:\nTên đào tạo\nPHÁP LUẬT TT14")
+        doc.save(pdf_blank)
+        doc.close()
+        self.assertIsNone(totnghiep_service.extract_car_from_lythuyet_pdf(pdf_blank))
+
+        pdf_unassigned = os.path.join(self.downloads_dir, "lt_unassigned.pdf")
+        doc = fitz.open()
+        doc.new_page().insert_text((50, 50), "Phân Xe: Chưa phân xe\nTên đào tạo")
+        doc.save(pdf_unassigned)
+        doc.close()
+        self.assertIsNone(totnghiep_service.extract_car_from_lythuyet_pdf(pdf_unassigned))
+
+        pdf_fmt = os.path.join(self.downloads_dir, "lt_fmt.pdf")
+        doc = fitz.open()
+        doc.new_page().insert_text((50, 50), "Phân Xe: 77A-241.56 (TĐ)\nTên đào tạo")
+        doc.save(pdf_fmt)
+        doc.close()
+        self.assertEqual(totnghiep_service.extract_car_from_lythuyet_pdf(pdf_fmt), "77A24156")
+
+        pdf_nextline = os.path.join(self.downloads_dir, "lt_nextline.pdf")
+        doc = fitz.open()
+        doc.new_page().insert_text((50, 50), "Phân Xe:\n81A-782.93\nTên đào tạo")
+        doc.save(pdf_nextline)
+        doc.close()
+        self.assertEqual(totnghiep_service.extract_car_from_lythuyet_pdf(pdf_nextline), "81A78293")
+
+        # 2. evaluate_student overwrites wrong xe_phan from PDF, and clears /daykhoa-contaminated xe_phan
+        pdf_real = os.path.join(self.downloads_dir, "HV_LT_REAL_lythuyet.pdf")
+        doc = fitz.open()
+        doc.new_page().insert_text((50, 50), "Họ và tên: TEST REAL\nPhân Xe: 81A78293\nTên đào tạo")
+        doc.save(pdf_real)
+        doc.close()
+
+        st_real = {
+            "mahv": "HV_LT_REAL",
+            "hoten": "TEST REAL",
+            "khoa": "CD_TEST_LT",
+            "hang": "C1",
+            "lythuyet_pdf_url": "https://cdn.example.com/real.pdf",
+            "lythuyet_pdf_filename": "HV_LT_REAL_lythuyet.pdf",
+            "xe_phan": "77A36508",  # stale wrong plate
+        }
+        ev_real = totnghiep_service.evaluate_student(st_real, self.downloads_dir)
+        self.assertEqual(ev_real["xe_phan"], "81A78293")
+        self.assertEqual(ev_real["xe_phan_source"], "lythuyet_pdf")
+
+        # PDF with no car clears stale xe_phan
+        st_nocar = {
+            "mahv": "HV_LT_NOCAR",
+            "hoten": "TEST NOCAR",
+            "hang": "B",
+            "lythuyet_pdf_url": "https://cdn.example.com/blank.pdf",
+            "lythuyet_pdf_filename": "lt_blank.pdf",
+            "xe_phan": "77A21593",
+        }
+        ev_nocar = totnghiep_service.evaluate_student(st_nocar, self.downloads_dir)
+        self.assertEqual(ev_nocar["xe_phan"], "")
+        self.assertEqual(ev_nocar["xe_phan_source"], "lythuyet_pdf")
+
+        # Unverified remote record cannot overwrite verified PDF plate via upsert_student (even without local PDF)
+        with patch.object(dat_app.db, "_save"), patch.object(dat_app.db, "_save_roster"):
+            dat_app.db.upsert_student({
+                "mahv": "HV_CLOUD_SAFE",
+                "hoten": "CLOUD SAFE",
+                "khoa": "CD_TEST_LT",
+                "hang": "C1",
+                "lythuyet_pdf_url": "https://cdn.example.com/cloud.pdf",
+                "totnghiep_has_pdf": True,
+                "lythuyet_status": "Đạt",
+                "xe_phan": "81A78293",
+                "xe_phan_source": "lythuyet_pdf",
+            }, auto_save=False)
+            dat_app.db.upsert_student({
+                "mahv": "HV_CLOUD_SAFE",
+                "hoten": "CLOUD SAFE",
+                "khoa": "CD_TEST_LT",
+                "hang": "C1",
+                "lythuyet_pdf_url": "https://cdn.example.com/cloud.pdf",
+                "totnghiep_has_pdf": False,
+                "xe_phan": "77A21593",
+                "updated_at": "31/12/2026 23:59:59",
+            }, auto_save=False)
+            self.assertEqual(dat_app.db.find_student("HV_CLOUD_SAFE")["xe_phan"], "81A78293")
+            self.assertEqual(dat_app.db.find_student("HV_CLOUD_SAFE")["xe_phan_source"], "lythuyet_pdf")
+
+        # Contaminated /daykhoa record without PDF evaluation gets cleaned
+        st_dk_dirty = {
+            "mahv": "HV_DK_DIRTY",
+            "hoten": "DIRTY DK",
+            "khoa": "CD_TEST_LT",
+            "hang": "B",
+            "lythuyet_pdf_url": "https://cdn.example.com/missing.pdf",
+            "totnghiep_has_pdf": False,
+            "lythuyet_status": "Đang tải",
+            "xe_phan": "77A21593",
+            "last_daykhoa_res": {"success": True, "message": "Đã đẩy khóa CD_TEST_LT xuống xe 77A21593 thành công!"},
+        }
+        ev_dirty = totnghiep_service.evaluate_student(st_dk_dirty, self.downloads_dir)
+        self.assertEqual(ev_dirty["xe_phan"], "")
+
+        # 3. /api/daykhoa Case 2 must NOT overwrite xe_phan
+        with dat_app.db._lock:
+            dat_app.db.students["HV_LT_REAL"] = dict(ev_real)
+            dat_app.db.students["HV_NO_PDF"] = {
+                "mahv": "HV_NO_PDF",
+                "hoten": "NO PDF",
+                "khoa": "CD_TEST_LT",
+                "hang": "C1",
+            }
+        with patch.object(dat_app.ds, "send_daykhoa", return_value={"success": True, "message": "OK"}), \
+             patch.object(dat_app.db, "_save"):
+            r_dk2 = self.client.post("/api/daykhoa", json={"courses": ["CD_TEST_LT"], "biensoxe": "77A24156"})
+            self.assertEqual(r_dk2.status_code, 200)
+            self.assertTrue(r_dk2.get_json()["success"])
+            self.assertEqual(dat_app.db.find_student("HV_LT_REAL")["xe_phan"], "81A78293")
+            self.assertEqual(dat_app.db.find_student("HV_LT_REAL")["last_daykhoa_car"], "77A24156")
+            self.assertEqual(dat_app.db.find_student("HV_NO_PDF").get("xe_phan", ""), "")
+            self.assertEqual(dat_app.db.find_student("HV_NO_PDF")["last_daykhoa_car"], "77A24156")
+
+        # 4. /api/pdf_pages/lythuyet/<key> syncs xe_phan when PDF hadn't been evaluated yet
+        with dat_app.db._lock:
+            dat_app.db.students["HV_VIEW_SYNC"] = {
+                "mahv": "HV_VIEW_SYNC",
+                "hoten": "VIEW SYNC",
+                "khoa": "CD_TEST_LT",
+                "hang": "C1",
+                "lythuyet_pdf_url": "https://cdn.example.com/fmt.pdf",
+                "lythuyet_pdf_filename": "lt_fmt.pdf",
+                "totnghiep_has_pdf": False,
+                "xe_phan": "99Z99999",
+            }
+        with patch.object(dat_app, "fetch_pdf_file", return_value=(pdf_fmt, None)), \
+             patch.object(dat_app.db, "_save"):
+            r_vp = self.client.get("/api/pdf_pages/lythuyet/HV_VIEW_SYNC")
+            self.assertEqual(r_vp.status_code, 200)
+            synced = dat_app.db.find_student("HV_VIEW_SYNC")
+            self.assertEqual(synced["xe_phan"], "77A24156")
+            self.assertEqual(synced["xe_phan_source"], "lythuyet_pdf")
+            self.assertTrue(synced["totnghiep_has_pdf"])
+
+        # 5. UI guard check in templates/index.html
+        tpl_path = os.path.join(ROOT_DIR, "templates", "index.html")
+        with open(tpl_path, "r", encoding="utf-8") as f:
+            tpl_html = f.read()
+        self.assertIn("isVerifiedLtPlate", tpl_html)
+        self.assertIn("Biển số xe trong file lý thuyết", tpl_html)
 
 
 if __name__ == "__main__":

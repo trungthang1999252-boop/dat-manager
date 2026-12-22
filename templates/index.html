@@ -5347,10 +5347,12 @@ function createStudentRow(s, idx) {
                 ltCell = `<button onclick="reQueryStudent('${escapedTargetId}', 'lythuyet')" class="px-2 py-1 rounded-md text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 hover:bg-rose-200 transition inline-flex items-center shadow-2xs whitespace-nowrap" title="Bấm để tự động kiểm tra lý thuyết (/lythuyet)"><i class="fa-solid fa-arrows-rotate text-rose-600 mr-1"></i>Chưa Có (Tra)</button>`;
             }
 
-            if (s.xe_phan) {
+            const hasLtReport = Boolean(s.totnghiep_has_pdf || s.has_lythuyet || s.lythuyet_pdf_url);
+            const isVerifiedLtPlate = Boolean(s.xe_phan && hasLtReport && (s.totnghiep_has_pdf || s.xe_phan_source === 'lythuyet_pdf'));
+            if (isVerifiedLtPlate) {
                 const safeXe = escHtml(s.xe_phan);
                 const safeDayKhoaTime = escHtml(s.last_daykhoa_time || '');
-                ltCell = `<div class="inline-flex flex-col items-center">${ltCell}<span class="text-[9px] font-mono text-slate-700 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-300 mt-0.5 inline-flex items-center" title="Xe được phân: ${safeXe}${safeDayKhoaTime ? ' (Đã /daykhoa: ' + safeDayKhoaTime + ')' : ''}"><i class="fa-solid fa-car text-[8px] text-amber-600 mr-1"></i>${safeXe}</span></div>`;
+                ltCell = `<div class="inline-flex flex-col items-center">${ltCell}<span class="text-[9px] font-mono text-slate-700 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-300 mt-0.5 inline-flex items-center" title="Biển số xe trong file lý thuyết: ${safeXe}${safeDayKhoaTime ? ' (Đã /daykhoa: ' + safeDayKhoaTime + ')' : ''}"><i class="fa-solid fa-car text-[8px] text-amber-600 mr-1"></i>${safeXe}</span></div>`;
             }
 
 // 8. Báo cáo phiên học & Tự động đồng bộ phiên (/dongbo)
