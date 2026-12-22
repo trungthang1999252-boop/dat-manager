@@ -12840,7 +12840,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "22/12/2026 10:28:24",
+    "updated_at": "22/12/2026 11:33:40",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -13003,8 +13003,8 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/825 km), Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày), Note Cabin (Bài cabin), Giờ Cabin",
     "lythuyet_pdf_filename": "52001-20261116-000098_lythuyet.pdf",
-    "msg_id": "1584744592539131957",
-    "msg_time": "2026-12-22T01:29:13.992000+00:00",
+    "msg_id": "1584896683966472265",
+    "msg_time": "2026-12-22T11:33:35.414000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "78A27162",
@@ -13161,7 +13161,11 @@
         "highwayKmAdded": 0.0
       },
       "warnings": []
-    }
+    },
+    "suckhoe": "Chưa có dữ liệu",
+    "lich_trinh_ngay": [],
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584896704237412352/avatar.jpg?ex=6b2bb194&is=6b2a6014&hm=43336c91e817d03da35343e34374853822d6220448e4b58137f1f109c77eb406&",
+    "is_dat_embed": true
   },
   "52001-20261116-000084": {
     "hoten": "TRẦN VĂN CẢM",
