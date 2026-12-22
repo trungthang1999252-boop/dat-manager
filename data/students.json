@@ -12473,7 +12473,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "22/12/2026 17:21:28",
+    "updated_at": "22/12/2026 17:21:55",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -12487,9 +12487,9 @@
     "thoigian_dem_thieu": 2.0,
     "thoigian_tudong_thieu": 2.0,
     "has_phien_pdf": false,
-    "lythuyet_dat": false,
-    "lythuyet_status": "Không",
-    "lythuyet_reason": "Chưa đạt các môn: Note Cabin (Bài cabin), Giờ Cabin",
+    "lythuyet_dat": true,
+    "lythuyet_status": "Đạt",
+    "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
     "totnghiep_details": {
       "dat_quangduong": {
         "name": "Số Km thực hành DAT",
@@ -12555,23 +12555,23 @@
       },
       "note_cabin": {
         "name": "Note Cabin (Bài cabin)",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "5/8 bài (1,2,3,4,5)",
+        "value": "8/8 bài (1,2,3,4,5,6,7,8)",
         "source": "laixetrungbo.net",
-        "detail": "5/8 bài (1,2,3,4,5) — Chưa đủ 8 bài (laixetrungbo.net)"
+        "detail": "8/8 bài (1,2,3,4,5,6,7,8) — Đạt (Cập nhật từ laixetrungbo.net)"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "1h7p / 2h00p (6 buổi)",
+        "value": "2h15p / 2h00p (9 buổi)",
         "source": "laixetrungbo.net",
-        "detail": "1h7p / 2h00p (6 buổi) — Chưa đủ giờ (laixetrungbo.net)"
+        "detail": "2h15p / 2h00p (9 buổi) — Đạt (Cập nhật từ laixetrungbo.net)"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
@@ -12628,13 +12628,11 @@
     "totnghiep_failing": [
       "Số Km DAT (0.0/825 km)",
       "Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h))",
-      "Số ngày đường (0/5 ngày)",
-      "Note Cabin (Bài cabin)",
-      "Giờ Cabin"
+      "Số ngày đường (0/5 ngày)"
     ],
     "totnghiep_has_pdf": true,
     "dieukien_totnghiep": "Không",
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/825 km), Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày), Note Cabin (Bài cabin), Giờ Cabin",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/825 km), Thời gian DAT (thiếu 24.0h, thiếu đêm (0.0/2.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày)",
     "lythuyet_pdf_filename": "52001-20261116-000098_lythuyet.pdf",
     "msg_id": "1584896683966472265",
     "msg_time": "2026-12-22T11:33:35.414000+00:00",
@@ -12649,16 +12647,16 @@
     "xe_phan_source": "lythuyet_pdf",
     "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584744620716204202/52001-20261116-000098_lythuyet.pdf",
     "cabin_web_synced": true,
-    "cabin_web_sync_at": "22/12/2026 10:28:24",
-    "cabin_gio_str": "1h7p",
-    "cabin_seconds": 4020,
+    "cabin_web_sync_at": "22/12/2026 17:21:55",
+    "cabin_gio_str": "2h15p",
+    "cabin_seconds": 8100,
     "cabin_threshold_seconds": 7200,
-    "cabin_hours": 1.12,
-    "cabin_bai_hoan_thanh": "1,2,3,4,5",
-    "cabin_bai_count": 5,
-    "cabin_sessions_count": 6,
-    "cabin_dat": false,
-    "cabin_last_session_end": "2026-12-18T07:25:00",
+    "cabin_hours": 2.25,
+    "cabin_bai_hoan_thanh": "1,2,3,4,5,6,7,8",
+    "cabin_bai_count": 8,
+    "cabin_sessions_count": 9,
+    "cabin_dat": true,
+    "cabin_last_session_end": "2026-12-22T18:38:00",
     "cabin_ghi_chu": "",
     "cabin_phien": [
       {
@@ -12708,6 +12706,30 @@
         "gioVao": "07:08",
         "gioRa": "07:25",
         "giay": 1020
+      },
+      {
+        "idBaiTap": 6,
+        "baiTap": "Bài lái xe trên đường lầy",
+        "ngay": "22/12/2026",
+        "gioVao": "17:30",
+        "gioRa": "17:53",
+        "giay": 1380
+      },
+      {
+        "idBaiTap": 7,
+        "baiTap": "Bài lái xe trong điều kiện sương mù",
+        "ngay": "22/12/2026",
+        "gioVao": "17:53",
+        "gioRa": "18:36",
+        "giay": 2580
+      },
+      {
+        "idBaiTap": 8,
+        "baiTap": "Lái xe qua đường ngập nước, lái xe qua ngầm",
+        "ngay": "22/12/2026",
+        "gioVao": "18:36",
+        "gioRa": "18:38",
+        "giay": 120
       }
     ],
     "caotoc_applies": true,
@@ -12720,43 +12742,43 @@
     "caotoc_dat": true,
     "caotoc_ghi_chu": "",
     "cabin_pull_last_result": {
-      "at": "22/12/2026 10:28:24",
-      "outcome": "success",
-      "message": "3/3 máy con đang hoạt động. Kéo dữ liệu: 1/1 học viên.",
-      "elapsed_seconds": 12,
+      "at": "22/12/2026 17:21:55",
+      "outcome": "none",
+      "message": "0/3 máy con đang hoạt động. Máy con 02 không hoạt động (máy tắt hoặc mất mạng); Máy con 03 không hoạt động (máy tắt hoặc mất mạng); Máy con 04 không hoạt động (máy tắt hoặc mất mạng). Kéo dữ liệu: 1/1 học viên.",
+      "elapsed_seconds": 4,
       "machines": [
         {
           "id": 2,
           "name": "02",
-          "status": "online",
-          "responded": true,
-          "recordsOnCabin": 1,
-          "note": null
+          "status": "offline_machine",
+          "responded": null,
+          "recordsOnCabin": null,
+          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
         },
         {
           "id": 3,
           "name": "03",
-          "status": "online",
-          "responded": true,
-          "recordsOnCabin": 0,
-          "note": null
+          "status": "offline_machine",
+          "responded": null,
+          "recordsOnCabin": null,
+          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
         },
         {
           "id": 24,
           "name": "04",
-          "status": "online",
-          "responded": true,
-          "recordsOnCabin": 7,
-          "note": null
+          "status": "offline_machine",
+          "responded": null,
+          "recordsOnCabin": null,
+          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
         }
       ],
       "before": {
         "cabin": {
-          "seconds": 4020,
+          "seconds": 8100,
           "thresholdSeconds": 7200,
-          "sessions": 6,
-          "eligible": false,
-          "lastSessionEnd": "2026-12-18T07:25:00"
+          "sessions": 9,
+          "eligible": true,
+          "lastSessionEnd": "2026-12-22T18:38:00"
         },
         "highway": {
           "hasData": true,
@@ -12769,11 +12791,11 @@
       },
       "after": {
         "cabin": {
-          "seconds": 4020,
+          "seconds": 8100,
           "thresholdSeconds": 7200,
-          "sessions": 6,
-          "eligible": false,
-          "lastSessionEnd": "2026-12-18T07:25:00"
+          "sessions": 9,
+          "eligible": true,
+          "lastSessionEnd": "2026-12-22T18:38:00"
         },
         "highway": {
           "hasData": true,
@@ -12787,8 +12809,8 @@
       "changes": {
         "cabinSecondsAdded": 0,
         "cabinSessionsAdded": 0,
-        "cabinRecordsAdded": 8,
-        "cabinRecordsRemoved": 6,
+        "cabinRecordsAdded": 0,
+        "cabinRecordsRemoved": 0,
         "highwaySecondsAdded": 0,
         "highwaySessionsAdded": 0,
         "highwayKmAdded": 0.0
