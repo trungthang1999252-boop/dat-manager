@@ -53,7 +53,7 @@
     ],
     "lythuyet_dat": false,
     "lythuyet_pdf_filename": "52001-20261016-000040_lythuyet.pdf",
-    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1574236787231170630/52001-20261016-000040_lythuyet.pdf?ex=6b2a7c81&is=6b292b01&hm=850ab76dd2585305c951c90422a52ba253be26aaeda904eb92999d597f6d6aaf&",
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1574236787231170630/52001-20261016-000040_lythuyet.pdf?ex=6b1bfc01&is=6b1aaa81&hm=aa009668c8ff6e0acfdcb0f12cd5837073c6423a7ee0df22f3022b8bb4d36e5b&",
     "lythuyet_reason": "Đang chờ tải báo cáo lý thuyết",
     "lythuyet_status": "Đang tải",
     "mahv": "52001-20261016-000040",
@@ -285,7 +285,7 @@
     ],
     "lythuyet_dat": false,
     "lythuyet_pdf_filename": "52001-20261016-000088_lythuyet.pdf",
-    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576459692534792312/52001-20261016-000088_lythuyet.pdf?ex=6b2a00ff&is=6b28af7f&hm=ee3e0c24315254b14468504bac80934c287c5fc849d69f369724cbdaa583a424&",
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576459692534792312/52001-20261016-000088_lythuyet.pdf?ex=6b1c293f&is=6b1ad7bf&hm=7781c55ac4f348e798ab477d8248a517d21614c26c45161881d8de89d79b8bd4&",
     "lythuyet_reason": "Đang chờ tải báo cáo lý thuyết",
     "lythuyet_status": "Đang tải",
     "mahv": "52001-20261016-000088",
@@ -1552,10 +1552,10 @@
     "is_my_query": true,
     "ketqua": "Chưa tra DAT",
     "khoa": "CD_240B",
-    "lythuyet_dat": false,
+    "lythuyet_dat": true,
     "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1580744427499163739/52001-20261105-000026_lythuyet.pdf?ex=6b2a6e38&is=6b291cb8&hm=ecc7bc409d193da9f9025027de527cd23090d5434b4224dcb3cf923b53453369&",
-    "lythuyet_reason": "Đang chờ tải báo cáo lý thuyết",
-    "lythuyet_status": "Đang tải",
+    "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
+    "lythuyet_status": "Đạt",
     "mahv": "52001-20261105-000026",
     "ngaysinh": "22/03/1997",
     "note": "GV: Trần Thái Trung Thắng",
@@ -1618,121 +1618,107 @@
       },
       "phap_luat": {
         "name": "Pháp luật TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "ktlx": {
         "name": "Kỹ thuật lái xe TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "cau_tao": {
         "name": "Cấu tạo TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "dao_duc": {
         "name": "Đạo đức + PCCC TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "mo_phong": {
         "name": "Mô phỏng (LT)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "note_cabin": {
         "name": "Note Cabin (Bài cabin)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "da_nop_hd": {
         "name": "Đã nộp HĐ",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "gio_cao_toc": {
         "name": "Giờ Cao Tốc",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "van_toc_tb": {
         "name": "Vận tốc TB",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "FAIL",
         "exempt": true,
-        "rule": "Miễn trừ (Bỏ qua)",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Miễn trừ (Bỏ qua)"
       }
     },
     "totnghiep_failing": [
       "Số Km DAT (0.0/810 km)",
       "Thời gian DAT (thiếu 20.0h, thiếu đêm (0.0/3.0h), thiếu TĐ (0.0/2.0h))",
-      "Số ngày đường (0/5 ngày)",
-      "Đang chờ tải báo cáo lý thuyết"
+      "Số ngày đường (0/5 ngày)"
     ],
-    "totnghiep_has_pdf": false,
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/810 km), Thời gian DAT (thiếu 20.0h, thiếu đêm (0.0/3.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày), Đang chờ tải báo cáo lý thuyết",
-    "updated_at": "21/12/2026 12:01:11",
+    "totnghiep_has_pdf": true,
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/810 km), Thời gian DAT (thiếu 20.0h, thiếu đêm (0.0/3.0h), thiếu TĐ (0.0/2.0h)), Số ngày đường (0/5 ngày)",
+    "updated_at": "22/12/2026 00:13:08",
     "lythuyet_pdf_filename": "52001-20261105-000026_lythuyet.pdf",
-    "msg_id": "1584469495014101002",
-    "msg_time": "2026-12-21T07:16:05.631000+00:00",
+    "msg_id": "1584717824725622804",
+    "msg_time": "2026-12-21T23:42:52.048000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "77A23180",
@@ -1742,7 +1728,7 @@
       "message": "Đã đẩy khóa CD_240B xuống xe 77A24156 thành công!"
     },
     "suckhoe": "Chưa có dữ liệu",
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584469494733209692/avatar.jpg?ex=6b2a23b5&is=6b28d235&hm=79d98c9138aa0e203dee6993b54e02a6e2e9ceef8ce7bb814577e710447a6151&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584717824469762138/avatar.jpg?ex=6b2b0afb&is=6b29b97b&hm=d6298330ae65b895903539ef058fbbc751c7b83bc7a0a2fd3302319fbe3c3850&",
     "is_dat_embed": true
   },
   "52001-20261105-000028": {
@@ -5440,7 +5426,7 @@
     ],
     "lythuyet_dat": false,
     "lythuyet_pdf_filename": "52001-20261016-000041_lythuyet.pdf",
-    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576459957078069288/52001-20261016-000041_lythuyet.pdf?ex=6b2a013e&is=6b28afbe&hm=ad89672f371fd84ba467cd93c65e18b72e43119c6dc8328c0b550abf3b0939d9&",
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576459957078069288/52001-20261016-000041_lythuyet.pdf?ex=6b1c297e&is=6b1ad7fe&hm=87b676311158a90a672643d45a429fe747c5f1c7b347de11e7554859172bceea&",
     "lythuyet_reason": "Đang chờ tải báo cáo lý thuyết",
     "lythuyet_status": "Đang tải",
     "mahv": "52001-20261016-000041",
@@ -5672,7 +5658,7 @@
     ],
     "lythuyet_dat": false,
     "lythuyet_pdf_filename": "52001-20261016-000043_lythuyet.pdf",
-    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576459999876616192/52001-20261016-000043_lythuyet.pdf?ex=6b2a0149&is=6b28afc9&hm=47495cd013162db88839276dd9c2fe76b7095f3e6e1b94c31533705f3697b595&",
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576459999876616192/52001-20261016-000043_lythuyet.pdf?ex=6b1c2989&is=6b1ad809&hm=16235cc4954d666cfcc255941a80acea031715784fe5a1a4efb19df73f5b21d4&",
     "lythuyet_reason": "Đang chờ tải báo cáo lý thuyết",
     "lythuyet_status": "Đang tải",
     "mahv": "52001-20261016-000043",
@@ -5886,7 +5872,7 @@
     ],
     "lythuyet_dat": false,
     "lythuyet_pdf_filename": "52001-20261016-000039_lythuyet.pdf",
-    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576460034773090374/52001-20261016-000039_lythuyet.pdf?ex=6b2a0151&is=6b28afd1&hm=a0a01f51cfd1bbbd5fbf03fe92ce5f08394d1d0d663a1f3491ef1aaa3c3fc170&",
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576460034773090374/52001-20261016-000039_lythuyet.pdf?ex=6b1c2991&is=6b1ad811&hm=01ace9d711bdd198e5b04a9c97fa79dc8688cdad26add9ea64524cb0311fbdf0&",
     "lythuyet_reason": "Đang chờ tải báo cáo lý thuyết",
     "lythuyet_status": "Đang tải",
     "mahv": "52001-20261016-000039",
@@ -6121,7 +6107,7 @@
     ],
     "lythuyet_dat": false,
     "lythuyet_pdf_filename": "52001-20261016-000042_lythuyet.pdf",
-    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576460071007686856/52001-20261016-000042_lythuyet.pdf?ex=6b2a015a&is=6b28afda&hm=70769a7e160fd1a7c40afd56c964f49bfb299f03b2af01c58abef7b9d7794e2b&",
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576460071007686856/52001-20261016-000042_lythuyet.pdf?ex=6b1c299a&is=6b1ad81a&hm=d52d878da0fdab28b9e3a8b90fd8b8c0fd059c662b45ddbb3ed6c719ec28851e&",
     "lythuyet_reason": "Đang chờ tải báo cáo lý thuyết",
     "lythuyet_status": "Đang tải",
     "mahv": "52001-20261016-000042",
@@ -6311,7 +6297,7 @@
     "ketqua": "Đạt",
     "khoa": "CD_15C1",
     "lythuyet_dat": false,
-    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576459055319224363/52001-20261016-000101_lythuyet.pdf?ex=6b2a0067&is=6b28aee7&hm=43ae2fa20e65cb63293a91af076afa5acb19ec761f605f1e8b79e1e0ad3b6bf6&",
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576459055319224363/52001-20261016-000101_lythuyet.pdf?ex=6b1c28a7&is=6b1ad727&hm=f219156155990ca1846fe8d2843781b83a8cf6e7002435b84267f1cc69640137&",
     "lythuyet_reason": "Đang chờ tải báo cáo lý thuyết",
     "lythuyet_status": "Đang tải",
     "mahv": "52001-20261016-000101",
@@ -7279,7 +7265,7 @@
     ],
     "lythuyet_dat": false,
     "lythuyet_pdf_filename": "52001-20261016-000102_lythuyet.pdf",
-    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576459728089784441/52001-20261016-000102_lythuyet.pdf?ex=6b2a0108&is=6b28af88&hm=ad7230e671a41c3541ce646a229ef969b92a5f708ee4a6d6187047d0bfdc6072&",
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576459728089784441/52001-20261016-000102_lythuyet.pdf?ex=6b1c2948&is=6b1ad7c8&hm=23c2b0ae0ce190eef4ce9da33a4a92b8f99369407b14bc7e9e8f73a535cfdc2a&",
     "lythuyet_reason": "Đang chờ tải báo cáo lý thuyết",
     "lythuyet_status": "Đang tải",
     "mahv": "52001-20261016-000102",
@@ -7527,7 +7513,7 @@
     ],
     "lythuyet_dat": false,
     "lythuyet_pdf_filename": "52001-20261016-000100_lythuyet.pdf",
-    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576459760943894739/52001-20261016-000100_lythuyet.pdf?ex=6b2a0110&is=6b28af90&hm=1472040e461d8f5c02480ee66413c62fd69dcac9d06dcf51fdf16a2bcd4a624e&",
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576459760943894739/52001-20261016-000100_lythuyet.pdf?ex=6b1c2950&is=6b1ad7d0&hm=0d113e52c47f208111315b02e80fec920773128235e02978feada59c43a01173&",
     "lythuyet_reason": "Đang chờ tải báo cáo lý thuyết",
     "lythuyet_status": "Đang tải",
     "mahv": "52001-20261016-000100",
@@ -7946,7 +7932,7 @@
     "mahv": "52001-20261022-000008",
     "hoten": "LỮ THÀNH CÔNG",
     "lythuyet_pdf_filename": "52001-20261022-000008_lythuyet.pdf",
-    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577660904873402449/52001-20261022-000008_lythuyet.pdf?ex=6b2a6b37&is=6b2919b7&hm=3dfcb4bced6dec3133455b6834a7f6e04628a02fb4534172e996e6f184350889&",
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1577660904873402449/52001-20261022-000008_lythuyet.pdf?ex=6b115eb7&is=6b100d37&hm=7b858a48e6fc1a4e6250c99b3488645d3d117ef78c6fdf2b371a1fd9c6a95272&",
     "has_lythuyet": true,
     "msg_id": "1581668911525396672",
     "msg_time": "2026-12-13T13:47:34.495000+00:00",
@@ -8166,7 +8152,7 @@
     "mahv": "52001-20261022-000144",
     "hoten": "BÙI TƯỜNG TẤN",
     "lythuyet_pdf_filename": "52001-20261022-000144_lythuyet.pdf",
-    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1579111555663003718/52001-20261022-000144_lythuyet.pdf?ex=6b2a6c3d&is=6b291abd&hm=64c802ccf0a1fc262d92b9dcff4b9bbf8e60de6cf30301768e1e2af654d60e9e&",
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1579111555663003718/52001-20261022-000144_lythuyet.pdf?ex=6b1c947d&is=6b1b42fd&hm=16b46244bfdf71eacd4973649448e59336382af52d16f6bb59a909a1b8c1f2d8&",
     "has_lythuyet": true,
     "msg_id": "1580890583470309539",
     "msg_time": "2026-12-11T10:14:46.626000+00:00",
@@ -8361,7 +8347,7 @@
     "mahv": "52001-20261022-000149",
     "hoten": "NGUYỄN THANH TIÊN",
     "lythuyet_pdf_filename": "52001-20261022-000149_lythuyet.pdf",
-    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1579111529251348580/52001-20261022-000149_lythuyet.pdf?ex=6b2a6c37&is=6b291ab7&hm=b8e08e3112d0fd0d65364de3341f1cfbf2eac7fe1de6ad1adc8b447f4ec5552c&",
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1579111529251348580/52001-20261022-000149_lythuyet.pdf?ex=6b16a5b7&is=6b155437&hm=8dd8d0d02282a92a9aa04b5985841f326095fb273d3ff385a95f47f5c70ff08b&",
     "has_lythuyet": true,
     "msg_id": "1581668979225788546",
     "msg_time": "2026-12-13T13:47:50.636000+00:00",
@@ -8575,7 +8561,7 @@
     "mahv": "52001-20261022-000007",
     "hoten": "PHẠM VĂN CHĂN",
     "lythuyet_pdf_filename": "52001-20261022-000007_lythuyet.pdf",
-    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1579111496204419253/52001-20261022-000007_lythuyet.pdf?ex=6b2a6c2f&is=6b291aaf&hm=396a5441287a517b6274ee1e6db80b5f2fd22024539e5dfb4b11de7cceea2d5f&",
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1579111496204419253/52001-20261022-000007_lythuyet.pdf?ex=6b16a5af&is=6b15542f&hm=5ad86d7a3c6d4b2141d40a2895cfd3f2fa497030545ffac748f7249b497581f8&",
     "has_lythuyet": true,
     "msg_id": "1580830149950316675",
     "msg_time": "2026-12-11T06:14:38.152000+00:00",
