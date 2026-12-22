@@ -214,6 +214,147 @@ class TestParsersAndExports(unittest.TestCase):
         self.assertIn("77A15036", res["recoverable_cars"])
         self.assertTrue(res["has_permanent_error"])
 
+    def test_phien_service_ignores_table_ii_above_section_iii_and_spaced_pct(self):
+        import fitz
+
+        for same_page_no_err in (True, False):
+            doc = fitz.open()
+            p1 = doc.new_page(width=595, height=842)
+            self._insert_vn_text(p1, (50, 50), "Mã học viên: 52001-20261105-000113\nTên học viên: CHE MINH LOC\n2\nĐã lên TC")
+            # Bảng II nằm phía trên tiêu đề Mục III
+            x_cols = [50, 110, 260, 380, 540]
+            y_rows = [140, 170, 200]
+            for y in y_rows:
+                p1.draw_line((x_cols[0], y), (x_cols[-1], y))
+            for x in x_cols:
+                p1.draw_line((x, y_rows[0]), (x, y_rows[-1]))
+            self._insert_vn_text(p1, (55, 160), "STT")
+            self._insert_vn_text(p1, (115, 160), "Phiên đào tạo")
+            self._insert_vn_text(p1, (265, 160), "Biển số")
+            self._insert_vn_text(p1, (385, 160), "Trạng thái")
+            self._insert_vn_text(p1, (55, 190), "4")
+            self._insert_vn_text(p1, (115, 190), "16:47 -18:22(21/12/26)")
+            self._insert_vn_text(p1, (265, 190), "77A32212")
+            self._insert_vn_text(p1, (385, 190), "Đã lên TC Nhận diện 100 .0%")
+            self._insert_vn_text(p1, (50, 260), "III, THỐNG KÊ CÁC PHIÊN BỊ LỖI VÀ NGUYÊN NHÂN LỖI")
+            if same_page_no_err:
+                self._insert_vn_text(p1, (50, 285), "Không có phiên lỗi")
+            else:
+                p2 = doc.new_page(width=595, height=842)
+                self._insert_vn_text(p2, (50, 60), "Không có phiên lỗi")
+            pdf_bytes = doc.tobytes()
+            doc.close()
+
+            res = phien_service.analyze_phien_pdf(pdf_bytes)
+            self.assertTrue(res["success"])
+            self.assertEqual(res["so_phien_loi"], 0)
+            self.assertEqual(res["error_sessions"], [])
+            self.assertEqual(res["recoverable_cars"], [])
+            self.assertFalse(res["has_permanent_error"])
+            self.assertEqual(res["so_phien_hople"], 2)
+
+    def test_phien_service_parses_spaced_pct_and_deduplicates_table_iii(self):
+        import fitz
+
+        doc = fitz.open()
+        p1 = doc.new_page(width=595, height=842)
+        self._insert_vn_text(p1, (50, 50), "Mã học viên: 52001-20261012-000052\nSố phiên lỗi: 1")
+        self._insert_vn_text(p1, (50, 120), "III, THỐNG KÊ CÁC PHIÊN BỊ LỖI VÀ NGUYÊN NHÂN LỖI")
+        x_cols = [50, 140, 280, 390, 540]
+        y_rows = [145, 175, 205]
+        for y in y_rows:
+            p1.draw_line((x_cols[0], y), (x_cols[-1], y))
+        for x in x_cols:
+            p1.draw_line((x, y_rows[0]), (x, y_rows[-1]))
+        self._insert_vn_text(p1, (55, 165), "Mã lỗi")
+        self._insert_vn_text(p1, (145, 165), "Phiên đào tạo")
+        self._insert_vn_text(p1, (285, 165), "Biển số")
+        self._insert_vn_text(p1, (395, 165), "Trạng thái")
+        self._insert_vn_text(p1, (145, 195), "13:13 -16:11(18/11/26)")
+        self._insert_vn_text(p1, (285, 195), "76A33872(tđ)")
+        self._insert_vn_text(p1, (395, 195), "Chưa lên TC Nhận diện 89 .7%")
+
+        p2 = doc.new_page(width=595, height=842)
+        self._insert_vn_text(
+            p2,
+            (50, 50),
+            "CHI TIẾT TỪNG PHIÊN & LỘ TRÌNH\nPhiên #1\n18/11/2026 13:13-16:11\nChưa lên TC\nBiển số\n76A33872 (tđ)\nThời gian\n2h58\nQuãng đường\n107.96 km\nTỉ lệ nhận diện\n89.7% (35/39 ảnh)",
+        )
+        pdf_bytes = doc.tobytes()
+        doc.close()
+
+        class _FakeTable:
+            bbox = (50.0, 145.0, 540.0, 205.0)
+
+            @staticmethod
+            def extract():
+                return [
+                    ["Mã lỗi", "Phiên đào tạo", "Biển số", "Trạng thái"],
+                    ["", "13:13 -16:11(18/11/26)", "76A33872(tđ)", "ChưalênTC\nNhận diện 89 .7%"],
+                ]
+
+        def _fake_find_tables(self_page, *args, **kwargs):
+            return [_FakeTable()] if self_page.number == 0 else []
+
+        # Tránh phụ thuộc cách arial.ttf tách glyph dấu '.' xuống dòng khi find_tables() trích xuất PDF tự dựng
+        with patch.object(phien_service.fitz.Page, "find_tables", _fake_find_tables):
+            res = phien_service.analyze_phien_pdf(pdf_bytes)
+        self.assertTrue(res["success"])
+        self.assertEqual(res["so_phien_loi"], 1)
+        self.assertEqual(len(res["error_sessions"]), 1)
+        self.assertEqual(res["error_sessions"][0]["ma_loi"], "103")
+        self.assertAlmostEqual(res["error_sessions"][0]["nhan_dien_pct"], 89.7)
+        self.assertEqual(res["recoverable_cars"], ["76A33872"])
+
+    def test_auto_sync_disabled_blocks_worker_and_queue(self):
+        import app as dat_app
+
+        self.assertFalse(dat_app.auto_sync_enabled)
+
+        orig_pid = dat_app._worker_booted_pid
+        orig_testing = os.environ.get("DAT_TESTING")
+        try:
+            dat_app._worker_booted_pid = None
+            os.environ.pop("DAT_TESTING", None)
+            with patch.object(dat_app.auto_sync_mgr, "start_worker") as m_start, \
+                 patch.object(dat_app, "start_self_ping_worker"), \
+                 patch.object(dat_app, "start_periodic_cleanup_worker"), \
+                 patch.object(dat_app, "start_auto_cloud_sync_worker"), \
+                 patch.object(dat_app.threading, "Thread"), \
+                 patch.object(dat_app.ds, "_ensure_gateway_session_id", create=True):
+                dat_app.ensure_worker_background_services()
+                m_start.assert_not_called()
+        finally:
+            dat_app._worker_booted_pid = orig_pid
+            if orig_testing is None:
+                os.environ.pop("DAT_TESTING", None)
+            else:
+                os.environ["DAT_TESTING"] = orig_testing
+
+        tmp_pdf = os.path.join(tempfile.gettempdir(), "test_autosync_disabled.pdf")
+        with open(tmp_pdf, "wb") as f:
+            f.write(b"%PDF-1.4\n")
+        try:
+            st = {"mahv": "52001-20261105-000113", "hoten": "TEST", "pdf_url": "https://example.com/a.pdf"}
+            fake_analysis = {
+                "success": True,
+                "so_phien_hople": 1,
+                "so_phien_loi": 1,
+                "has_permanent_error": False,
+                "recoverable_cars": ["77A32212"],
+                "permanent_reasons": [],
+                "error_sessions": [{"ma_loi": "103", "biensoxe": "77A32212"}],
+            }
+            with patch.object(dat_app, "fetch_pdf_file", return_value=(tmp_pdf, None)), \
+                 patch.object(dat_app.phien_service, "analyze_phien_pdf", return_value=fake_analysis), \
+                 patch.object(dat_app.db, "upsert_student", side_effect=lambda obj, auto_save=True: dict(obj)), \
+                 patch.object(dat_app.auto_sync_mgr, "add_to_queue") as m_add:
+                dat_app.ensure_phien_evaluated(dict(st), auto_save=False)
+                m_add.assert_not_called()
+        finally:
+            if os.path.exists(tmp_pdf):
+                os.remove(tmp_pdf)
+
     def test_totnghiep_none_thoigian_thieu_and_pdf_close(self):
         st = {
             "hoten": "TEST",

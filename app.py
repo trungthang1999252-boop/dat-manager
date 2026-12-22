@@ -127,7 +127,10 @@ def ensure_worker_background_services():
             return
         _worker_booted_pid = cur_pid
         print(f"🚀 [WorkerBoot] Khởi động dịch vụ nền trong worker PID={cur_pid}...")
-        auto_sync_mgr.start_worker()
+        if auto_sync_enabled:
+            auto_sync_mgr.start_worker()
+        else:
+            print("⏸️ [WorkerBoot] Bỏ qua AutoSyncWorker vì auto_sync_enabled=False.")
         if os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_URL'):
             start_self_ping_worker()
         start_periodic_cleanup_worker()
@@ -973,7 +976,7 @@ def ensure_phien_evaluated(student_obj, force_download=False, auto_save=True):
                 student_obj['phien_permanent_reasons'] = analysis.get('permanent_reasons', [])
                 student_obj['phien_loi_detail'] = analysis.get('error_sessions', [])
                 saved = db.upsert_student(student_obj, auto_save=auto_save)
-                if saved and saved.get('phien_recoverable_cars') and not saved.get('has_permanent_error'):
+                if auto_sync_enabled and saved and saved.get('phien_recoverable_cars') and not saved.get('has_permanent_error'):
                     mahv_s = saved.get('mahv') or id_part
                     for car_p in saved.get('phien_recoverable_cars', []):
                         try:
@@ -2759,7 +2762,7 @@ def sync_from_discord():
 def auto_sync_toggle():
     return jsonify({
         'success': True,
-        'auto_sync_enabled': False
+        'auto_sync_enabled': bool(auto_sync_enabled)
     })
 
 @app.route('/api/filter_my_students', methods=['POST'])
