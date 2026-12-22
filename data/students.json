@@ -13334,7 +13334,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "22/12/2026 01:38:27",
+    "updated_at": "22/12/2026 01:43:48",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -13454,9 +13454,9 @@
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "0h55p (2 phiên)",
+        "value": "1h1p (2 phiên)",
         "source": "laixetrungbo.net",
-        "detail": "0h55p (2 phiên) — Đạt (laixetrungbo.net)"
+        "detail": "1h1p (2 phiên) — Đạt (laixetrungbo.net)"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
@@ -13474,9 +13474,9 @@
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "71.0 km/h",
+        "value": "64.0 km/h",
         "source": "laixetrungbo.net",
-        "detail": "71.0 km/h — Đạt (laixetrungbo.net)"
+        "detail": "64.0 km/h — Đạt (laixetrungbo.net)"
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
@@ -13508,7 +13508,7 @@
     "xe_phan_source": "lythuyet_pdf",
     "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1583651628387663933/52001-20261116-000093_lythuyet.pdf",
     "cabin_web_synced": true,
-    "cabin_web_sync_at": "22/12/2026 01:38:27",
+    "cabin_web_sync_at": "22/12/2026 01:43:48",
     "cabin_gio_str": "2h0p",
     "cabin_seconds": 7200,
     "cabin_threshold_seconds": 7200,
@@ -13594,14 +13594,90 @@
       }
     ],
     "caotoc_applies": true,
-    "caotoc_gio_str": "0h55p",
+    "caotoc_gio_str": "1h1p",
     "caotoc_seconds": 3687,
     "caotoc_hours": 1.02,
     "caotoc_km": 66.37,
-    "caotoc_van_toc_tb": 71.0,
+    "caotoc_van_toc_tb": 64.0,
     "caotoc_sessions_count": 2,
-    "caotoc_dat": false,
-    "caotoc_ghi_chu": ""
+    "caotoc_dat": true,
+    "caotoc_ghi_chu": "",
+    "cabin_pull_last_result": {
+      "at": "22/12/2026 01:43:48",
+      "outcome": "success",
+      "message": "3/3 máy con đang hoạt động. Kéo dữ liệu: 1/1 học viên.",
+      "elapsed_seconds": 16,
+      "machines": [
+        {
+          "id": 2,
+          "name": "02",
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 4,
+          "note": null
+        },
+        {
+          "id": 3,
+          "name": "03",
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 3,
+          "note": null
+        },
+        {
+          "id": 24,
+          "name": "04",
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 7,
+          "note": null
+        }
+      ],
+      "before": {
+        "cabin": {
+          "seconds": 7200,
+          "thresholdSeconds": 7200,
+          "sessions": 9,
+          "eligible": true,
+          "lastSessionEnd": "2026-12-19T07:09:00"
+        },
+        "highway": {
+          "hasData": true,
+          "seconds": 3687,
+          "km": 66.37,
+          "sessions": 2,
+          "eligible": true
+        },
+        "highwayApplies": true
+      },
+      "after": {
+        "cabin": {
+          "seconds": 7200,
+          "thresholdSeconds": 7200,
+          "sessions": 9,
+          "eligible": true,
+          "lastSessionEnd": "2026-12-19T07:09:00"
+        },
+        "highway": {
+          "hasData": true,
+          "seconds": 3687,
+          "km": 66.37,
+          "sessions": 2,
+          "eligible": true
+        },
+        "highwayApplies": true
+      },
+      "changes": {
+        "cabinSecondsAdded": 0,
+        "cabinSessionsAdded": 0,
+        "cabinRecordsAdded": 14,
+        "cabinRecordsRemoved": 11,
+        "highwaySecondsAdded": 0,
+        "highwaySessionsAdded": 0,
+        "highwayKmAdded": 0.0
+      },
+      "warnings": []
+    }
   },
   "52001-20261116-000089": {
     "hoten": "PHẠM VĂN NINH",
