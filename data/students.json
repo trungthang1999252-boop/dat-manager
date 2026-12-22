@@ -3032,12 +3032,12 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (698.4/810 km), Thời gian DAT (thiếu 1.4h), Số ngày đường (4/5 ngày)",
-    "updated_at": "22/12/2026 01:39:15",
+    "updated_at": "22/12/2026 02:41:26",
     "lythuyet_pdf_filename": "52001-20261105-000018_lythuyet.pdf",
-    "msg_id": "1582716014636957798",
-    "msg_time": "2026-12-16T11:08:23.331000+00:00",
-    "interaction_user_id": "1574670927948423262",
-    "interaction_username": "tranthang0234",
+    "msg_id": "1584762651915845642",
+    "msg_time": "2026-12-22T02:40:59.683000+00:00",
+    "interaction_user_id": "691682283056398377",
+    "interaction_username": "vy.phamxuankha",
     "xe_phan": "76A40337",
     "last_daykhoa_time": "18/12/2026 10:38:40",
     "last_daykhoa_res": {
@@ -3071,7 +3071,7 @@
         "phien": 1
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1582716062657544212/avatar.jpg?ex=6b23c2b2&is=6b227132&hm=5896ddc29c54df90bdf715a85160a3f8da8e142b9ef493f48962d97527a2f117&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584762674183544843/avatar.jpg?ex=6b2b34c0&is=6b29e340&hm=6190830b556dee3cf1abcb52c66173e8982f69f3c7d60a9d14ec60f0dbe4dcb2&",
     "is_dat_embed": true,
     "xe_phan_source": "lythuyet_pdf",
     "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1580744481290846319/52001-20261105-000018_lythuyet.pdf",
