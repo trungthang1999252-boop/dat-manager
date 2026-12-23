@@ -14954,7 +14954,7 @@
     "ketqua": "Chưa Đạt",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "23/12/2026 06:05:00",
+    "updated_at": "23/12/2026 07:31:29",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -15114,8 +15114,8 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (535.1/825 km), Thời gian DAT (thiếu 7.5h, thiếu TĐ (0.0/2.0h))",
     "lythuyet_pdf_filename": "52001-20261116-000001_lythuyet.pdf",
-    "msg_id": "1585176264229261402",
-    "msg_time": "2026-12-23T06:04:32.543000+00:00",
+    "msg_id": "1585198084017885255",
+    "msg_time": "2026-12-23T07:31:14.786000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "77C21923",
@@ -15246,7 +15246,7 @@
         "phien": 1
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585176307602300928/avatar.jpg?ex=6b2cb5fa&is=6b2b647a&hm=ad187c6e6e6165ac71b3e8383c0d73f37e319e8046e216f28e43af973a06ba87&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585198142914297888/avatar.jpg?ex=6b2cca50&is=6b2b78d0&hm=ce9773039ac860557ee28f2ab0be0fc33b8de0916b3eda618eb64b4c759e4d3b&",
     "is_dat_embed": true,
     "last_daykhoa_car": "78A27162"
   },
