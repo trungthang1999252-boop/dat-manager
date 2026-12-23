@@ -13151,7 +13151,7 @@
     "ketqua": "Chưa Đạt",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "23/12/2026 02:25:16",
+    "updated_at": "23/12/2026 02:31:14",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -13312,10 +13312,10 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (602.9/825 km), Thời gian DAT (thiếu 7.2h, thiếu đêm (1.5/2.0h), thiếu TĐ (1.0/2.0h)), Số ngày đường (4/5 ngày)",
     "lythuyet_pdf_filename": "52001-20261116-000093_lythuyet.pdf",
-    "msg_id": "1585120936758350008",
-    "msg_time": "2026-12-23T02:24:41.446000+00:00",
-    "interaction_user_id": "1547866401178517606",
-    "interaction_username": "nguyenvansy66913",
+    "msg_id": "1585122563003129882",
+    "msg_time": "2026-12-23T02:31:09.173000+00:00",
+    "interaction_user_id": "1574670927948423262",
+    "interaction_username": "tranthang0234",
     "xe_phan": "78A27162",
     "last_daykhoa_time": "22/12/2026 11:36:26",
     "last_daykhoa_res": {
@@ -13522,7 +13522,7 @@
         "phien": 2
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585120955506622589/avatar.jpg?ex=6b2c826d&is=6b2b30ed&hm=4d346f9a6e0c9f787d7b989e563f6da90715e27e4e3bd798f15f60dc9624a8bb&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585122581109801167/avatar.jpg?ex=6b2c83f1&is=6b2b3271&hm=8a9322ec8e28e13c8677637b1fd5c612a3bc2afc671c2f9b8b21172f18e129e6&",
     "is_dat_embed": true,
     "last_daykhoa_car": "78A27162"
   },
@@ -13559,7 +13559,7 @@
     "ketqua": "Chưa Đạt",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "23/12/2026 02:24:19",
+    "updated_at": "23/12/2026 02:31:16",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -13719,10 +13719,10 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (639.0/825 km), Thời gian DAT (thiếu 6.1h, thiếu đêm (1.2/2.0h))",
     "lythuyet_pdf_filename": "52001-20261116-000089_lythuyet.pdf",
-    "msg_id": "1585120733313634416",
-    "msg_time": "2026-12-23T02:23:52.941000+00:00",
-    "interaction_user_id": "1547866401178517606",
-    "interaction_username": "nguyenvansy66913",
+    "msg_id": "1585122572041986049",
+    "msg_time": "2026-12-23T02:31:11.328000+00:00",
+    "interaction_user_id": "1574670927948423262",
+    "interaction_username": "tranthang0234",
     "xe_phan": "78A27162",
     "last_daykhoa_time": "22/12/2026 11:36:26",
     "last_daykhoa_res": {
@@ -13867,7 +13867,7 @@
         "phien": 3
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585120752036876340/avatar.jpg?ex=6b2c823d&is=6b2b30bd&hm=9b8091712f7d2e6b56601a0e07e30050080c795d8f3b98d6083fe2aa06716e6d&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585122591339974686/avatar.jpg?ex=6b2c83f3&is=6b2b3273&hm=98a7cad0d5d473408c37ba9c6cab7259c02826097fcead53c6309dadac8759ba&",
     "is_dat_embed": true,
     "last_daykhoa_car": "78A27162"
   },
