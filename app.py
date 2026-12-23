@@ -140,6 +140,16 @@ def ensure_worker_background_services():
                 ds._ensure_gateway_session_id(wait_sec=0)
             except Exception:
                 pass
+        if hasattr(ds, 'refresh_command_index'):
+            def _warm_cmd_index():
+                try:
+                    if _IS_CLOUD_HOST:
+                        time.sleep(2.0)
+                    if ds.token:
+                        ds.refresh_command_index()
+                except Exception:
+                    pass
+            threading.Thread(target=_warm_cmd_index, daemon=True, name="DiscordCmdWarm").start()
         start_auto_cloud_sync_worker()
 
 
@@ -911,13 +921,14 @@ def ensure_lythuyet_evaluated(student_obj, exempt_all_cabin=False, force_downloa
     url_changed = bool(canonical_url and evaluated_url and evaluated_url != canonical_url)
     effective_force = bool(force_download or url_changed)
 
-    # Chỉ trả về cache ngay khi file PDF cục bộ đã được đánh giá, khớp URL và đã đồng bộ xe_phan từ PDF
+    # Chỉ trả về cache ngay khi hồ sơ đã được đánh giá PDF, khớp URL và đã đồng bộ xe_phan từ PDF
     if (
         not effective_force
+        and not exempt_all_cabin
         and student_obj.get('totnghiep_has_pdf')
         and student_obj.get('lythuyet_status') in ('Đạt', 'Không')
         and (
-            (local_pdf and student_obj.get('xe_phan_source') == 'lythuyet_pdf' and (not canonical_url or evaluated_url == canonical_url))
+            (student_obj.get('xe_phan_source') == 'lythuyet_pdf' and (not canonical_url or evaluated_url == canonical_url))
             or (not local_pdf and not pdf_url)
         )
     ):
@@ -954,6 +965,38 @@ def ensure_lythuyet_evaluated(student_obj, exempt_all_cabin=False, force_downloa
         print(f"Lỗi evaluate totnghiep: {e}")
 
     return student_obj
+
+
+def _resolve_student_daykhoa_car(student_obj, auto_save=True):
+    """Xác định biển số xe phân công cho học viên từ PDF lý thuyết (ưu tiên file cục bộ, rồi cache đã trích từ PDF)."""
+    if not student_obj:
+        return None, student_obj
+
+    pdf_path = _find_local_lythuyet_pdf(student_obj)
+    if pdf_path and os.path.exists(pdf_path):
+        car = totnghiep_service.extract_car_from_lythuyet_pdf(pdf_path)
+        if car:
+            clean_pdf_car = ds.clean_plate(car)
+            student_obj['xe_phan'] = clean_pdf_car
+            student_obj['xe_phan_source'] = 'lythuyet_pdf'
+            return clean_pdf_car, student_obj
+
+    if student_obj.get('xe_phan_source') == 'lythuyet_pdf' and student_obj.get('xe_phan'):
+        return ds.clean_plate(student_obj.get('xe_phan')), student_obj
+
+    if not pdf_path and student_obj.get('lythuyet_pdf_url'):
+        student_obj = ensure_lythuyet_evaluated(student_obj, force_download=True, auto_save=auto_save)
+        pdf_path = _find_local_lythuyet_pdf(student_obj)
+        if pdf_path and os.path.exists(pdf_path):
+            car = totnghiep_service.extract_car_from_lythuyet_pdf(pdf_path)
+            if car:
+                clean_pdf_car = ds.clean_plate(car)
+                student_obj['xe_phan'] = clean_pdf_car
+                student_obj['xe_phan_source'] = 'lythuyet_pdf'
+                return clean_pdf_car, student_obj
+
+    fallback_car = student_obj.get('xe_phan')
+    return (ds.clean_plate(fallback_car) if fallback_car else None), student_obj
 
 
 def ensure_phien_evaluated(student_obj, force_download=False, auto_save=True):
@@ -1497,33 +1540,8 @@ def query_student():
                 'resolved': resolved_info
             })
 
-        # Mở PDF lý thuyết để trích xuất xe
-        car = None
-        fname = final_st.get('lythuyet_pdf_filename')
-        candidate_paths = []
-        if fname:
-            candidate_paths.append(os.path.join(DOWNLOADS_DIR, fname))
-        if final_st.get('mahv'):
-            candidate_paths.append(os.path.join(DOWNLOADS_DIR, f"{final_st.get('mahv')}_lythuyet.pdf"))
-        if final_st.get('cccd'):
-            candidate_paths.append(os.path.join(DOWNLOADS_DIR, f"{final_st.get('cccd')}_lythuyet.pdf"))
-
-        pdf_path = next((p for p in candidate_paths if os.path.exists(p)), None)
-        if not pdf_path and final_st.get('lythuyet_pdf_url'):
-            final_st = ensure_lythuyet_evaluated(final_st, force_download=True)
-            fname = final_st.get('lythuyet_pdf_filename')
-            if fname and os.path.exists(os.path.join(DOWNLOADS_DIR, fname)):
-                pdf_path = os.path.join(DOWNLOADS_DIR, fname)
-
-        if pdf_path and os.path.exists(pdf_path):
-            car = totnghiep_service.extract_car_from_lythuyet_pdf(pdf_path)
-            if car:
-                clean_pdf_car = ds.clean_plate(car)
-                final_st['xe_phan'] = clean_pdf_car
-                final_st['xe_phan_source'] = 'lythuyet_pdf'
-
-        if not car:
-            car = final_st.get('xe_phan')
+        # Mở PDF lý thuyết (hoặc dùng cache xe_phan đã trích xuất từ PDF)
+        car, final_st = _resolve_student_daykhoa_car(final_st, auto_save=False)
 
         if not car:
             return jsonify({
@@ -1659,16 +1677,20 @@ def daykhoa_preview_api():
     if not course_students:
         return jsonify({'success': False, 'error': f'Không tìm thấy học viên nào thuộc các khóa {", ".join(courses_to_scan)}.'})
 
-    import totnghiep_service
     passed_students = []
     skipped_students = []
     car_groups = {}
     no_car_students = []
+    any_updated = False
 
     for s in course_students:
-        s = ensure_lythuyet_evaluated(s, force_download=False)
+        before_sig = (s.get('xe_phan'), s.get('xe_phan_source'), s.get('lythuyet_status'), s.get('totnghiep_has_pdf'))
+        s = ensure_lythuyet_evaluated(s, force_download=False, auto_save=False)
         is_lt_dat = bool(s.get('lythuyet_dat') is True or s.get('lythuyet_status') == 'Đạt')
         if not is_lt_dat:
+            if (s.get('xe_phan'), s.get('xe_phan_source'), s.get('lythuyet_status'), s.get('totnghiep_has_pdf')) != before_sig:
+                db.upsert_student(s, auto_save=False)
+                any_updated = True
             lt_st = s.get('lythuyet_status') or 'Chưa đạt'
             reason = s.get('lythuyet_reason') or ('Chưa hoàn thành đủ các môn lý thuyết bắt buộc' if lt_st == 'Không' else 'Chưa tra cứu lý thuyết (/lythuyet)')
             skipped_students.append({
@@ -1683,29 +1705,11 @@ def daykhoa_preview_api():
 
         passed_students.append(s)
 
-        # Trích xuất xe từ file PDF lý thuyết
-        car = None
-        fname = s.get('lythuyet_pdf_filename')
-        candidate_paths = []
-        if fname:
-            candidate_paths.append(os.path.join(DOWNLOADS_DIR, fname))
-        if s.get('mahv'):
-            candidate_paths.append(os.path.join(DOWNLOADS_DIR, f"{s.get('mahv')}_lythuyet.pdf"))
-        if s.get('cccd'):
-            candidate_paths.append(os.path.join(DOWNLOADS_DIR, f"{s.get('cccd')}_lythuyet.pdf"))
-
-        pdf_path = next((p for p in candidate_paths if os.path.exists(p)), None)
-        if not pdf_path and s.get('lythuyet_pdf_url'):
-            s = ensure_lythuyet_evaluated(s, force_download=True)
-            fname = s.get('lythuyet_pdf_filename')
-            if fname and os.path.exists(os.path.join(DOWNLOADS_DIR, fname)):
-                pdf_path = os.path.join(DOWNLOADS_DIR, fname)
-
-        if pdf_path and os.path.exists(pdf_path):
-            car = totnghiep_service.extract_car_from_lythuyet_pdf(pdf_path)
-
-        if not car:
-            car = s.get('xe_phan')
+        # Trích xuất xe từ file PDF lý thuyết (hoặc cache đã trích xuất từ PDF)
+        car, s = _resolve_student_daykhoa_car(s, auto_save=False)
+        if (s.get('xe_phan'), s.get('xe_phan_source'), s.get('lythuyet_status'), s.get('totnghiep_has_pdf')) != before_sig:
+            db.upsert_student(s, auto_save=False)
+            any_updated = True
 
         if car:
             clean_car = ds.clean_plate(car)
@@ -1725,6 +1729,9 @@ def daykhoa_preview_api():
                 'khoa': s.get('khoa', ''),
                 'reason': "Đã đạt lý thuyết nhưng không tìm thấy thông tin 'Phân Xe' trong PDF lý thuyết"
             })
+
+    if any_updated:
+        db._save()
 
     unique_cars = sorted(list(car_groups.keys()))
     car_groups_list = []
@@ -1816,32 +1823,7 @@ def daykhoa_api():
         if override_car:
             car = override_car
         else:
-            # Tìm file PDF trên đĩa
-            fname = st.get('lythuyet_pdf_filename')
-            candidate_paths = []
-            if fname:
-                candidate_paths.append(os.path.join(DOWNLOADS_DIR, fname))
-            if st.get('mahv'):
-                candidate_paths.append(os.path.join(DOWNLOADS_DIR, f"{st.get('mahv')}_lythuyet.pdf"))
-            if st.get('cccd'):
-                candidate_paths.append(os.path.join(DOWNLOADS_DIR, f"{st.get('cccd')}_lythuyet.pdf"))
-
-            pdf_path = next((p for p in candidate_paths if os.path.exists(p)), None)
-            if not pdf_path and st.get('lythuyet_pdf_url'):
-                st = ensure_lythuyet_evaluated(st, force_download=True)
-                fname = st.get('lythuyet_pdf_filename')
-                if fname and os.path.exists(os.path.join(DOWNLOADS_DIR, fname)):
-                    pdf_path = os.path.join(DOWNLOADS_DIR, fname)
-
-            if pdf_path and os.path.exists(pdf_path):
-                car = totnghiep_service.extract_car_from_lythuyet_pdf(pdf_path)
-                if car:
-                    clean_pdf_car = ds.clean_plate(car)
-                    st['xe_phan'] = clean_pdf_car
-                    st['xe_phan_source'] = 'lythuyet_pdf'
-
-            if not car:
-                car = st.get('xe_phan')
+            car, st = _resolve_student_daykhoa_car(st, auto_save=True)
 
         if not car:
             return jsonify({
@@ -1874,6 +1856,7 @@ def daykhoa_api():
 
         if res_daykhoa.get('success'):
             msg = res_daykhoa.get('message') or f"Đã gửi lệnh /daykhoa thành công cho học viên {st.get('hoten')} (Khóa: {final_course}, Xe: {clean_car})!"
+            db.log_audit('daykhoa_single', target=f'{final_course} -> {clean_car}', detail=msg, status='ok', ip=_get_client_ip())
             return jsonify({
                 'success': True,
                 'is_lt_dat': True,
@@ -1886,6 +1869,7 @@ def daykhoa_api():
             })
         else:
             err = res_daykhoa.get('error') or "Lỗi gửi lệnh /daykhoa tới Discord."
+            db.log_audit('daykhoa_single', target=f'{final_course} -> {clean_car}', detail=err, status='error', ip=_get_client_ip())
             return jsonify({
                 'success': False,
                 'is_lt_dat': True,
@@ -1947,16 +1931,33 @@ def daykhoa_api():
 
             db._save()
             sc = success_count_box[0]
+            fc = fail_count_box[0]
+            failed_msgs = [f"{r['course']}: {r['message']}" for r in results if not r['success']]
+            all_ok = (fc == 0 and (sc > 0 or len(courses_list) == 0))
+            summary_msg = (
+                f"Đã đẩy thành công {sc}/{len(courses_list)} khóa về xe {clean_car}!"
+                if all_ok
+                else f"Đẩy khóa về xe {clean_car}: {sc} thành công, {fc} lỗi ({' | '.join(failed_msgs)})"
+            )
+            db.log_audit(
+                'daykhoa_manual',
+                target=f"{', '.join(courses_list)} -> {clean_car}",
+                detail=summary_msg,
+                status='ok' if all_ok else 'error',
+                ip=_get_client_ip()
+            )
             return {
-                'success': (sc > 0 or len(courses_list) == 0),
+                'success': all_ok,
+                'partial_success': (sc > 0 and fc > 0),
                 'course': courses_list[0] if len(courses_list) == 1 else ', '.join(courses_list),
                 'courses': courses_list,
                 'biensoxe': clean_car,
                 'total_courses': len(courses_list),
                 'success_count': sc,
-                'fail_count': fail_count_box[0],
+                'fail_count': fc,
                 'results': results,
-                'message': f"Đã đẩy thành công {sc}/{len(courses_list)} khóa về xe {clean_car}!"
+                'error': (' | '.join(failed_msgs) if failed_msgs else None),
+                'message': summary_msg
             }
 
         success_count_box = [0]
@@ -1977,23 +1978,24 @@ def daykhoa_api():
         passed_students = []
         failed_students = []
         course_car_to_students = {}
+        any_case3_updated = False
 
-        import totnghiep_service
         for s in course_students:
-            s = ensure_lythuyet_evaluated(s, force_download=False)
+            before_sig = (s.get('xe_phan'), s.get('xe_phan_source'), s.get('lythuyet_status'), s.get('totnghiep_has_pdf'))
+            s = ensure_lythuyet_evaluated(s, force_download=False, auto_save=False)
             is_lt_dat = bool(s.get('lythuyet_dat') is True or s.get('lythuyet_status') == 'Đạt')
             if not is_lt_dat:
+                if (s.get('xe_phan'), s.get('xe_phan_source'), s.get('lythuyet_status'), s.get('totnghiep_has_pdf')) != before_sig:
+                    db.upsert_student(s, auto_save=False)
+                    any_case3_updated = True
                 failed_students.append(s.get('hoten') or s.get('mahv') or 'HV')
                 continue
 
             passed_students.append(s)
-            pdf_path = _find_local_lythuyet_pdf(s)
-            if not pdf_path and s.get('lythuyet_pdf_url'):
-                s = ensure_lythuyet_evaluated(s, force_download=True)
-                pdf_path = _find_local_lythuyet_pdf(s)
-            car = totnghiep_service.extract_car_from_lythuyet_pdf(pdf_path) if pdf_path else None
-            if not car:
-                car = s.get('xe_phan')
+            car, s = _resolve_student_daykhoa_car(s, auto_save=False)
+            if (s.get('xe_phan'), s.get('xe_phan_source'), s.get('lythuyet_status'), s.get('totnghiep_has_pdf')) != before_sig:
+                db.upsert_student(s, auto_save=False)
+                any_case3_updated = True
             if car:
                 clean_c = ds.clean_plate(car)
                 c_k = (s.get('khoa') or '').strip()
@@ -2001,6 +2003,9 @@ def daykhoa_api():
                 if pair not in course_car_to_students:
                     course_car_to_students[pair] = []
                 course_car_to_students[pair].append(s)
+
+        if any_case3_updated:
+            db._save()
 
         if not passed_students:
             return jsonify({
@@ -2043,17 +2048,37 @@ def daykhoa_api():
                     'message': res_dk.get('message') or res_dk.get('error')
                 })
             db._save()
-            db.log_audit('daykhoa_auto', target=', '.join(courses_list), detail=f"Đẩy {len(results)} xe, {len(passed_students)} HV đạt LT", ip=_get_client_ip())
+            sc = sum(1 for r in results if r.get('success'))
+            fc = len(results) - sc
+            failed_msgs = [f"{r['course']} ({r['biensoxe']}): {r['message']}" for r in results if not r.get('success')]
+            all_ok = (sc > 0 and fc == 0)
+            summary_msg = (
+                f"Đã đẩy thành công {sc}/{len(results)} xe ({len(passed_students)} HV đạt LT)"
+                if all_ok
+                else f"Đẩy khóa tự động: {sc}/{len(results)} xe thành công, {fc} xe lỗi ({' | '.join(failed_msgs)})"
+            )
+            db.log_audit(
+                'daykhoa_auto',
+                target=', '.join(courses_list),
+                detail=summary_msg,
+                status='ok' if all_ok else 'error',
+                ip=_get_client_ip()
+            )
 
             return {
-                'success': True,
+                'success': all_ok,
+                'partial_success': (sc > 0 and fc > 0),
                 'courses': courses_list,
                 'total_students': len(course_students),
                 'passed_count': len(passed_students),
                 'failed_count': len(failed_students),
                 'car_count': len(results),
+                'success_count': sc,
+                'fail_count': fc,
                 'cars_pushed': results,
-                'failed_students': failed_students
+                'failed_students': failed_students,
+                'error': (' | '.join(failed_msgs) if failed_msgs else None),
+                'message': summary_msg
             }
 
         if data.get('async'):

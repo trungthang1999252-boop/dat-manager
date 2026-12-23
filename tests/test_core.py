@@ -1420,6 +1420,175 @@ class TestPdfViewerApi(unittest.TestCase):
             self.assertEqual(st_drift["xe_phan"], "81A78293")
             self.assertEqual(st_drift["lythuyet_evaluated_url"], "https://cdn.example.com/att2/lt.pdf")
 
+    def test_daykhoa_command_schema_reply_parsing_and_cloud_cache(self):
+        import time
+        import app as dat_app
+        import discord_service
+
+        # 1. Cold DiscordDATService must resolve daykhoa to CMD_DAYKHOA_ID / CMD_DAYKHOA_VER (not CMD_DAT_ID)
+        svc = discord_service.DiscordDATService(token="fake_token_12345678901234567890")
+        svc._command_registry = {}
+        with patch.object(svc, "refresh_command_index", return_value=False):
+            cmd_id, cmd_ver = svc.get_command_info("daykhoa")
+        self.assertEqual(cmd_id, discord_service.CMD_DAYKHOA_ID)
+        self.assertEqual(cmd_ver, discord_service.CMD_DAYKHOA_VER)
+        self.assertNotEqual(cmd_id, discord_service.CMD_DAT_ID)
+
+        # 2a. send_daykhoa sends daykhoa schema, skips unrelated /dat and pending ⏳, matches ✅ reply
+        captured_payloads = []
+        ok_resp = MagicMock(status_code=204, text="")
+        poll_resp_ok = MagicMock(status_code=200)
+        poll_resp_ok.json.return_value = [
+            {
+                "id": "1001",
+                "author": {"id": discord_service.APP_ID, "username": "NLTB_Bot"},
+                "interaction": {"name": "dat"},
+                "content": "🔎 Đang xem 1 học viên của khóa CD_16C1…",
+            },
+            {
+                "id": "1002",
+                "author": {"id": discord_service.APP_ID, "username": "NLTB_Bot"},
+                "interaction": {"name": "daykhoa"},
+                "content": "⏳ Đang đẩy khóa CD_16C1 xuống xe 78A27162…",
+            },
+            {
+                "id": "1003",
+                "author": {"id": discord_service.APP_ID, "username": "NLTB_Bot"},
+                "interaction": {"name": "daykhoa"},
+                "content": "✅ Đẩy khóa **CD_16C1** xuống xe **78A27162**: **5/6** học viên đã xuống.",
+            },
+        ]
+        svc.latest_msg_id = "1000"
+        svc._latest_msg_ts = time.time()
+
+        def _capture_send(payload, **kwargs):
+            captured_payloads.append(payload)
+            return ok_resp
+
+        with patch.object(svc, "_ensure_gateway_session_id", return_value=None):
+            with patch.object(svc, "send_interaction", side_effect=_capture_send), \
+                 patch.object(svc, "_http_request", return_value=poll_resp_ok):
+                res_ok = svc.send_daykhoa("CD_16C1", "78A-271.62", timeout_sec=2.0)
+
+            self.assertTrue(res_ok["success"])
+            self.assertIn("5/6", res_ok["message"])
+            self.assertEqual(captured_payloads[0]["data"]["id"], discord_service.CMD_DAYKHOA_ID)
+            self.assertEqual(captured_payloads[0]["data"]["version"], discord_service.CMD_DAYKHOA_VER)
+
+            # 2b. Recognizes "chưa có học viên nào đủ điều điện" and ❌ as failure
+            poll_resp_typo = MagicMock(status_code=200)
+            poll_resp_typo.json.return_value = [
+                {
+                    "id": "1004",
+                    "author": {"id": discord_service.APP_ID, "username": "NLTB_Bot"},
+                    "interaction": {"name": "daykhoa"},
+                    "content": "File dữ liệu thông tin khoá CD_240B chưa có học viên nào đủ điều điện để chạy DAT cho xe 77A00403",
+                }
+            ]
+            with patch.object(svc, "send_interaction", return_value=ok_resp), \
+                 patch.object(svc, "_http_request", return_value=poll_resp_typo):
+                res_typo = svc.send_daykhoa("CD_240B", "77A00403", timeout_sec=2.0)
+            self.assertFalse(res_typo["success"])
+            self.assertIn("chưa có học viên nào đủ điều điện", res_typo["error"])
+
+            poll_resp_x = MagicMock(status_code=200)
+            poll_resp_x.json.return_value = [
+                {
+                    "id": "1005",
+                    "author": {"id": discord_service.APP_ID, "username": "NLTB_Bot"},
+                    "interaction": {"name": "daykhoa"},
+                    "content": "❌ Không tìm thấy xe 77A99999 trong hệ thống.",
+                }
+            ]
+            with patch.object(svc, "send_interaction", return_value=ok_resp), \
+                 patch.object(svc, "_http_request", return_value=poll_resp_x):
+                res_x = svc.send_daykhoa("CD_16C1", "77A99999", timeout_sec=2.0)
+            self.assertFalse(res_x["success"])
+            self.assertIn("Không tìm thấy xe", res_x["error"])
+
+            # 2c. HTTP 400 triggers refresh_command_index + single retry with refreshed version
+            svc._command_registry = {"daykhoa": {"id": discord_service.CMD_DAYKHOA_ID, "version": "stale_ver"}}
+            svc._last_cmd_refresh = time.time()
+            bad_400 = MagicMock(status_code=400, text='{"code": 10063, "message": "Unknown application command"}')
+            poll_resp_retry = MagicMock(status_code=200)
+            poll_resp_retry.json.return_value = [
+                {
+                    "id": "1006",
+                    "author": {"id": discord_service.APP_ID, "username": "NLTB_Bot"},
+                    "interaction": {"name": "daykhoa"},
+                    "content": "✅ Đẩy khóa **CD_16C1** xuống xe **77C21923**: **6/6** học viên đã xuống.",
+                }
+            ]
+            retry_payloads = []
+
+            def _fake_refresh():
+                svc._command_registry["daykhoa"] = {
+                    "id": discord_service.CMD_DAYKHOA_ID,
+                    "version": discord_service.CMD_DAYKHOA_VER,
+                }
+                svc._last_cmd_refresh = time.time()
+                return True
+
+            def _capture_retry_send(payload, **kwargs):
+                retry_payloads.append(payload)
+                return bad_400 if len(retry_payloads) == 1 else ok_resp
+
+            with patch.object(svc, "refresh_command_index", side_effect=_fake_refresh) as mock_ref, \
+                 patch.object(svc, "send_interaction", side_effect=_capture_retry_send) as mock_send, \
+                 patch.object(svc, "_http_request", return_value=poll_resp_retry):
+                res_retry = svc.send_daykhoa("CD_16C1", "77C21923", timeout_sec=2.0)
+            self.assertTrue(res_retry["success"])
+            mock_ref.assert_called_once()
+            self.assertEqual(mock_send.call_count, 2)
+            self.assertEqual(retry_payloads[0]["data"]["version"], "stale_ver")
+            self.assertEqual(retry_payloads[1]["data"]["version"], discord_service.CMD_DAYKHOA_VER)
+
+        # 3 & 4. Cloud cache preview skips PDF download & /api/daykhoa Case 2/3 propagate real errors
+        with dat_app.db._lock:
+            dat_app.db.students["HV_CLOUD_CACHE"] = {
+                "mahv": "HV_CLOUD_CACHE",
+                "hoten": "CLOUD CACHE",
+                "khoa": "CD_CLOUD_DK",
+                "hang": "C1",
+                "totnghiep_has_pdf": True,
+                "lythuyet_status": "Đạt",
+                "lythuyet_dat": True,
+                "xe_phan": "78A27162",
+                "xe_phan_source": "lythuyet_pdf",
+                "lythuyet_pdf_url": "https://cdn.example.com/att9/lt.pdf?ex=123",
+                "lythuyet_evaluated_url": "https://cdn.example.com/att9/lt.pdf",
+                "lythuyet_pdf_filename": "MISSING_ON_EPHEMERAL_DISK_lythuyet.pdf",
+            }
+
+        with patch.object(dat_app, "fetch_pdf_file", side_effect=AssertionError("Không được tải lại PDF khi cache hợp lệ!")):
+            r_prev = self.client.get("/api/daykhoa/preview?courses=CD_CLOUD_DK")
+        self.assertEqual(r_prev.status_code, 200)
+        prev_json = r_prev.get_json()
+        self.assertTrue(prev_json["success"])
+        self.assertEqual(prev_json["passed_count"], 1)
+        self.assertEqual(prev_json["unique_cars"], ["78A27162"])
+
+        with patch.object(dat_app.ds, "send_daykhoa", return_value={"success": False, "error": "Chưa có học viên nào đủ điều kiện"}), \
+             patch.object(dat_app.db, "_save"), \
+             patch.object(dat_app, "fetch_pdf_file", side_effect=AssertionError("Không được tải lại PDF khi cache hợp lệ!")):
+            r_c2 = self.client.post("/api/daykhoa", json={"courses": ["CD_CLOUD_DK"], "biensoxe": "78A27162"})
+            self.assertEqual(r_c2.status_code, 200)
+            j_c2 = r_c2.get_json()
+            self.assertFalse(j_c2["success"])
+            self.assertIn("Chưa có học viên nào đủ điều kiện", j_c2["error"])
+
+            saved_after_c2 = dat_app.db.find_student("HV_CLOUD_CACHE")
+            self.assertTrue(saved_after_c2["totnghiep_has_pdf"])
+            self.assertTrue(saved_after_c2["lythuyet_dat"])
+            self.assertEqual(saved_after_c2["lythuyet_status"], "Đạt")
+            self.assertEqual(saved_after_c2["xe_phan"], "78A27162")
+
+            r_c3 = self.client.post("/api/daykhoa", json={"courses": ["CD_CLOUD_DK"]})
+            self.assertEqual(r_c3.status_code, 200)
+            j_c3 = r_c3.get_json()
+            self.assertFalse(j_c3["success"])
+            self.assertIn("Chưa có học viên nào đủ điều kiện", j_c3["error"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

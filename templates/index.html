@@ -3952,7 +3952,7 @@
                     try {
                         const res = await fetch(`/api/live_updates?version=${_lastServerVersion}`, { signal: ctrl.signal });
                         if (res.ok) {
-                            const data = await res.json();
+                            const data = await safeJson(res);
                             if (data.has_update) {
                                 _lastServerVersion = data.version;
                                 await loadStats();
@@ -4400,7 +4400,7 @@ showToast('Đang khôi phục dữ liệu từ file sao lưu...');
 
                 });
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
 
@@ -4705,7 +4705,7 @@ try {
 
                 }
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
 
@@ -5993,7 +5993,7 @@ const queryCtrl = new AbortController();
 
                 }
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
 
@@ -6097,7 +6097,7 @@ try {
 
                 });
 
-const data = await res.json();
+const data = await safeJson(res);
 
                 if (data.success) {
 
@@ -6392,10 +6392,12 @@ async function openDayKhoaModal(targetCourse = null) {
                     const data = await safeJson(res);
                     if (data.success) {
                         successCount++;
-                        logItem.innerHTML = `<span class="text-emerald-400 font-bold">[${idx}/${total}]</span> <i class="fa-solid fa-circle-check text-emerald-400"></i> <span class="text-emerald-300">Khóa ${escHtml(cName)} ➔ Xe ${escHtml(data.biensoxe || rawPlate)}: Thành công!</span>`;
+                        const botReply = (data.results && data.results[0] && data.results[0].message) ? ` — ${escHtml(data.results[0].message)}` : '';
+                        logItem.innerHTML = `<span class="text-emerald-400 font-bold">[${idx}/${total}]</span> <i class="fa-solid fa-circle-check text-emerald-400"></i> <span class="text-emerald-300">Khóa ${escHtml(cName)} ➔ Xe ${escHtml(data.biensoxe || rawPlate)}: Thành công!${botReply}</span>`;
                     } else {
                         failCount++;
-                        logItem.innerHTML = `<span class="text-rose-400 font-bold">[${idx}/${total}]</span> <i class="fa-solid fa-circle-xmark text-rose-400"></i> <span class="text-rose-300">Khóa ${escHtml(cName)}: ${escHtml(data.error || 'Thất bại')}</span>`;
+                        const errDetail = data.error || (Array.isArray(data.results) ? data.results.filter(r => !r.success).map(r => r.message).filter(Boolean).join('; ') : '') || 'Thất bại';
+                        logItem.innerHTML = `<span class="text-rose-400 font-bold">[${idx}/${total}]</span> <i class="fa-solid fa-circle-xmark text-rose-400"></i> <span class="text-rose-300">Khóa ${escHtml(cName)}: ${escHtml(errDetail)}</span>`;
                     }
                 } catch (err) {
                     failCount++;
@@ -6411,15 +6413,25 @@ async function openDayKhoaModal(targetCourse = null) {
 
             execTitle.innerText = `Hoàn tất: ${successCount} khóa thành công, ${failCount} khóa lỗi!`;
             const finalLog = document.createElement('div');
-            finalLog.className = 'pt-1.5 text-emerald-400 font-bold border-t border-slate-700 flex items-center space-x-1.5';
-            finalLog.innerHTML = `<i class="fa-solid fa-check-double"></i><span>ĐÃ HOÀN TẤT ĐẨY ${total} KHÓA VỀ XE ${rawPlate.toUpperCase()}!</span>`;
+            if (failCount === 0 && successCount > 0) {
+                finalLog.className = 'pt-1.5 text-emerald-400 font-bold border-t border-slate-700 flex items-center space-x-1.5';
+                finalLog.innerHTML = `<i class="fa-solid fa-check-double"></i><span>ĐÃ HOÀN TẤT ĐẨY ${successCount}/${total} KHÓA VỀ XE ${escHtml(rawPlate.toUpperCase())}!</span>`;
+                showToast(`✅ Đã đẩy thành công ${successCount}/${total} khóa về xe ${rawPlate.toUpperCase()}!`);
+            } else if (successCount === 0) {
+                finalLog.className = 'pt-1.5 text-rose-400 font-bold border-t border-slate-700 flex items-center space-x-1.5';
+                finalLog.innerHTML = `<i class="fa-solid fa-circle-xmark"></i><span>ĐẨY KHÓA THẤT BẠI (0/${total} khóa thành công). Vui lòng xem chi tiết lỗi phía trên!</span>`;
+                showToast(`❌ Đẩy khóa về xe ${rawPlate.toUpperCase()} thất bại (${failCount}/${total} khóa lỗi)!`, false);
+            } else {
+                finalLog.className = 'pt-1.5 text-amber-400 font-bold border-t border-slate-700 flex items-center space-x-1.5';
+                finalLog.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i><span>HOÀN TẤT MỘT PHẦN: ${successCount}/${total} khóa thành công, ${failCount} khóa lỗi!</span>`;
+                showToast(`⚠️ Đã đẩy ${successCount}/${total} khóa về xe ${rawPlate.toUpperCase()}, còn ${failCount} khóa bị lỗi!`, false);
+            }
             logsBox.appendChild(finalLog);
             logsBox.scrollTop = logsBox.scrollHeight;
 
             if (runBtn) runBtn.disabled = false;
             if (footerBtn) footerBtn.disabled = false;
 
-            showToast(`✅ Đã đẩy thành công ${successCount}/${total} khóa về xe ${rawPlate.toUpperCase()}!`);
             await loadStudents();
         }
 
@@ -6560,7 +6572,8 @@ async function openDayKhoaModal(targetCourse = null) {
                     showToast(`✅ Đã đẩy ${courses.join(', ')} về xe ${biensoxe} thành công!`);
                     await loadStudents();
                 } else {
-                    showToast(`❌ Lỗi đẩy xe ${biensoxe}: ${data.error || 'Thất bại'}`, false);
+                    const errDetail = data.error || (Array.isArray(data.results) ? data.results.filter(r => !r.success).map(r => r.message).filter(Boolean).join('; ') : '') || 'Thất bại';
+                    showToast(`❌ Lỗi đẩy xe ${biensoxe}: ${errDetail}`, false);
                 }
             } catch (err) {
                 console.error('Lỗi executeSingleCarDayKhoa:', err);
@@ -6622,10 +6635,12 @@ async function openDayKhoaModal(targetCourse = null) {
                     const data = await safeJson(res);
                     if (data.success) {
                         successCount++;
-                        logItem.innerHTML = `<span class="text-emerald-400 font-bold">[Xe ${idx}/${totalCars}]</span> <i class="fa-solid fa-circle-check text-emerald-400"></i> <span class="text-emerald-300">Xe ${escHtml(car)} (${cg.count} HV): Thành công!</span>`;
+                        const botReply = (data.results && data.results[0] && data.results[0].message) ? ` — ${escHtml(data.results[0].message)}` : '';
+                        logItem.innerHTML = `<span class="text-emerald-400 font-bold">[Xe ${idx}/${totalCars}]</span> <i class="fa-solid fa-circle-check text-emerald-400"></i> <span class="text-emerald-300">Xe ${escHtml(car)} (${cg.count} HV): Thành công!${botReply}</span>`;
                     } else {
                         failCount++;
-                        logItem.innerHTML = `<span class="text-rose-400 font-bold">[Xe ${idx}/${totalCars}]</span> <i class="fa-solid fa-circle-xmark text-rose-400"></i> <span class="text-rose-300">Xe ${escHtml(car)}: ${escHtml(data.error || 'Thất bại')}</span>`;
+                        const errDetail = data.error || (Array.isArray(data.results) ? data.results.filter(r => !r.success).map(r => r.message).filter(Boolean).join('; ') : '') || 'Thất bại';
+                        logItem.innerHTML = `<span class="text-rose-400 font-bold">[Xe ${idx}/${totalCars}]</span> <i class="fa-solid fa-circle-xmark text-rose-400"></i> <span class="text-rose-300">Xe ${escHtml(car)}: ${escHtml(errDetail)}</span>`;
                     }
                 } catch (err) {
                     failCount++;
@@ -6641,15 +6656,25 @@ async function openDayKhoaModal(targetCourse = null) {
 
             execTitle.innerText = `Hoàn tất: ${successCount} xe thành công, ${failCount} xe lỗi!`;
             const finalLog = document.createElement('div');
-            finalLog.className = 'pt-1.5 text-emerald-400 font-bold border-t border-slate-700 flex items-center space-x-1.5';
-            finalLog.innerHTML = `<i class="fa-solid fa-check-double"></i><span>ĐÃ HOÀN TẤT ĐẨY KHÓA CHO TOÀN BỘ ${totalCars} XE TỪ FILE PDF!</span>`;
+            if (failCount === 0 && successCount > 0) {
+                finalLog.className = 'pt-1.5 text-emerald-400 font-bold border-t border-slate-700 flex items-center space-x-1.5';
+                finalLog.innerHTML = `<i class="fa-solid fa-check-double"></i><span>ĐÃ HOÀN TẤT ĐẨY KHÓA CHO TOÀN BỘ ${successCount}/${totalCars} XE TỪ FILE PDF!</span>`;
+                showToast(`✅ Đã đẩy khóa thành công cho ${successCount}/${totalCars} xe!`);
+            } else if (successCount === 0) {
+                finalLog.className = 'pt-1.5 text-rose-400 font-bold border-t border-slate-700 flex items-center space-x-1.5';
+                finalLog.innerHTML = `<i class="fa-solid fa-circle-xmark"></i><span>ĐẨY KHÓA THẤT BẠI (0/${totalCars} xe thành công). Vui lòng xem chi tiết lỗi phía trên!</span>`;
+                showToast(`❌ Đẩy khóa thất bại (${failCount}/${totalCars} xe lỗi)!`, false);
+            } else {
+                finalLog.className = 'pt-1.5 text-amber-400 font-bold border-t border-slate-700 flex items-center space-x-1.5';
+                finalLog.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i><span>HOÀN TẤT MỘT PHẦN: ${successCount}/${totalCars} xe thành công, ${failCount} xe lỗi!</span>`;
+                showToast(`⚠️ Đã đẩy ${successCount}/${totalCars} xe thành công, còn ${failCount} xe bị lỗi!`, false);
+            }
             logsBox.appendChild(finalLog);
             logsBox.scrollTop = logsBox.scrollHeight;
 
             runBtn.disabled = false;
-            runBtnText.innerText = '✅ Đã Hoàn Tất (Bấm Để Đẩy Lại)';
+            runBtnText.innerText = failCount === 0 ? '✅ Đã Hoàn Tất (Bấm Để Đẩy Lại)' : '🔁 Thử Đẩy Lại';
 
-            showToast(`✅ Đã đẩy khóa thành công cho ${successCount}/${totalCars} xe!`);
             await loadStudents();
         }
 
@@ -6850,7 +6875,7 @@ if (!res.ok) {
 
                 }
 
-const data = await res.json();
+const data = await safeJson(res);
 
                 if (data.success && (data.student || (data.students && data.students.length > 0))) {
 
@@ -6956,7 +6981,7 @@ if (!res.ok) {
 
                 }
 
-const data = await res.json();
+const data = await safeJson(res);
 
                 if (data.success && (data.student || (data.students && data.students.length > 0))) {
 
@@ -7454,7 +7479,7 @@ function _isStandalonePwa() {
                     const res = await fetch(`/api/pdf_pages/${kind}/${encodeURIComponent(key)}?t=${ts}`, {
                         credentials: 'same-origin'
                     });
-                    const data = await safeJson(res);
+                    const data = await res.json();
                     if (reqId !== _pdfViewerReqId) return;
 
                     if (!res.ok || !data || !data.success || !data.page_count) {
@@ -7798,7 +7823,7 @@ try {
 
                 const res = await fetch(`/api/totnghiep_details/${encodeURIComponent(studentKey)}?t=${Date.now()}${exemptParam}`);
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (!data.success || !data.student) {
 
@@ -8969,7 +8994,7 @@ function updateAutocompleteHighlight(items) {
 
                 const res = await fetch('/api/roster');
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
 
@@ -8993,7 +9018,7 @@ async function loadRoster() {
 
                 const res = await fetch('/api/roster');
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
 
@@ -9916,7 +9941,7 @@ try {
 
                 });
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
 
@@ -9970,7 +9995,7 @@ try {
 
                 });
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
 
@@ -10022,7 +10047,7 @@ async function saveOcrToRoster() {
 
                 });
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
 
@@ -10054,7 +10079,7 @@ async function deleteRosterStudent(key, name) {
 
                 const res = await fetch(`/api/roster/${encodeURIComponent(key)}`, { method: 'DELETE' });
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
 
@@ -10090,7 +10115,7 @@ async function clearRosterConfirm() {
 
                 const res = await fetch('/api/roster/clear', { method: 'POST' });
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
 
@@ -10210,7 +10235,7 @@ try {
 
                 });
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success && data.students && data.students.length > 0) {
 
@@ -10420,7 +10445,7 @@ try {
 
                 });
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
 
@@ -10581,7 +10606,7 @@ const selectIds = ['roster-pre-course-select', 'batch-image-course-select', 'syn
             // 2. Đang chạy cục bộ (localhost / IP LAN): hỏi backend lấy địa chỉ chuẩn
             try {
                 const res = await fetch('/api/lan_info');
-                const data = await res.json();
+                const data = await safeJson(res);
                 if (data.success && (data.public_url || data.lan_url)) {
                     const finalUrl = data.is_online && data.public_url ? data.public_url : data.lan_url;
                     _renderIphoneQr(finalUrl, Boolean(data.is_online));
@@ -11090,7 +11115,7 @@ function copyIphoneUrl() {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ mode: 'students', student_keys: [key] })
                 });
-                const data = await res.json();
+                const data = await safeJson(res);
                 if (data.success && data.success_count > 0) {
                     showToast(`✅ Đã cập nhật thành công file PDF mới nhất cho học viên ${name}!`);
                     await loadStudents();
@@ -11215,7 +11240,7 @@ Hành động này không thể hoàn tác!`;
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ courses: allSelected })
                 });
-                const data = await res.json();
+                const data = await safeJson(res);
                 if (data.success) {
                     showToast(`✅ ${data.message || `Đã xóa thành công ${data.deleted_count} học viên thuộc ${allSelected.length} khóa!`}`);
                     closeModal('delete-course-modal');
@@ -11280,7 +11305,7 @@ try {
 
                 });
 
-                const data = await res.json();
+                const data = await safeJson(res);
 
                 if (data.success) {
 

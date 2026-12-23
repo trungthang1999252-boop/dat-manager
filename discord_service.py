@@ -84,6 +84,24 @@ CMD_DONGBOTC_VER = "1573173098612662295"
 CMD_CABIN_ID = "1573173094867275819"
 CMD_CABIN_VER = "1573173098302152809"
 
+CMD_DAYKHOA_ID = "1573173094867275823"
+CMD_DAYKHOA_VER = "1573173098302152813"
+
+CMD_KIEMTRAXE_ID = "1573173095735500830"
+CMD_KIEMTRAXE_VER = "1573173098465992804"
+
+CMD_DINHVIXE_ID = "1573173094867275825"
+CMD_DINHVIXE_VER = "1573173098465992795"
+
+CMD_DONGBOCABIN_ID = "1573173095211077643"
+CMD_DONGBOCABIN_VER = "1573173098465992796"
+
+CMD_DAYGIAOVIEN_ID = "1573173094867275822"
+CMD_DAYGIAOVIEN_VER = "1573173098302152812"
+
+CMD_TIMKHOA_ID = "1573173096603713537"
+CMD_TIMKHOA_VER = "1573173098528768013"
+
 # Anti-Detection: Discord Desktop Client Headers & Super Properties
 DISCORD_SUPER_PROPERTIES = base64.b64encode(json.dumps({
     "os": "Windows",
@@ -545,11 +563,28 @@ class DiscordDATService:
             'lythuyet': (CMD_LYTHUYET_ID, CMD_LYTHUYET_VER),
             'capnhatkhoa': (CMD_CAPNHATKHOA_ID, CMD_CAPNHATKHOA_VER),
             'cabin': (CMD_CABIN_ID, CMD_CABIN_VER),
+            'daykhoa': (CMD_DAYKHOA_ID, CMD_DAYKHOA_VER),
+            'kiemtraxe': (CMD_KIEMTRAXE_ID, CMD_KIEMTRAXE_VER),
+            'dinhvixe': (CMD_DINHVIXE_ID, CMD_DINHVIXE_VER),
+            'dongbocabin': (CMD_DONGBOCABIN_ID, CMD_DONGBOCABIN_VER),
+            'daygiaovien': (CMD_DAYGIAOVIEN_ID, CMD_DAYGIAOVIEN_VER),
+            'timkhoa': (CMD_TIMKHOA_ID, CMD_TIMKHOA_VER),
             'xeonline': (CMD_XEONLINE_ID, CMD_XEONLINE_VER),
             'dongbo': (CMD_DONGBO_ID, CMD_DONGBO_VER),
             'dongbotc': (CMD_DONGBOTC_ID, CMD_DONGBOTC_VER),
         }
-        return defaults.get(cmd_name, (CMD_DAT_ID, CMD_DAT_VER))
+        if cmd_name in defaults:
+            return defaults[cmd_name]
+
+        tok = str(self.token or '').strip()
+        if len(tok) >= 30 and not self._is_session_mocked('get'):
+            self.refresh_command_index()
+            with self._registry_lock:
+                info = self._command_registry.get(cmd_name)
+                if info:
+                    return info['id'], info['version']
+
+        return (CMD_DAT_ID, CMD_DAT_VER)
 
     def _ensure_gateway_session_id(self, wait_sec=4.5):
         """Giữ 1 kết nối Discord Gateway nhẹ ở nền để lấy session_id thật (tránh bị Discord silent-drop interaction)."""
@@ -1977,7 +2012,7 @@ class DiscordDATService:
 
         return {'success': False, 'error': f'Bot chưa phản hồi lệnh /capnhatkhoa cho khóa {c_name} trong {timeout_sec}s.'}
 
-    def send_daykhoa(self, course_name, biensoxe, timeout_sec=16):
+    def send_daykhoa(self, course_name, biensoxe, timeout_sec=28):
         """
         Gửi lệnh /daykhoa khoa: <course_name> biensoxe: <biensoxe> tới Discord Bot
         để đẩy dữ liệu khóa học xuống xe tập lái.
@@ -1987,61 +2022,190 @@ class DiscordDATService:
         if not c_name or not c_plate:
             return {'success': False, 'error': 'Thiếu tên khóa học hoặc biển số xe.'}
 
-        latest_id = self._get_anchor_msg_id(max_age_sec=15.0)
+        latest_id = self.latest_msg_id
+        if self._gw_msgs:
+            try:
+                max_gw_id = max(self._gw_msgs.keys(), key=lambda x: int(x) if str(x).isdigit() else 0)
+                if self._is_newer_msg(max_gw_id, latest_id):
+                    latest_id = max_gw_id
+            except Exception:
+                pass
+        if not latest_id:
+            latest_id = self._get_anchor_msg_id(max_age_sec=15.0)
+        if not latest_id:
+            latest_id = str(int((time.time() - 3.0) * 1000 - 1420070400000) << 22)
 
-        payload = self.build_interaction_payload('daykhoa', [
+        options = [
             {'type': 3, 'name': 'khoa', 'value': c_name},
             {'type': 3, 'name': 'biensoxe', 'value': c_plate}
-        ])
+        ]
+        payload = self.build_interaction_payload('daykhoa', options)
 
-        t_start = time.time()
         try:
             resp = self.send_interaction(payload, timeout=(3.5, 10.5))
+            if resp.status_code == 400 and not self._is_session_mocked('post') and not self._is_session_mocked('get'):
+                if self.refresh_command_index():
+                    payload = self.build_interaction_payload('daykhoa', options)
+                    resp = self.send_interaction(payload, timeout=(3.5, 10.5))
 
             if resp.status_code not in (200, 204):
-                if resp.status_code == 401 or '401' in resp.text or 'Unauthorized' in resp.text:
+                resp_txt = str(getattr(resp, 'text', '') or '')
+                if resp.status_code == 401 or '401' in resp_txt or 'Unauthorized' in resp_txt:
                     return {'success': False, 'is_auth_error': True, 'error': 'Mã Token Discord đã hết hạn! Vui lòng cập nhật Token mới.'}
-                return {'success': False, 'error': f'Lỗi Discord: {resp.status_code} ({resp.text[:120]})'}
+                if resp.status_code == 429:
+                    return {'success': False, 'error': 'Discord đang giới hạn tốc độ (429). Vui lòng chờ vài giây rồi thử lại lệnh /daykhoa!'}
+                clean_snip = re.sub(r'<[^>]+>', ' ', resp_txt)
+                clean_snip = re.sub(r'\s+', ' ', clean_snip).strip()[:160]
+                return {'success': False, 'error': f'Lỗi Discord: {resp.status_code}' + (f' ({clean_snip})' if clean_snip else '')}
         except Exception as e:
             return {'success': False, 'error': f'Không thể gửi lệnh /daykhoa: {str(e)}'}
 
-        time.sleep(0.25)
+        t_start = time.time()
         my_uid = str((self.get_user_info(allow_network=False) or {}).get('id') or '')
+        sent_nonce = str(payload.get('nonce') or '')
+        poll_deadline = t_start + float(timeout_sec)
         poll_after_id = latest_id
-        while time.time() - t_start < timeout_sec:
-            poll_url = self._build_poll_url(poll_after_id, limit=10, fallback_limit=5)
-            try:
-                r_poll = self._http_request('GET', poll_url, timeout=(2.5, 6.5), wall_timeout=8.5)
-                raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
-            except Exception:
-                raw_msgs = []
-            poll_after_id = self._advance_poll_cursor(raw_msgs, poll_after_id, 10)
+        gw_retry_sent = False
+        last_http_poll_ts = 0.0
 
-            for m in raw_msgs:
+        gw_init_active = bool(self._gw_session_id and self._gw_thread and self._gw_thread.is_alive())
+        if timeout_sec > 0.5 and not gw_init_active:
+            time.sleep(0.25)
+
+        while time.time() < poll_deadline:
+            raw_msgs = []
+            gw_active = bool(self._gw_session_id and self._gw_thread and self._gw_thread.is_alive())
+            if gw_active and not self._is_session_mocked('get'):
+                with self._gw_msg_cond:
+                    fail_rc = self._gw_failed_nonces.get(sent_nonce)
+                if fail_rc is not None and not gw_retry_sent and (poll_deadline - time.time()) >= 8.0:
+                    gw_retry_sent = True
+                    try:
+                        retry_payload = self.build_interaction_payload('daykhoa', options)
+                        sent_nonce = str(retry_payload.get('nonce') or '')
+                        self.send_interaction(retry_payload, timeout=(3.5, 10.5), max_retry_wait=3.0)
+                    except Exception:
+                        pass
+                raw_msgs = self._get_gw_messages_since(latest_id)
+                now_loop = time.time()
+                if now_loop - last_http_poll_ts >= 3.0:
+                    last_http_poll_ts = now_loop
+                    try:
+                        poll_url = self._build_poll_url(poll_after_id, limit=10, fallback_limit=5)
+                        r_poll = self._http_request('GET', poll_url, timeout=(2.5, 6.5), wall_timeout=8.5)
+                        if r_poll.status_code == 200:
+                            http_msgs = r_poll.json() or []
+                            if isinstance(http_msgs, list):
+                                by_id = {str(m.get('id')): m for m in raw_msgs if isinstance(m, dict) and m.get('id')}
+                                for hm in http_msgs:
+                                    if isinstance(hm, dict) and hm.get('id') and (latest_id is None or self._is_newer_msg(hm.get('id'), latest_id)):
+                                        by_id[str(hm.get('id'))] = hm
+                                raw_msgs = list(by_id.values())
+                    except Exception:
+                        pass
+            else:
+                poll_url = self._build_poll_url(poll_after_id, limit=10, fallback_limit=5)
+                try:
+                    r_poll = self._http_request('GET', poll_url, timeout=(2.5, 6.5), wall_timeout=8.5)
+                    parsed = r_poll.json() if r_poll.status_code == 200 else []
+                    raw_msgs = parsed if isinstance(parsed, list) else []
+                except Exception:
+                    raw_msgs = []
+                poll_after_id = self._advance_poll_cursor(raw_msgs, poll_after_id, 10)
+
+            def _msg_sort_key(item):
+                mid_s = str(item.get('id') or '')
+                return int(mid_s) if mid_s.isdigit() else 0
+
+            for m in sorted([x for x in raw_msgs if isinstance(x, dict)], key=_msg_sort_key, reverse=True):
                 mid = m.get('id')
                 if latest_id is None or self._is_newer_msg(mid, latest_id):
-                    author_id = m.get('author', {}).get('id')
-                    author_name = m.get('author', {}).get('username', '')
+                    author_id = str((m.get('author') or {}).get('id') or '')
+                    author_name = (m.get('author') or {}).get('username', '')
                     if (author_id == APP_ID or author_name == 'NLTB_Bot') and not self._is_other_user_interaction(m, my_uid):
-                        content = m.get('content', '')
-                        embeds = m.get('embeds', [])
-                        e_desc = embeds[0].get('description', '') if embeds else ''
-                        e_title = embeds[0].get('title', '') if embeds else ''
-                        full_txt = f"{content} {e_title} {e_desc}".strip()
-                        inter = m.get('interaction') or {}
-                        iname = inter.get('name')
+                        inter = m.get('interaction') or m.get('interaction_metadata') or {}
+                        iname = str(inter.get('name') or '').strip().lower()
+                        if iname and iname != 'daykhoa':
+                            continue
+                        i_uid = str((inter.get('user') or {}).get('id') or '')
+                        if my_uid and i_uid and i_uid not in {str(my_uid), '1380376964304474173', '1380096710386384937', '1574670927948423262'}:
+                            continue
 
-                        if iname == 'daykhoa' or 'đẩy' in full_txt.lower() or 'khóa' in full_txt.lower() or c_plate.lower() in full_txt.lower():
+                        content = m.get('content', '') or ''
+                        embeds = m.get('embeds', []) or []
+                        e0 = embeds[0] if embeds else {}
+                        e_title = e0.get('title', '') or ''
+                        e_desc = e0.get('description', '') or ''
+                        e_fields = " ".join(
+                            f"{f.get('name', '')} {f.get('value', '')}"
+                            for f in (e0.get('fields') or [])
+                            if isinstance(f, dict)
+                        ).strip()
+                        full_txt = " ".join(p for p in (content, e_title, e_desc, e_fields) if p).strip()
+                        if not full_txt:
+                            continue
+
+                        f_low = full_txt.lower()
+                        is_pending = (
+                            ('⏳' in full_txt or 'đang đẩy' in f_low or 'đang xử lý' in f_low)
+                            and not any(k in f_low for k in ('✅', '❌', '⚠️', 'đã xuống', 'thành công', 'thất bại'))
+                        )
+                        if is_pending:
+                            continue
+
+                        is_unrelated_query_msg = (
+                            not iname
+                            and (
+                                f_low.startswith('🔎')
+                                or 'đang xem' in f_low
+                                or 'tìm thấy nhiều học viên' in f_low
+                                or 'thông tin học viên' in f_low
+                                or 'phiên học viên' in f_low
+                            )
+                        )
+                        if is_unrelated_query_msg:
+                            continue
+
+                        if (
+                            iname == 'daykhoa'
+                            or 'đẩy' in f_low
+                            or 'khóa' in f_low
+                            or 'khoá' in f_low
+                            or c_plate.lower() in f_low
+                            or c_name.lower() in f_low
+                        ):
                             self.latest_msg_id = mid
                             self._latest_msg_ts = time.time()
-                            f_low = full_txt.lower()
                             has_err_word = ('lỗi' in f_low) and not re.search(r'(?:0|không)\s*(?:phiên\s*)?lỗi', f_low)
-                            if '❌' in full_txt or has_err_word or 'không tìm thấy' in f_low or '⚠️' in full_txt:
+                            is_error = (
+                                '❌' in full_txt
+                                or '⚠️' in full_txt
+                                or has_err_word
+                                or 'không tìm thấy' in f_low
+                                or 'chỉ dành cho admin' in f_low
+                                or 'thất bại' in f_low
+                                or 'không thể' in f_low
+                                or 'không hợp lệ' in f_low
+                                or 'chưa có học viên nào đủ điều' in f_low
+                                or 'chưa được phân' in f_low
+                            )
+                            if is_error:
                                 clean_err = re.sub(r'[\*`]', '', full_txt).strip()
                                 return {'success': False, 'error': clean_err}
                             return {'success': True, 'message': full_txt or f'Đã đẩy khóa {c_name} xuống xe {c_plate} thành công!'}
 
-            self._adaptive_poll_sleep(time.time() - t_start)
+            rem_time = poll_deadline - time.time()
+            if rem_time <= 0:
+                break
+            if gw_active:
+                wait_slice = min(0.8 if raw_msgs else 1.0, max(0.05, rem_time))
+                with self._gw_msg_cond:
+                    self._gw_msg_cond.wait(timeout=wait_slice)
+            else:
+                if rem_time > 0.3:
+                    self._adaptive_poll_sleep(time.time() - t_start)
+                else:
+                    time.sleep(min(0.05, rem_time))
 
         return {'success': False, 'error': f'Bot chưa phản hồi lệnh /daykhoa khóa {c_name} xuống xe {c_plate} trong {timeout_sec}s.'}
 

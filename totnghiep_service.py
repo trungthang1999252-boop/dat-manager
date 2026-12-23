@@ -563,6 +563,57 @@ def evaluate_student(student_record, downloads_dir, exempt_all_cabin=False):
         lt_fails = res.get('failing_items', [])
         for f_item in lt_fails:
             combined_failing.append(f_item)
+    elif was_evaluated_from_pdf:
+        # Trên Cloud khi đĩa tạm vừa reset (chưa tải lại file PDF), bảo toàn kết quả PDF lý thuyết đã chấm
+        has_pdf = True
+        if student_record.get('xe_phan') and student_record.get('xe_phan_source') != 'lythuyet_pdf':
+            student_record['xe_phan_source'] = 'lythuyet_pdf'
+
+        prev_details = student_record.get('totnghiep_details') if isinstance(student_record.get('totnghiep_details'), dict) else {}
+        has_saved_lt_details = any(
+            k in prev_details and isinstance(prev_details.get(k), dict) and prev_details[k].get('status') in ('PASS', 'FAIL', 'EXEMPT')
+            for k, _, _, _ in ROW_DEFINITIONS
+        )
+        if has_saved_lt_details:
+            for key, name, y_pos, is_exempt_default in ROW_DEFINITIONS:
+                prev_item = prev_details.get(key)
+                item = dict(prev_item) if isinstance(prev_item, dict) else {}
+                is_exempt = is_exempt_default or (exempt_all_cabin and 'cabin' in key)
+                item['name'] = name
+                item['group'] = 'LY_THUYET'
+                item['exempt'] = is_exempt
+                item['rule'] = 'Miễn trừ (Bỏ qua)' if is_exempt else 'Bắt buộc đạt'
+                if not item.get('status'):
+                    item['status'] = 'EXEMPT' if is_exempt else 'NONE'
+                    item['detail'] = 'Miễn trừ (Bỏ qua)' if is_exempt else 'Đã lưu từ PDF lý thuyết'
+                elif is_exempt and item.get('status') == 'FAIL':
+                    item['status'] = 'EXEMPT'
+                combined_details[key] = item
+                if item.get('status') == 'FAIL' and not is_exempt:
+                    lt_fails.append(name)
+                    combined_failing.append(name)
+        else:
+            prev_lt_dat = bool(student_record.get('lythuyet_dat') is True or student_record.get('lythuyet_status') == 'Đạt')
+            for key, name, y_pos, is_exempt_default in ROW_DEFINITIONS:
+                is_exempt = is_exempt_default or (exempt_all_cabin and 'cabin' in key)
+                combined_details[key] = {
+                    'name': name,
+                    'group': 'LY_THUYET',
+                    'status': 'EXEMPT' if is_exempt else ('PASS' if prev_lt_dat else 'NONE'),
+                    'exempt': is_exempt,
+                    'rule': 'Miễn trừ (Bỏ qua)' if is_exempt else 'Bắt buộc đạt',
+                    'detail': 'Đã đánh giá Đạt từ PDF lý thuyết' if prev_lt_dat else (student_record.get('lythuyet_reason') or 'Chưa đạt lý thuyết'),
+                }
+            if not prev_lt_dat:
+                prev_failing = [
+                    str(x) for x in (student_record.get('totnghiep_failing') or [])
+                    if x and not any(pfx in str(x) for pfx in ('Số Km DAT', 'Thời gian DAT', 'Số ngày đường', 'Đang chờ tải', 'Chưa tra cứu lý thuyết'))
+                ]
+                if not prev_failing:
+                    prev_failing = [student_record.get('lythuyet_reason') or 'Chưa đạt lý thuyết']
+                for f_item in prev_failing:
+                    lt_fails.append(f_item)
+                    combined_failing.append(f_item)
     else:
         # Nếu chưa có PDF lý thuyết
         for key, name, y_pos, is_exempt_default in ROW_DEFINITIONS:
