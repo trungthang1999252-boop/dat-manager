@@ -13151,7 +13151,7 @@
     "ketqua": "Chưa Đạt",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "23/12/2026 11:34:51",
+    "updated_at": "23/12/2026 22:58:46",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -13311,10 +13311,10 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (761.5/825 km), Thời gian DAT (thiếu 3.2h, thiếu TĐ (1.0/2.0h))",
     "lythuyet_pdf_filename": "52001-20261116-000093_lythuyet.pdf",
-    "msg_id": "1585259305458737222",
-    "msg_time": "2026-12-23T11:34:31.115000+00:00",
-    "interaction_user_id": "1547866401178517606",
-    "interaction_username": "nguyenvansy66913",
+    "msg_id": "1585431490903412869",
+    "msg_time": "2026-12-23T22:58:43.324000+00:00",
+    "interaction_user_id": "1574670927948423262",
+    "interaction_username": "tranthang0234",
     "xe_phan": "78A27162",
     "last_daykhoa_time": "23/12/2026 08:28:00",
     "last_daykhoa_res": {
@@ -13527,7 +13527,7 @@
         "phien": 4
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585259314665365537/avatar.jpg?ex=6b2d0349&is=6b2bb1c9&hm=14f5470a851b57b17a29b3a5758e6e8aa254deb5c66d7aceb4ba8dcaca51ece8&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585431502924026108/avatar.jpg?ex=6b2da3a6&is=6b2c5226&hm=4c9007ca92ffb15b06a498a8b709b87b59cb2abe2fd25b90370d92dd7747b87e&",
     "is_dat_embed": true,
     "last_daykhoa_car": "77A24156"
   },
@@ -13564,7 +13564,7 @@
     "ketqua": "Chưa Đạt",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "23/12/2026 12:24:10",
+    "updated_at": "23/12/2026 22:58:47",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -13724,10 +13724,10 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (738.8/825 km), Thời gian DAT (thiếu 3.0h, thiếu đêm (1.2/2.0h))",
     "lythuyet_pdf_filename": "52001-20261116-000089_lythuyet.pdf",
-    "msg_id": "1585271559214342187",
-    "msg_time": "2026-12-23T12:23:12.638000+00:00",
-    "interaction_user_id": "1547866401178517606",
-    "interaction_username": "nguyenvansy66913",
+    "msg_id": "1585431490550829090",
+    "msg_time": "2026-12-23T22:58:43.240000+00:00",
+    "interaction_user_id": "1574670927948423262",
+    "interaction_username": "tranthang0234",
     "xe_phan": "78A27162",
     "last_daykhoa_time": "23/12/2026 08:28:00",
     "last_daykhoa_res": {
@@ -13878,7 +13878,7 @@
         "phien": 2
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585271568878014464/avatar.jpg?ex=6b2d0eb2&is=6b2bbd32&hm=12575fa96a88420e91bda8d2f7ba1fba9bfcb2a58006274f31887cef36a88541&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585431502517305465/avatar.jpg?ex=6b2da3a6&is=6b2c5226&hm=b25f6275a85a5d43abcf2a1c486021440ff35ce5387a62d3bb929fab508b570f&",
     "is_dat_embed": true,
     "last_daykhoa_car": "77A24156",
     "pdf_filename": "PHAM_VAN_NINH_CD_16C1_phienhoc.pdf",
