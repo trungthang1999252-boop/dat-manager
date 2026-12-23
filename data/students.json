@@ -217,7 +217,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -578,7 +578,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -872,7 +872,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "22/12/2026 07:38:08",
+    "updated_at": "23/12/2026 00:49:57",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -1095,7 +1095,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -1414,7 +1414,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -1716,7 +1716,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -2018,7 +2018,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -2324,7 +2324,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -2621,7 +2621,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -2938,7 +2938,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -3263,7 +3263,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -3574,7 +3574,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -3887,7 +3887,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -4181,7 +4181,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -4483,7 +4483,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -4785,7 +4785,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -5112,7 +5112,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -5469,7 +5469,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -5771,7 +5771,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -6065,7 +6065,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -6343,7 +6343,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -6661,7 +6661,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -6971,7 +6971,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -7342,7 +7342,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (687.8/825 km), Thời gian DAT (thiếu 7.5h, thiếu đêm (1.6/2.0h)), Số ngày đường (3/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "22/12/2026 07:39:28",
+    "updated_at": "23/12/2026 00:49:57",
     "xe_phan": "",
     "xe_phan_source": ""
   },
@@ -7557,7 +7557,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (601.0/825 km), Thời gian DAT (thiếu 8.0h, thiếu đêm (0.0/2.0h)), Số ngày đường (3/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "22/12/2026 07:39:28",
+    "updated_at": "23/12/2026 00:49:57",
     "xe_phan": "",
     "xe_phan_source": ""
   },
@@ -7779,7 +7779,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -8148,7 +8148,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -8459,7 +8459,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -8792,7 +8792,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -9098,7 +9098,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -9472,7 +9472,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -10149,7 +10149,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "22/12/2026 07:39:43",
+    "updated_at": "23/12/2026 00:49:57",
     "_force_unmark_deleted": true,
     "xe_phan": "",
     "xe_phan_source": ""
@@ -10378,7 +10378,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -10723,7 +10723,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -11012,7 +11012,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -11312,7 +11312,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -11622,7 +11622,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -11938,7 +11938,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -12250,7 +12250,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -12561,7 +12561,7 @@
         "rule": "Bắt buộc đạt",
         "value": "8/8 bài (1,2,3,4,5,6,7,8)",
         "source": "laixetrungbo.net",
-        "detail": "8/8 bài (1,2,3,4,5,6,7,8) — Đạt (Cập nhật từ laixetrungbo.net)"
+        "detail": "8/8 bài (1,2,3,4,5,6,7,8) — Đạt (laixetrungbo.net)"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
@@ -12571,7 +12571,7 @@
         "rule": "Bắt buộc đạt",
         "value": "2h15p / 2h00p (9 buổi)",
         "source": "laixetrungbo.net",
-        "detail": "2h15p / 2h00p (9 buổi) — Đạt (Cập nhật từ laixetrungbo.net)"
+        "detail": "2h15p / 2h00p (9 buổi) — Đạt (laixetrungbo.net)"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
@@ -12619,7 +12619,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -13002,7 +13002,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -13126,9 +13126,9 @@
     "khoa": "CD_16C1",
     "hang": "C1",
     "sdt": "",
-    "quangduong": 566.83,
-    "thoigian": 15.29,
-    "thoigian_dem": 0.0,
+    "quangduong": 602.86,
+    "thoigian": 16.76,
+    "thoigian_dem": 1.47,
     "thoigian_tudong": 1.03,
     "songay_str": "4/5 ngày",
     "songay_dat": false,
@@ -13151,18 +13151,18 @@
     "ketqua": "Chưa Đạt",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "22/12/2026 17:21:30",
+    "updated_at": "23/12/2026 01:33:08",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
     "thoigian_dem_toithieu": 2.0,
     "thoigian_tudong_toithieu": 2.0,
-    "pct_km": 68.7,
-    "pct_gio": 63.7,
-    "overall_pct": 66.7,
-    "quangduong_thieu": 258.2,
-    "thoigian_thieu": 8.7,
-    "thoigian_dem_thieu": 2.0,
+    "pct_km": 73.1,
+    "pct_gio": 69.8,
+    "overall_pct": 71.8,
+    "quangduong_thieu": 222.1,
+    "thoigian_thieu": 7.2,
+    "thoigian_dem_thieu": 0.5,
     "thoigian_tudong_thieu": 1.0,
     "has_phien_pdf": false,
     "lythuyet_dat": true,
@@ -13173,8 +13173,8 @@
         "name": "Số Km thực hành DAT",
         "group": "DAT",
         "status": "FAIL",
-        "value": "566.8 / 825 km",
-        "detail": "Thiếu 258.2 km",
+        "value": "602.9 / 825 km",
+        "detail": "Thiếu 222.1 km",
         "rule": "Định mức tối thiểu 825 km",
         "exempt": false
       },
@@ -13182,8 +13182,8 @@
         "name": "Thời gian thực hành DAT",
         "group": "DAT",
         "status": "FAIL",
-        "value": "15.3 / 24h (Đêm: 0.0h, TĐ: 1.0h)",
-        "detail": "Chưa đạt thời gian (thiếu 8.7h, thiếu đêm (0.0/2.0h), thiếu TĐ (1.0/2.0h))",
+        "value": "16.8 / 24h (Đêm: 1.5h, TĐ: 1.0h)",
+        "detail": "Chưa đạt thời gian (thiếu 7.2h, thiếu đêm (1.5/2.0h), thiếu TĐ (1.0/2.0h))",
         "rule": "Tối thiểu 24h (gồm đêm; tự động 2.0h)",
         "exempt": false
       },
@@ -13297,23 +13297,23 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
       }
     },
     "totnghiep_failing": [
-      "Số Km DAT (566.8/825 km)",
-      "Thời gian DAT (thiếu 8.7h, thiếu đêm (0.0/2.0h), thiếu TĐ (1.0/2.0h))",
+      "Số Km DAT (602.9/825 km)",
+      "Thời gian DAT (thiếu 7.2h, thiếu đêm (1.5/2.0h), thiếu TĐ (1.0/2.0h))",
       "Số ngày đường (4/5 ngày)"
     ],
     "totnghiep_has_pdf": true,
     "dieukien_totnghiep": "Không",
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (566.8/825 km), Thời gian DAT (thiếu 8.7h, thiếu đêm (0.0/2.0h), thiếu TĐ (1.0/2.0h)), Số ngày đường (4/5 ngày)",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (602.9/825 km), Thời gian DAT (thiếu 7.2h, thiếu đêm (1.5/2.0h), thiếu TĐ (1.0/2.0h)), Số ngày đường (4/5 ngày)",
     "lythuyet_pdf_filename": "52001-20261116-000093_lythuyet.pdf",
-    "msg_id": "1584882051457491016",
-    "msg_time": "2026-12-22T10:35:26.752000+00:00",
+    "msg_id": "1585107672859021483",
+    "msg_time": "2026-12-23T01:31:59.086000+00:00",
     "interaction_user_id": "1547866401178517606",
     "interaction_username": "nguyenvansy66913",
     "xe_phan": "78A27162",
@@ -13517,12 +13517,12 @@
       },
       {
         "ngay": "22/12/2026",
-        "km": 126.3,
-        "gio": 3.0,
-        "phien": 1
+        "km": 162.3,
+        "gio": 4.47,
+        "phien": 2
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584882074601656470/avatar.jpg?ex=6b2ba3f4&is=6b2a5274&hm=d3408d46037c7e4d55fdd97b5feffcd98a4426dbd9021478bc85790f1dfa7284&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585107721823191122/avatar.jpg?ex=6b2c761a&is=6b2b249a&hm=7ac885a2985628955ed9b832827c0df18ef3cd0894350b27b0271473d147d4cf&",
     "is_dat_embed": true,
     "last_daykhoa_car": "78A27162"
   },
@@ -13559,7 +13559,7 @@
     "ketqua": "Chưa Đạt",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "22/12/2026 17:21:31",
+    "updated_at": "23/12/2026 01:33:08",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -13705,7 +13705,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -13719,8 +13719,8 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (639.0/825 km), Thời gian DAT (thiếu 6.1h, thiếu đêm (1.2/2.0h))",
     "lythuyet_pdf_filename": "52001-20261116-000089_lythuyet.pdf",
-    "msg_id": "1584907079624302673",
-    "msg_time": "2026-12-22T12:14:53.932000+00:00",
+    "msg_id": "1585107858859499540",
+    "msg_time": "2026-12-23T01:32:43.432000+00:00",
     "interaction_user_id": "1547866401178517606",
     "interaction_username": "nguyenvansy66913",
     "xe_phan": "78A27162",
@@ -13867,7 +13867,7 @@
         "phien": 3
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584907101807976571/avatar.jpg?ex=6b2bbb43&is=6b2a69c3&hm=661364316aee3459b2e4121ea2ff67a17c19815f0300dc2aa1d3e30e4eb0f502&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585107879415783444/avatar.jpg?ex=6b2c7640&is=6b2b24c0&hm=b7f8da0da72889abb58f91f00ec7483a5a4c400ba87c67f1e793b12d56c8f5a8&",
     "is_dat_embed": true,
     "last_daykhoa_car": "78A27162"
   },
@@ -13992,7 +13992,7 @@
         "rule": "Bắt buộc đạt",
         "value": "8/8 bài (1,2,3,4,5,6,7,8)",
         "source": "laixetrungbo.net",
-        "detail": "8/8 bài (1,2,3,4,5,6,7,8) — Đạt (Cập nhật từ laixetrungbo.net)"
+        "detail": "8/8 bài (1,2,3,4,5,6,7,8) — Đạt (laixetrungbo.net)"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
@@ -14050,7 +14050,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -14421,7 +14421,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -14792,7 +14792,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -15087,7 +15087,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -15411,7 +15411,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -15790,7 +15790,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -16169,7 +16169,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
