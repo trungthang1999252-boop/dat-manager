@@ -12518,7 +12518,7 @@
     "ketqua": "Chưa Đạt",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "23/12/2026 22:59:14",
+    "updated_at": "29/12/2026 03:55:02",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -12606,7 +12606,7 @@
         "rule": "Bắt buộc đạt",
         "value": "8/8 bài (1,2,3,4,5,6,7,8)",
         "source": "laixetrungbo.net",
-        "detail": "8/8 bài (1,2,3,4,5,6,7,8) — Đạt (laixetrungbo.net)"
+        "detail": "8/8 bài (1,2,3,4,5,6,7,8) — Đạt (Cập nhật từ laixetrungbo.net)"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
@@ -12616,7 +12616,7 @@
         "rule": "Bắt buộc đạt",
         "value": "2h15p / 2h00p (9 buổi)",
         "source": "laixetrungbo.net",
-        "detail": "2h15p / 2h00p (9 buổi) — Đạt (laixetrungbo.net)"
+        "detail": "2h15p / 2h00p (9 buổi) — Đạt (Cập nhật từ laixetrungbo.net)"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
@@ -12664,7 +12664,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "EXEMPT",
+        "status": "FAIL",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -12684,10 +12684,10 @@
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "78A27162",
-    "last_daykhoa_time": "23/12/2026 08:28:00",
+    "last_daykhoa_time": "29/12/2026 03:54:48",
     "last_daykhoa_res": {
       "success": true,
-      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **77A24156**: **83/102** học viên đã xuống."
+      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **78A27162**: **6/6** học viên đã xuống.\n📎 Chi tiết từng học viên xem trong file đính kèm."
     },
     "xe_phan_source": "lythuyet_pdf",
     "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584744620716204202/52001-20261116-000098_lythuyet.pdf",
@@ -12873,7 +12873,7 @@
     ],
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585431513644933130/avatar.jpg?ex=6b2da3a8&is=6b2c5228&hm=e39ef10f275b98a2f9af0e89b9083c2df42a02278487dfc05de53347cb61ca1b&",
     "is_dat_embed": true,
-    "last_daykhoa_car": "77A24156"
+    "last_daykhoa_car": "78A27162"
   },
   "52001-20261116-000084": {
     "hoten": "TRẦN VĂN CẢM",
@@ -12908,7 +12908,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "23/12/2026 08:28:07",
+    "updated_at": "29/12/2026 03:55:03",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -13074,10 +13074,10 @@
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "78A27162",
-    "last_daykhoa_time": "23/12/2026 08:28:00",
+    "last_daykhoa_time": "29/12/2026 03:54:48",
     "last_daykhoa_res": {
       "success": true,
-      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **77A24156**: **83/102** học viên đã xuống."
+      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **78A27162**: **6/6** học viên đã xuống.\n📎 Chi tiết từng học viên xem trong file đính kèm."
     },
     "xe_phan_source": "lythuyet_pdf",
     "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1583292797472080074/52001-20261116-000084_lythuyet.pdf",
@@ -13168,7 +13168,7 @@
     "caotoc_sessions_count": 1,
     "caotoc_dat": true,
     "caotoc_ghi_chu": "",
-    "last_daykhoa_car": "77A24156"
+    "last_daykhoa_car": "78A27162"
   },
   "52001-20261116-000093": {
     "hoten": "PHẠM NGỌC LIN",
@@ -13203,7 +13203,7 @@
     "ketqua": "Đạt",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "24/12/2026 05:13:53",
+    "updated_at": "29/12/2026 03:55:02",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -13365,10 +13365,10 @@
     "interaction_user_id": "1547866401178517606",
     "interaction_username": "nguyenvansy66913",
     "xe_phan": "78A27162",
-    "last_daykhoa_time": "23/12/2026 08:28:00",
+    "last_daykhoa_time": "29/12/2026 03:54:48",
     "last_daykhoa_res": {
       "success": true,
-      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **77A24156**: **83/102** học viên đã xuống."
+      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **78A27162**: **6/6** học viên đã xuống.\n📎 Chi tiết từng học viên xem trong file đính kèm."
     },
     "xe_phan_source": "lythuyet_pdf",
     "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1583651628387663933/52001-20261116-000093_lythuyet.pdf",
@@ -13584,7 +13584,7 @@
     ],
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585525755344064562/avatar.jpg?ex=6b2dfb6d&is=6b2ca9ed&hm=1afd6a2111ee04e444be1226c095dc2929e2707197a8bfa28e9a164c4054995e&",
     "is_dat_embed": true,
-    "last_daykhoa_car": "77A24156",
+    "last_daykhoa_car": "78A27162",
     "pdf_filename": "PHAM_NGOC_LIN_CD_16C1_phienhoc.pdf",
     "is_phien_embed": true
   },
@@ -13621,7 +13621,7 @@
     "ketqua": "Đạt",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "24/12/2026 01:56:43",
+    "updated_at": "29/12/2026 03:55:02",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -13783,10 +13783,10 @@
     "interaction_user_id": "1547866401178517606",
     "interaction_username": "nguyenvansy66913",
     "xe_phan": "78A27162",
-    "last_daykhoa_time": "23/12/2026 08:28:00",
+    "last_daykhoa_time": "29/12/2026 03:54:48",
     "last_daykhoa_res": {
       "success": true,
-      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **77A24156**: **83/102** học viên đã xuống."
+      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **78A27162**: **6/6** học viên đã xuống.\n📎 Chi tiết từng học viên xem trong file đính kèm."
     },
     "xe_phan_source": "lythuyet_pdf",
     "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1583292865327530014/52001-20261116-000089_lythuyet.pdf",
@@ -13940,7 +13940,7 @@
     ],
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585476277110964415/avatar.jpg?ex=6b2dcd59&is=6b2c7bd9&hm=9bd3a7ad3185aae5c7f2e8e70197954794e5f8c03d876c16d453afa65e368ee8&",
     "is_dat_embed": true,
-    "last_daykhoa_car": "77A24156",
+    "last_daykhoa_car": "78A27162",
     "pdf_filename": "PHAM_VAN_NINH_CD_16C1_phienhoc.pdf",
     "is_phien_embed": true
   },
@@ -13977,7 +13977,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "23/12/2026 08:28:07",
+    "updated_at": "29/12/2026 03:55:03",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -14143,10 +14143,10 @@
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "78A27162",
-    "last_daykhoa_time": "23/12/2026 08:28:00",
+    "last_daykhoa_time": "29/12/2026 03:54:48",
     "last_daykhoa_res": {
       "success": true,
-      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **77A24156**: **83/102** học viên đã xuống."
+      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **78A27162**: **6/6** học viên đã xuống.\n📎 Chi tiết từng học viên xem trong file đính kèm."
     },
     "xe_phan_source": "lythuyet_pdf",
     "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584744580476051588/52001-20261116-000087_lythuyet.pdf",
@@ -14313,7 +14313,7 @@
       },
       "warnings": []
     },
-    "last_daykhoa_car": "77A24156"
+    "last_daykhoa_car": "78A27162"
   },
   "52001-20261116-000092": {
     "hoten": "PHẠM VIỆT QUỲNH",
@@ -14348,7 +14348,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "23/12/2026 08:28:07",
+    "updated_at": "29/12/2026 03:55:03",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -14514,10 +14514,10 @@
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "78A27162",
-    "last_daykhoa_time": "23/12/2026 08:28:00",
+    "last_daykhoa_time": "29/12/2026 03:54:48",
     "last_daykhoa_res": {
       "success": true,
-      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **77A24156**: **83/102** học viên đã xuống."
+      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **78A27162**: **6/6** học viên đã xuống.\n📎 Chi tiết từng học viên xem trong file đính kèm."
     },
     "xe_phan_source": "lythuyet_pdf",
     "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584744517284794520/52001-20261116-000092_lythuyet.pdf",
@@ -14684,7 +14684,7 @@
       },
       "warnings": []
     },
-    "last_daykhoa_car": "77A24156"
+    "last_daykhoa_car": "78A27162"
   },
   "52001-20261116-000086": {
     "hoten": "TRẦN QUỐC THỜI",
@@ -14719,7 +14719,7 @@
     "ketqua": "Chưa Đạt",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "24/12/2026 04:48:15",
+    "updated_at": "29/12/2026 03:55:02",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -14885,10 +14885,10 @@
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "77C21923",
-    "last_daykhoa_time": "23/12/2026 08:28:00",
+    "last_daykhoa_time": "29/12/2026 03:54:48",
     "last_daykhoa_res": {
       "success": true,
-      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **77A24156**: **83/102** học viên đã xuống."
+      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **78A27162**: **6/6** học viên đã xuống.\n📎 Chi tiết từng học viên xem trong file đính kèm."
     },
     "xe_phan_source": "lythuyet_pdf",
     "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584744549371347055/52001-20261116-000086_lythuyet.pdf",
@@ -14979,7 +14979,7 @@
     "caotoc_sessions_count": 3,
     "caotoc_dat": true,
     "caotoc_ghi_chu": "",
-    "last_daykhoa_car": "77A24156",
+    "last_daykhoa_car": "78A27162",
     "suckhoe": "Chưa có dữ liệu",
     "lich_trinh_ngay": [
       {
@@ -15025,7 +15025,7 @@
     "ketqua": "Chưa Đạt",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "24/12/2026 04:48:14",
+    "updated_at": "29/12/2026 03:55:02",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -15190,10 +15190,10 @@
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "77C21923",
-    "last_daykhoa_time": "23/12/2026 08:28:00",
+    "last_daykhoa_time": "29/12/2026 03:54:48",
     "last_daykhoa_res": {
       "success": true,
-      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **77A24156**: **83/102** học viên đã xuống."
+      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **78A27162**: **6/6** học viên đã xuống.\n📎 Chi tiết từng học viên xem trong file đính kèm."
     },
     "xe_phan_source": "lythuyet_pdf",
     "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1583651666945904731/52001-20261116-000001_lythuyet.pdf",
@@ -15325,7 +15325,7 @@
     ],
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585519191350321253/avatar.jpg?ex=6b2df550&is=6b2ca3d0&hm=4e8867f538daf75ae24c4f46c45d61dbed4ff2fedc47847532cbd6943580de47&",
     "is_dat_embed": true,
-    "last_daykhoa_car": "77A24156"
+    "last_daykhoa_car": "78A27162"
   },
   "52001-20261116-000097": {
     "hoten": "NGÔ TRỌNG THƯƠNG",
@@ -15360,7 +15360,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "23/12/2026 08:28:07",
+    "updated_at": "29/12/2026 03:55:03",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -15526,10 +15526,10 @@
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "77C21923",
-    "last_daykhoa_time": "23/12/2026 08:28:00",
+    "last_daykhoa_time": "29/12/2026 03:54:48",
     "last_daykhoa_res": {
       "success": true,
-      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **77A24156**: **83/102** học viên đã xuống."
+      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **78A27162**: **6/6** học viên đã xuống.\n📎 Chi tiết từng học viên xem trong file đính kèm."
     },
     "xe_phan_source": "lythuyet_pdf",
     "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584744484577611836/52001-20261116-000097_lythuyet.pdf",
@@ -15704,7 +15704,7 @@
       },
       "warnings": []
     },
-    "last_daykhoa_car": "77A24156"
+    "last_daykhoa_car": "78A27162"
   },
   "52001-20261116-000095": {
     "hoten": "ĐÀO DUY TUẤN",
@@ -15739,7 +15739,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "23/12/2026 08:28:07",
+    "updated_at": "29/12/2026 03:55:03",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -15905,10 +15905,10 @@
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "77C21923",
-    "last_daykhoa_time": "23/12/2026 08:28:00",
+    "last_daykhoa_time": "29/12/2026 03:54:48",
     "last_daykhoa_res": {
       "success": true,
-      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **77A24156**: **83/102** học viên đã xuống."
+      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **78A27162**: **6/6** học viên đã xuống.\n📎 Chi tiết từng học viên xem trong file đính kèm."
     },
     "xe_phan_source": "lythuyet_pdf",
     "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1584744454353330358/52001-20261116-000095_lythuyet.pdf",
@@ -16083,7 +16083,7 @@
       },
       "warnings": []
     },
-    "last_daykhoa_car": "77A24156"
+    "last_daykhoa_car": "78A27162"
   },
   "52001-20261116-000091": {
     "hoten": "PHẠM CHÍ VỸ",
@@ -16118,7 +16118,7 @@
     "ketqua": "Chưa Đạt",
     "is_my_query": true,
     "created_at": "13/12/2026 05:45:41",
-    "updated_at": "24/12/2026 10:52:39",
+    "updated_at": "29/12/2026 03:55:02",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 825.0,
     "target_gio": 24.0,
@@ -16283,10 +16283,10 @@
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
     "xe_phan": "77C21923",
-    "last_daykhoa_time": "23/12/2026 08:28:00",
+    "last_daykhoa_time": "29/12/2026 03:54:48",
     "last_daykhoa_res": {
       "success": true,
-      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **77A24156**: **83/102** học viên đã xuống."
+      "message": "✅ Đẩy khóa **CD_16C1** xuống xe **78A27162**: **6/6** học viên đã xuống.\n📎 Chi tiết từng học viên xem trong file đính kèm."
     },
     "xe_phan_source": "lythuyet_pdf",
     "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1583327016873369610/52001-20261116-000091_lythuyet.pdf",
@@ -16464,7 +16464,7 @@
     ],
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585610931461955676/avatar.jpg?ex=6b2e4ac1&is=6b2cf941&hm=411984e92d48ffed5d125ce0aeb4aadbfe56baed7244e18592bd89e39189c626&",
     "is_dat_embed": true,
-    "last_daykhoa_car": "77A24156",
+    "last_daykhoa_car": "78A27162",
     "pdf_filename": "PHAM_CHI_VY_CD_16C1_phienhoc.pdf",
     "is_phien_embed": true
   },
