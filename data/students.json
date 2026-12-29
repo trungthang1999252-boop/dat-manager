@@ -4834,7 +4834,7 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (633.0/810 km), Thời gian DAT (thiếu 5.4h, thiếu đêm (0.9/3.0h)), Số ngày đường (4/5 ngày)",
-    "updated_at": "29/12/2026 14:26:32",
+    "updated_at": "29/12/2026 14:32:25",
     "lythuyet_pdf_filename": "52001-20261105-000115_lythuyet.pdf",
     "msg_id": "1587476750504435753",
     "msg_time": "2026-12-29T14:25:51.212000+00:00",
@@ -12618,7 +12618,7 @@
         "rule": "Bắt buộc đạt",
         "value": "8/8 bài (1,2,3,4,5,6,7,8)",
         "source": "laixetrungbo.net",
-        "detail": "8/8 bài (1,2,3,4,5,6,7,8) — Đạt (Cập nhật từ laixetrungbo.net)"
+        "detail": "8/8 bài (1,2,3,4,5,6,7,8) — Đạt (laixetrungbo.net)"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
@@ -12628,7 +12628,7 @@
         "rule": "Bắt buộc đạt",
         "value": "2h15p / 2h00p (9 buổi)",
         "source": "laixetrungbo.net",
-        "detail": "2h15p / 2h00p (9 buổi) — Đạt (Cập nhật từ laixetrungbo.net)"
+        "detail": "2h15p / 2h00p (9 buổi) — Đạt (laixetrungbo.net)"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
@@ -12676,7 +12676,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -19122,7 +19122,7 @@
     "interaction_username": "trongnhan0000",
     "is_my_query": true,
     "created_at": "29/12/2026 13:30:39",
-    "updated_at": "29/12/2026 13:30:39",
+    "updated_at": "29/12/2026 14:32:24",
     "target_km": 210.0,
     "target_gio": 5.0,
     "thoigian_tudong_toithieu": 0.0,
@@ -19325,7 +19325,7 @@
     "interaction_username": "trongnhan0000",
     "is_my_query": true,
     "created_at": "29/12/2026 13:31:33",
-    "updated_at": "29/12/2026 13:31:33",
+    "updated_at": "29/12/2026 14:32:24",
     "target_km": 210.0,
     "target_gio": 5.0,
     "thoigian_tudong_toithieu": 0.0,
