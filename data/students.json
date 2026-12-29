@@ -4337,7 +4337,7 @@
     "quangduong_dat": false,
     "quangduong_thieu": 333.2,
     "sdt": "",
-    "so_phien_hople": 9,
+    "so_phien_hople": 0,
     "so_phien_loi": 0,
     "songay_dat": true,
     "songay_str": "5/5 ngày",
@@ -4495,10 +4495,10 @@
     ],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (476.8/810 km), Thời gian DAT (thiếu 7.0h, thiếu đêm (1.7/3.0h), thiếu TĐ (0.0/2.0h))",
-    "updated_at": "24/12/2026 07:36:47",
+    "updated_at": "29/12/2026 04:50:20",
     "lythuyet_pdf_filename": "52001-20261105-000109_lythuyet.pdf",
-    "msg_id": "1585561593846960199",
-    "msg_time": "2026-12-24T07:35:42.283000+00:00",
+    "msg_id": "1587331839683723388",
+    "msg_time": "2026-12-29T04:50:01.780000+00:00",
     "interaction_user_id": "1476601908847317097",
     "interaction_username": "duytrung15203",
     "xe_phan": "77A09471",
@@ -4637,7 +4637,7 @@
         "phien": 1
       }
     ],
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585561703473614959/avatar.jpg?ex=6b2e1ce8&is=6b2ccb68&hm=aa1b5795e1a9f0638c30ef2693335dff951d5201d7a5a3d35dfd763d3637ce50&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587331859270869102/avatar.jpg?ex=6b348d7e&is=6b333bfe&hm=7f6287eca16d6eecb3d2fc72e23fb5076920e41c1450e380db4138ca1f561bf3&",
     "is_dat_embed": true,
     "pdf_filename": "LE_THI_XUAN_NY_CD_240B_phienhoc.pdf",
     "is_phien_embed": true
