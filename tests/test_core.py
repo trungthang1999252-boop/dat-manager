@@ -463,6 +463,49 @@ class TestDiscordAndFlask(unittest.TestCase):
             self.assertLess(_time.time() - t0, 0.8)
             self.assertIsNone(getattr(svc._thread_local, "session", None))
 
+    def test_http_request_retries_on_remote_disconnected_with_fresh_session(self):
+        import http.client
+        import requests
+        svc = discord_service.DiscordDATService(token="fake_token_12345678901234567890")
+        sess1 = MagicMock()
+        sess1.request.side_effect = requests.exceptions.ConnectionError(
+            ("Connection aborted.", http.client.RemoteDisconnected("Remote end closed connection without response"))
+        )
+        sess2 = MagicMock()
+        ok_resp = MagicMock(status_code=204)
+        sess2.request.return_value = ok_resp
+
+        sessions = [sess1, sess2]
+        def _fake_get_sess():
+            cur = getattr(svc._thread_local, "session", None)
+            if cur is None:
+                cur = sessions.pop(0)
+                svc._thread_local.session = cur
+            return cur
+
+        with patch.object(svc, "_get_thread_session", side_effect=_fake_get_sess):
+            resp = svc._http_request("POST", "https://discord.com/api/v9/interactions", wall_timeout=2.0)
+            self.assertIs(resp, ok_resp)
+            self.assertEqual(sess1.request.call_count, 1)
+            self.assertEqual(sess2.request.call_count, 1)
+            sess1.close.assert_called_once()
+
+    def test_thread_session_refreshes_after_idle_and_formats_send_error(self):
+        import time as _time
+        import http.client
+        import requests
+        svc = discord_service.DiscordDATService(token="fake_token_12345678901234567890")
+        sess_old = svc._get_thread_session()
+        svc._thread_local.last_used_ts = _time.time() - 30.0
+        sess_new = svc._get_thread_session()
+        self.assertIsNot(sess_old, sess_new)
+
+        conn_err = requests.exceptions.ConnectionError(
+            ("Connection aborted.", http.client.RemoteDisconnected("Remote end closed connection without response"))
+        )
+        self.assertIn("tạm thời bị ngắt", svc._format_send_error(conn_err))
+        self.assertIn("timeout", svc._format_send_error(requests.exceptions.Timeout("timed out")).lower())
+
     def test_query_student_force_does_not_hang_behind_stale_inflight(self):
         import time as _time
         svc = discord_service.DiscordDATService(token="fake_token_12345678901234567890")

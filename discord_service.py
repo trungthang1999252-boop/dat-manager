@@ -388,7 +388,10 @@ class DiscordDATService:
         relay_secret = (os.environ.get('DISCORD_RELAY_SECRET') or '').strip()
         sess = getattr(self._thread_local, 'session', None)
         cur_proxy = getattr(self._thread_local, 'proxy_url', '')
-        if sess is None or sess.headers.get('Authorization') != (self.token or '') or cur_proxy != proxy_url:
+        now_ts = time.time()
+        last_used = getattr(self._thread_local, 'last_used_ts', 0.0)
+        is_stale = sess is not None and (now_ts - last_used) > 25.0
+        if sess is None or is_stale or sess.headers.get('Authorization') != (self.token or '') or cur_proxy != proxy_url:
             if sess is not None:
                 try:
                     sess.close()
@@ -413,6 +416,7 @@ class DiscordDATService:
                 sess.headers['X-Relay-Secret'] = relay_secret
             self._thread_local.session = sess
             self._thread_local.proxy_url = proxy_url
+        self._thread_local.last_used_ts = now_ts
         return sess
 
     def _reset_thread_session(self):
@@ -423,8 +427,30 @@ class DiscordDATService:
             except Exception:
                 pass
             self._thread_local.session = None
+        self._thread_local.last_used_ts = 0.0
 
-    def _http_request(self, method, url, wall_timeout=6.0, bypass_relay=False, **kwargs):
+    @staticmethod
+    def _is_transient_conn_error(exc):
+        if isinstance(exc, requests.exceptions.Timeout):
+            return False
+        if isinstance(exc, (requests.exceptions.ConnectionError, requests.exceptions.ChunkedEncodingError)):
+            return True
+        msg = str(exc)
+        return (
+            'RemoteDisconnected' in msg
+            or 'Connection aborted' in msg
+            or 'ConnectionResetError' in msg
+        )
+
+    @classmethod
+    def _format_send_error(cls, exc):
+        if isinstance(exc, requests.exceptions.Timeout):
+            return 'Kết nối tới Discord phản hồi quá chậm (timeout). Vui lòng thử lại!'
+        if cls._is_transient_conn_error(exc):
+            return 'Kết nối tới máy chủ Discord tạm thời bị ngắt. Vui lòng thử lại sau vài giây!'
+        return str(exc)
+
+    def _http_request(self, method, url, wall_timeout=6.0, bypass_relay=False, max_conn_retries=2, **kwargs):
         """
         Thực thi HTTP request với giới hạn thời gian tuyệt đối (wall-clock deadline).
         Tự động định tuyến qua DISCORD_API_BASE (Cloudflare Worker/Vercel Relay), Proxy hoặc xoay host dự phòng.
@@ -435,41 +461,63 @@ class DiscordDATService:
             fn = getattr(self.session, m_low)
             return fn(eff_url, **kwargs)
 
-        sess = self._get_thread_session()
-        done_ev = threading.Event()
-        result_box = [None, None]  # [response, exception]
-        worker_ident = [None]
+        def _run_once(target_url):
+            sess = self._get_thread_session()
+            done_ev = threading.Event()
+            result_box = [None, None]  # [response, exception]
+            worker_ident = [None]
 
-        def _worker():
-            worker_ident[0] = threading.get_ident()
-            try:
-                result_box[0] = sess.request(method.upper(), eff_url, **kwargs)
-            except Exception as ex:
-                result_box[1] = ex
-            finally:
-                done_ev.set()
+            def _worker():
+                worker_ident[0] = threading.get_ident()
+                try:
+                    result_box[0] = sess.request(method.upper(), target_url, **kwargs)
+                except Exception as ex:
+                    result_box[1] = ex
+                finally:
+                    done_ev.set()
 
-        t = threading.Thread(target=_worker, daemon=True, name="DiscordHTTP")
-        t.start()
+            t = threading.Thread(target=_worker, daemon=True, name="DiscordHTTP")
+            t.start()
 
-        if not done_ev.wait(timeout=wall_timeout):
-            # Ghi lại stack trace chính xác của thread bị kẹt để chẩn đoán nếu xảy ra trên Cloud
-            try:
-                import traceback
-                wid = worker_ident[0]
-                frame = sys._current_frames().get(wid) if wid else None
-                stack_str = "".join(traceback.format_stack(frame)) if frame else "no_frame"
-                print(f"[DAT Trace] WALL TIMEOUT {wall_timeout}s on {method.upper()} {eff_url}\n{stack_str}", flush=True)
-            except Exception:
-                pass
-            # Hủy bỏ session của thread hiện tại để không tái sử dụng socket/pool lỗi và giải phóng pool
-            self._reset_thread_session()
-            raise requests.exceptions.Timeout(f"Discord HTTP wall-timeout after {wall_timeout}s")
+            if not done_ev.wait(timeout=wall_timeout):
+                # Ghi lại stack trace chính xác của thread bị kẹt để chẩn đoán nếu xảy ra trên Cloud
+                try:
+                    wid = worker_ident[0]
+                    frame = sys._current_frames().get(wid) if wid else None
+                    stack_str = "".join(traceback.format_stack(frame)) if frame else "no_frame"
+                    print(f"[DAT Trace] WALL TIMEOUT {wall_timeout}s on {method.upper()} {target_url}\n{stack_str}", flush=True)
+                except Exception:
+                    pass
+                # Hủy bỏ session của thread hiện tại để không tái sử dụng socket/pool lỗi và giải phóng pool
+                self._reset_thread_session()
+                raise requests.exceptions.Timeout(f"Discord HTTP wall-timeout after {wall_timeout}s")
 
-        if result_box[1] is not None:
-            self._reset_thread_session()
-            raise result_box[1]
-        return result_box[0]
+            if result_box[1] is not None:
+                self._reset_thread_session()
+                return None, result_box[1]
+            self._thread_local.last_used_ts = time.time()
+            return result_box[0], None
+
+        total_retries = max(0, int(max_conn_retries))
+        last_exc = None
+        for attempt in range(1 + total_retries):
+            resp, exc = _run_once(eff_url)
+            if exc is None:
+                return resp
+            last_exc = exc
+            if not self._is_transient_conn_error(exc):
+                raise exc
+            if attempt < total_retries:
+                time.sleep(0.15 * (attempt + 1))
+                continue
+
+        if not bypass_relay and eff_url != url:
+            resp, fallback_exc = _run_once(url)
+            if fallback_exc is None:
+                return resp
+            last_exc = fallback_exc
+
+        raise last_exc
 
     def set_token(self, token):
         changed = (str(token or '').strip() != str(self.token or '').strip())
@@ -1717,7 +1765,8 @@ class DiscordDATService:
                     }
                 return {'success': False, 'error': f'Lỗi Discord: {resp.status_code} ({resp.text[:100]})'}
         except Exception as e:
-            return {'success': False, 'error': f'Không thể gửi lệnh: {str(e)}'}
+            print(f"[Discord Send Error] {e}", flush=True)
+            return {'success': False, 'error': f'Không thể gửi lệnh: {self._format_send_error(e)}'}
 
         # BƯỚC 3: Chờ và bóc tách phản hồi Bot (ưu tiên realtime Gateway WebSocket, fallback HTTP GET)
         my_info = self.get_user_info(allow_network=False)
@@ -1935,7 +1984,8 @@ class DiscordDATService:
                     return {'success': False, 'is_auth_error': True, 'error': 'Mã Token Discord đã hết hạn! Vui lòng cập nhật Token mới.'}
                 return {'success': False, 'error': f'Lỗi Discord: {resp.status_code}'}
         except Exception as e:
-            return {'success': False, 'error': f'Không thể gửi lệnh: {str(e)}'}
+            print(f"[Discord Send Error] {e}", flush=True)
+            return {'success': False, 'error': f'Không thể gửi lệnh: {self._format_send_error(e)}'}
 
         my_uid = str((self.get_user_info(allow_network=False) or {}).get('id') or '')
         sent_nonce = str(payload.get('nonce') or '')
@@ -2058,7 +2108,8 @@ class DiscordDATService:
                 clean_snip = re.sub(r'\s+', ' ', clean_snip).strip()[:160]
                 return {'success': False, 'error': f'Lỗi Discord: {resp.status_code}' + (f' ({clean_snip})' if clean_snip else '')}
         except Exception as e:
-            return {'success': False, 'error': f'Không thể gửi lệnh /daykhoa: {str(e)}'}
+            print(f"[Discord Send Error] {e}", flush=True)
+            return {'success': False, 'error': f'Không thể gửi lệnh /daykhoa: {self._format_send_error(e)}'}
 
         t_start = time.time()
         my_uid = str((self.get_user_info(allow_network=False) or {}).get('id') or '')
@@ -2258,7 +2309,8 @@ class DiscordDATService:
             if resp.status_code not in (200, 204):
                 return {'online': False, 'details': f'Lỗi Discord: {resp.status_code}'}
         except Exception as e:
-            return {'online': False, 'details': f'Không thể gửi lệnh /xeonline: {e}'}
+            print(f"[Discord Send Error] {e}", flush=True)
+            return {'online': False, 'details': f'Không thể gửi lệnh /xeonline: {self._format_send_error(e)}'}
 
         time.sleep(0.35)
         my_uid = str((self.get_user_info(allow_network=False) or {}).get('id') or '')
@@ -2326,7 +2378,8 @@ class DiscordDATService:
                     return {'success': False, 'is_auth_error': True, 'error': 'Mã Token Discord đã hết hạn! Vui lòng cập nhật Token mới.'}
                 return {'success': False, 'error': f'Lỗi Discord: {resp.status_code}'}
         except Exception as e:
-            return {'success': False, 'error': f'Không thể gửi lệnh /dongbo: {e}'}
+            print(f"[Discord Send Error] {e}", flush=True)
+            return {'success': False, 'error': f'Không thể gửi lệnh /dongbo: {self._format_send_error(e)}'}
 
         time.sleep(0.55)
         my_uid = str((self.get_user_info(allow_network=False) or {}).get('id') or '')
@@ -2525,7 +2578,8 @@ class DiscordDATService:
                     return {'success': False, 'is_auth_error': True, 'error': 'Mã Token Discord đã hết hạn!'}
                 return {'success': False, 'error': f'Lỗi Discord: {resp.status_code} ({resp.text[:120]})'}
         except Exception as e:
-            return {'success': False, 'error': f'Không thể gửi lệnh /{cmd_name}: {str(e)}'}
+            print(f"[Discord Send Error] {e}", flush=True)
+            return {'success': False, 'error': f'Không thể gửi lệnh /{cmd_name}: {self._format_send_error(e)}'}
 
         my_uid = str((self.get_user_info(allow_network=False) or {}).get('id') or '')
         time.sleep(0.3)
