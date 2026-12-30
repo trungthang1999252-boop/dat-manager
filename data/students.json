@@ -7240,12 +7240,12 @@
     "target_km": 825.0,
     "thoigian": 18.79,
     "thoigian_dat": false,
-    "thoigian_dem": 1.65,
+    "thoigian_dem": 0.0,
     "thoigian_dem_dat": false,
-    "thoigian_dem_thieu": 0.4,
+    "thoigian_dem_thieu": 2.0,
     "thoigian_dem_toithieu": 2.0,
     "thoigian_thieu": 5.2,
-    "thoigian_tudong": 2.55,
+    "thoigian_tudong": 2.53,
     "thoigian_tudong_dat": true,
     "thoigian_tudong_thieu": 0.0,
     "thoigian_tudong_toithieu": 2.0,
@@ -7263,8 +7263,8 @@
         "name": "Thời gian thực hành DAT",
         "group": "DAT",
         "status": "FAIL",
-        "value": "18.8 / 24h (Đêm: 1.6h, TĐ: 2.5h)",
-        "detail": "Chưa đạt thời gian (thiếu 5.2h, thiếu đêm (1.6/2.0h))",
+        "value": "18.8 / 24h (Đêm: 0.0h, TĐ: 2.5h)",
+        "detail": "Chưa đạt thời gian (thiếu 5.2h, thiếu đêm (0.0/2.0h))",
         "rule": "Tối thiểu 24h (gồm đêm; tự động 2.0h)",
         "exempt": false
       },
@@ -7384,15 +7384,17 @@
     },
     "totnghiep_failing": [
       "Số Km DAT (704.2/825 km)",
-      "Thời gian DAT (thiếu 5.2h, thiếu đêm (1.6/2.0h))",
+      "Thời gian DAT (thiếu 5.2h, thiếu đêm (0.0/2.0h))",
       "Số ngày đường (4/5 ngày)",
       "Chưa tra cứu lý thuyết (/lythuyet)"
     ],
     "totnghiep_has_pdf": false,
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (704.2/825 km), Thời gian DAT (thiếu 5.2h, thiếu đêm (1.6/2.0h)), Số ngày đường (4/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "30/12/2026 11:37:27",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (704.2/825 km), Thời gian DAT (thiếu 5.2h, thiếu đêm (0.0/2.0h)), Số ngày đường (4/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
+    "updated_at": "30/12/2026 12:06:58",
     "xe_phan": "",
-    "xe_phan_source": ""
+    "xe_phan_source": "",
+    "dat_msg_id": "1587796544751542435",
+    "dat_msg_time": "2026-12-30T11:36:36.102000+00:00"
   },
   "52001-20261007-000023": {
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587796582672244948/avatar.jpg?ex=6b363e4d&is=6b34eccd&hm=3d5a0e1d4f02b1048a3006b15ffa858dab5bfe1a163455d0ca39476654390823&",
@@ -7407,7 +7409,7 @@
     "interaction_username": "tranthang0234",
     "is_dat_embed": true,
     "is_my_query": true,
-    "ketqua": "Đạt",
+    "ketqua": "Chưa Đạt",
     "khoa": "CD_14C1",
     "lich_trinh_ngay": [
       {
@@ -7449,15 +7451,15 @@
     "msg_time": "2026-12-30T11:36:43.200000+00:00",
     "ngaysinh": "19/03/2003",
     "note": "",
-    "overall_pct": 100.0,
-    "pct_gio": 100.0,
-    "pct_km": 100.0,
+    "overall_pct": 71.1,
+    "pct_gio": 67.7,
+    "pct_km": 73.4,
     "pdf_filename": null,
     "pdf_url": null,
     "phien_status": "Chưa tra phiên",
-    "quangduong": 828.2,
-    "quangduong_dat": true,
-    "quangduong_thieu": 0.0,
+    "quangduong": 605.74,
+    "quangduong_dat": false,
+    "quangduong_thieu": 219.3,
     "so_phien_hople": 0,
     "so_phien_loi": 0,
     "songay_dat": true,
@@ -7465,13 +7467,13 @@
     "suckhoe": "Chưa có dữ liệu",
     "target_gio": 24.0,
     "target_km": 825.0,
-    "thoigian": 24.09,
-    "thoigian_dat": true,
+    "thoigian": 16.25,
+    "thoigian_dat": false,
     "thoigian_dem": 3.0,
     "thoigian_dem_dat": true,
     "thoigian_dem_thieu": 0.0,
     "thoigian_dem_toithieu": 2.0,
-    "thoigian_thieu": 0.0,
+    "thoigian_thieu": 7.8,
     "thoigian_tudong": 4.0,
     "thoigian_tudong_dat": true,
     "thoigian_tudong_thieu": 0.0,
@@ -7480,18 +7482,18 @@
       "dat_quangduong": {
         "name": "Số Km thực hành DAT",
         "group": "DAT",
-        "status": "PASS",
-        "value": "828.2 / 825 km",
-        "detail": "Đã hoàn thành 828.2 / 825 km",
+        "status": "FAIL",
+        "value": "605.7 / 825 km",
+        "detail": "Thiếu 219.3 km",
         "rule": "Định mức tối thiểu 825 km",
         "exempt": false
       },
       "dat_thoigian": {
         "name": "Thời gian thực hành DAT",
         "group": "DAT",
-        "status": "PASS",
-        "value": "24.1 / 24h (Đêm: 3.0h, TĐ: 4.0h)",
-        "detail": "Đã hoàn thành 24.1 / 24h",
+        "status": "FAIL",
+        "value": "16.2 / 24h (Đêm: 3.0h, TĐ: 4.0h)",
+        "detail": "Chưa đạt thời gian (thiếu 7.8h)",
         "rule": "Tối thiểu 24h (gồm đêm; tự động 2.0h)",
         "exempt": false
       },
@@ -7610,13 +7612,17 @@
       }
     },
     "totnghiep_failing": [
+      "Số Km DAT (605.7/825 km)",
+      "Thời gian DAT (thiếu 7.8h)",
       "Chưa tra cứu lý thuyết (/lythuyet)"
     ],
     "totnghiep_has_pdf": false,
-    "totnghiep_reason": "Chưa đạt: Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "30/12/2026 11:37:27",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (605.7/825 km), Thời gian DAT (thiếu 7.8h), Chưa tra cứu lý thuyết (/lythuyet)",
+    "updated_at": "30/12/2026 12:06:58",
     "xe_phan": "",
-    "xe_phan_source": ""
+    "xe_phan_source": "",
+    "dat_msg_id": "1587796574522576896",
+    "dat_msg_time": "2026-12-30T11:36:43.200000+00:00"
   },
   "52001-20261016-000041": {
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576090502871388271/avatar.jpg?ex=6b0ba82a&is=6b0a56aa&hm=a2cddc0aa32983d239f421a388523219b2f6398ac3d6202be615d7c1eb9ab6d3&",
@@ -16699,7 +16705,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -17013,7 +17019,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -17386,7 +17392,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -17778,7 +17784,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -18170,7 +18176,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -18546,7 +18552,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -18914,7 +18920,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
@@ -19282,7 +19288,7 @@
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "status": "FAIL",
+        "status": "EXEMPT",
         "exempt": true,
         "group": "LY_THUYET",
         "rule": "Miễn trừ (Bỏ qua)"
