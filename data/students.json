@@ -7174,7 +7174,7 @@
     "is_dat_embed": true
   },
   "52001-20261007-000024": {
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587418552955310152/avatar.jpg?ex=6b34de3b&is=6b338cbb&hm=0a69af83d3e911c90f1873f4b9ba551072b44c444b78d2a35e9a5136514ff4f9&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587796569497804922/avatar.jpg?ex=6b363e4a&is=6b34ecca&hm=87ab52530de7039aa67321846cb46e4962723dc84994b389d888a99390c11238&",
     "cccd": "052204004596",
     "created_at": "23/11/2026 05:21:08",
     "dieukien_totnghiep": "Không",
@@ -7218,8 +7218,8 @@
     "lythuyet_reason": "Chưa tra cứu lý thuyết (/lythuyet)",
     "lythuyet_status": "Chưa tra",
     "mahv": "52001-20261007-000024",
-    "msg_id": "1587418552770494485",
-    "msg_time": "2026-12-29T10:34:35.791000+00:00",
+    "msg_id": "1587796544751542435",
+    "msg_time": "2026-12-30T11:36:36.102000+00:00",
     "ngaysinh": "21/02/2004",
     "note": "",
     "overall_pct": 82.6,
@@ -7390,12 +7390,12 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (704.2/825 km), Thời gian DAT (thiếu 5.2h, thiếu đêm (1.6/2.0h)), Số ngày đường (4/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "29/12/2026 10:35:05",
+    "updated_at": "30/12/2026 11:36:43",
     "xe_phan": "",
     "xe_phan_source": ""
   },
   "52001-20261007-000023": {
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1585610441890078840/avatar.jpg?ex=6b2e4a4c&is=6b2cf8cc&hm=f4782ee0c6720a13c1818d09879c34a821a24cdc64c42d9fa4c41d37a3228259&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587796582672244948/avatar.jpg?ex=6b363e4d&is=6b34eccd&hm=3d5a0e1d4f02b1048a3006b15ffa858dab5bfe1a163455d0ca39476654390823&",
     "cccd": "052203001768",
     "created_at": "23/11/2026 05:21:08",
     "dieukien_totnghiep": "Không",
@@ -7418,15 +7418,15 @@
       },
       {
         "ngay": "14/11/2026",
-        "km": 284.0,
-        "gio": 7.28,
-        "phien": 4
+        "km": 152.1,
+        "gio": 3.35,
+        "phien": 3
       },
       {
         "ngay": "15/11/2026",
-        "km": 139.1,
-        "gio": 4.93,
-        "phien": 2
+        "km": 48.6,
+        "gio": 1.02,
+        "phien": 1
       },
       {
         "ngay": "20/12/2026",
@@ -7445,8 +7445,8 @@
     "lythuyet_reason": "Chưa tra cứu lý thuyết (/lythuyet)",
     "lythuyet_status": "Chưa tra",
     "mahv": "52001-20261007-000023",
-    "msg_id": "1585610426270355589",
-    "msg_time": "2026-12-24T10:49:44.840000+00:00",
+    "msg_id": "1587796574522576896",
+    "msg_time": "2026-12-30T11:36:43.200000+00:00",
     "ngaysinh": "19/03/2003",
     "note": "",
     "overall_pct": 100.0,
@@ -7614,7 +7614,7 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "24/12/2026 10:50:36",
+    "updated_at": "30/12/2026 11:36:45",
     "xe_phan": "",
     "xe_phan_source": ""
   },
