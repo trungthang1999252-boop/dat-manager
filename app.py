@@ -91,7 +91,7 @@ def is_my_queried_student(mahv_or_cccd_or_name):
     q_clean = str(mahv_or_cccd_or_name).strip()
     st = db.find_student(q_clean)
     if st:
-        if st.get('is_my_query') or st.get('interaction_username') in ('tranthang252', 'tranthang0234') or str(st.get('interaction_user_id')) in ('1380376964304474173', '1380096710386384937', '1574670927948423262'):
+        if st.get('is_my_query') or st.get('interaction_username') in ('tranthang252', 'tranthang0234') or str(st.get('interaction_user_id')) in ('1380376964304474173', '1574670927948423262'):
             return True
     resolved_st, _ = db.resolve_student_identifier(q_clean)
     if resolved_st:
@@ -1108,7 +1108,7 @@ def handle_live_discord_student(st, cmd):
     # 2. KIỂM TRA HỌC VIÊN CÓ THUỘC QUẢN LÝ CỦA TÔI KHÔNG
     i_uid = str(st.get('interaction_user_id') or '')
     i_uname = str(st.get('interaction_username') or '').lower()
-    is_my_discord = (i_uid in ('1380376964304474173', '1380096710386384937', '1574670927948423262') or i_uname in ('tranthang252', 'tranthang0234'))
+    is_my_discord = (i_uid in ('1380376964304474173', '1574670927948423262') or i_uname in ('tranthang252', 'tranthang0234'))
     
     is_in_students = bool(db.find_student(mahv) or db.find_student(cccd) or db.find_student(hoten))
     hoten_norm = database.strip_vietnamese_accents(hoten)
@@ -2758,7 +2758,7 @@ def sync_from_discord():
             (cccd and any(r.get('cccd') == cccd for r in roster_vals)) or
             (mahv and any(r.get('mahv') == mahv for r in roster_vals))
         )
-        is_queried_by_me = (i_uid in ('1380376964304474173', '1380096710386384937', '1574670927948423262'))
+        is_queried_by_me = (i_uid in ('1380376964304474173', '1574670927948423262'))
 
         is_my_student = is_in_roster or is_queried_by_me
 

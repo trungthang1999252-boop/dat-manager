@@ -1143,7 +1143,7 @@ class DiscordDATService:
         i_uid = str(inter.get('user', {}).get('id') or '')
         if not i_uid:
             return False
-        allowed = {str(my_uid), '1380376964304474173', '1380096710386384937', '1574670927948423262'}
+        allowed = {str(my_uid), '1380376964304474173', '1574670927948423262'}
         return i_uid not in allowed
 
     def is_connected(self, allow_network=True):
@@ -1878,7 +1878,7 @@ class DiscordDATService:
                 content = m.get('content', '')
                 text_check = (title + ' ' + desc + ' ' + content).lower()
                 i_uid = m.get('interaction', {}).get('user', {}).get('id', '')
-                is_my_interaction = bool(i_uid and (i_uid == my_uid or i_uid in ('1380376964304474173', '1380096710386384937', '1574670927948423262')))
+                is_my_interaction = bool(i_uid and (i_uid == my_uid or i_uid in ('1380376964304474173', '1574670927948423262')))
 
                 # 1. Phát hiện bot yêu cầu chọn khóa vì trùng tên
                 if 'chọn khóa' in text_check or 'nhiều học viên' in text_check:
@@ -2179,7 +2179,7 @@ class DiscordDATService:
                         if iname and iname != 'daykhoa':
                             continue
                         i_uid = str((inter.get('user') or {}).get('id') or '')
-                        if my_uid and i_uid and i_uid not in {str(my_uid), '1380376964304474173', '1380096710386384937', '1574670927948423262'}:
+                        if my_uid and i_uid and i_uid not in {str(my_uid), '1380376964304474173', '1574670927948423262'}:
                             continue
 
                         content = m.get('content', '') or ''

@@ -183,6 +183,7 @@ class StudentDatabase:
                 if hoten: roster_keys.add(strip_vietnamese_accents(hoten))
 
             cleaned_students = {}
+            leaked_roster_changed = False
             for s_key, s_st in self.students.items():
                 s_cccd = (s_st.get('cccd') or '').strip()
                 s_mahv = (s_st.get('mahv') or '').strip()
@@ -191,6 +192,20 @@ class StudentDatabase:
 
                 # Nếu học viên này đã bị đánh dấu xóa vĩnh viễn -> BỎ QUA HOÀN TOÀN
                 if self.is_student_deleted(s_mahv, s_cccd, s_hoten):
+                    continue
+
+                # Chặn vĩnh viễn bản ghi rò rỉ từ tài khoản người khác (trongnhan0000)
+                s_i_uid = str(s_st.get('interaction_user_id') or '').strip()
+                s_i_uname = str(s_st.get('interaction_username') or '').strip().lower()
+                if s_i_uid == '1380096710386384937' or s_i_uname == 'trongnhan0000':
+                    for rk in list(self.roster.keys()):
+                        rv = self.roster.get(rk) or {}
+                        r_m = (rv.get('mahv') or '').strip()
+                        r_c = (rv.get('cccd') or '').strip()
+                        r_hn = strip_vietnamese_accents(rv.get('hoten') or '')
+                        if (s_mahv and r_m == s_mahv) or (s_cccd and r_c == s_cccd) or (s_hoten_norm and r_hn == s_hoten_norm):
+                            self.roster.pop(rk, None)
+                            leaked_roster_changed = True
                     continue
 
                 # Giữ lại học viên nếu thuộc danh sách quản lý (Roster) HOẶC do chính tôi tra cứu / đã đẩy vào hệ thống
@@ -204,11 +219,14 @@ class StudentDatabase:
                            s_st.get('thoigian', 0) > 0 or
                            s_st.get('has_lythuyet') or
                            s_st.get('interaction_username') in ('tranthang252', 'tranthang0234') or
-                           s_st.get('interaction_user_id') in ('1380376964304474173', '1380096710386384937', '1574670927948423262'))
+                           s_st.get('interaction_user_id') in ('1380376964304474173', '1574670927948423262'))
                 if is_mine:
                     key = s_mahv or s_cccd or s_hoten or s_key
                     if key:
                         cleaned_students[key] = s_st
+
+            if leaked_roster_changed:
+                self._save_roster()
 
             # Nạp các học viên trong roster vào students nếu chưa có (khởi tạo với các chỉ số ban đầu)
             now_str = datetime.now().strftime('%d/%m/%Y %H:%M:%S')
@@ -423,7 +441,7 @@ class StudentDatabase:
                 )
                 is_queried_by_me = (
                     s.get('interaction_username') in ('tranthang252', 'tranthang0234') or
-                    str(s.get('interaction_user_id')) in ('1380376964304474173', '1380096710386384937', '1574670927948423262') or
+                    str(s.get('interaction_user_id')) in ('1380376964304474173', '1574670927948423262') or
                     ('thắng' in str(s.get('note', '')).lower())
                 )
 
