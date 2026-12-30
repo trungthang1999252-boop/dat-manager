@@ -18760,13 +18760,13 @@
     "phien_loi_detail": [],
     "phien_recoverable_cars": [],
     "phien_permanent_reasons": [],
-    "has_lythuyet": false,
-    "lythuyet_pdf_url": null,
+    "has_lythuyet": true,
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587794355970773124/52001-20261127-000003_lythuyet.pdf?ex=6b363c3a&is=6b34eaba&hm=a6d565c01adfaa7476038e095776bdcbdab69e576286c37bc43d9235252e34fa&",
     "pdf_url": null,
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "22/12/2026 15:35:13",
-    "updated_at": "30/12/2026 11:26:27",
+    "updated_at": "30/12/2026 11:27:55",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 710.0,
     "target_gio": 12.0,
@@ -18780,11 +18780,11 @@
     "thoigian_dem_thieu": 2.5,
     "thoigian_tudong_thieu": 0.0,
     "has_phien_pdf": false,
-    "xe_phan": "",
-    "xe_phan_source": "",
+    "xe_phan": "77A24156",
+    "xe_phan_source": "lythuyet_pdf",
     "lythuyet_dat": false,
-    "lythuyet_status": "Chưa tra",
-    "lythuyet_reason": "Chưa tra cứu lý thuyết (/lythuyet)",
+    "lythuyet_status": "Không",
+    "lythuyet_reason": "Chưa đạt các môn: Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
     "totnghiep_details": {
       "dat_quangduong": {
         "name": "Số Km thực hành DAT",
@@ -18815,131 +18815,122 @@
       },
       "phap_luat": {
         "name": "Pháp luật TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "ktlx": {
         "name": "Kỹ thuật lái xe TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "cau_tao": {
         "name": "Cấu tạo TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "dao_duc": {
         "name": "Đạo đức + PCCC TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "mo_phong": {
         "name": "Mô phỏng (LT)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "note_cabin": {
         "name": "Note Cabin (Bài cabin)",
-        "group": "LY_THUYET",
         "status": "PASS",
         "exempt": false,
+        "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "detail": "8/8 bài (1,2,3,4,5,6,7,8) — Đạt (laixetrungbo.net)",
         "value": "8/8 bài (1,2,3,4,5,6,7,8)",
-        "source": "laixetrungbo.net"
+        "source": "laixetrungbo.net",
+        "detail": "8/8 bài (1,2,3,4,5,6,7,8) — Đạt (laixetrungbo.net)"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
-        "group": "LY_THUYET",
         "status": "PASS",
         "exempt": false,
+        "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "detail": "2h4p / 2h00p (8 buổi) — Đạt (laixetrungbo.net)",
         "value": "2h4p / 2h00p (8 buổi)",
-        "source": "laixetrungbo.net"
+        "source": "laixetrungbo.net",
+        "detail": "2h4p / 2h00p (8 buổi) — Đạt (laixetrungbo.net)"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "da_nop_hd": {
         "name": "Đã nộp HĐ",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "gio_cao_toc": {
         "name": "Giờ Cao Tốc",
-        "group": "LY_THUYET",
         "status": "FAIL",
         "exempt": false,
+        "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "detail": "0h22p (1 phiên) — Chưa đủ 1h cao tốc (laixetrungbo.net)",
         "value": "0h22p (1 phiên)",
-        "source": "laixetrungbo.net"
+        "source": "laixetrungbo.net",
+        "detail": "0h22p (1 phiên) — Chưa đủ 1h cao tốc (laixetrungbo.net)"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
-        "group": "LY_THUYET",
         "status": "FAIL",
         "exempt": false,
+        "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "detail": "0.0 km — Chưa đủ 60 km cao tốc (laixetrungbo.net)",
         "value": "0.0 km",
-        "source": "laixetrungbo.net"
+        "source": "laixetrungbo.net",
+        "detail": "0.0 km — Chưa đủ 60 km cao tốc (laixetrungbo.net)"
       },
       "van_toc_tb": {
         "name": "Vận tốc TB",
-        "group": "LY_THUYET",
         "status": "FAIL",
         "exempt": false,
+        "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "detail": "0.0 km/h — Chưa đạt 60 km/h (laixetrungbo.net)",
         "value": "0.0 km/h",
-        "source": "laixetrungbo.net"
+        "source": "laixetrungbo.net",
+        "detail": "0.0 km/h — Chưa đạt 60 km/h (laixetrungbo.net)"
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "FAIL",
         "exempt": true,
-        "rule": "Miễn trừ (Bỏ qua)",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Miễn trừ (Bỏ qua)"
       }
     },
     "totnghiep_failing": [
       "Số Km DAT (0.0/710 km)",
       "Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h))",
       "Số ngày đường (0/5 ngày)",
-      "Chưa tra cứu lý thuyết (/lythuyet)",
       "Giờ Cao Tốc",
       "Km Cao Tốc",
       "Vận tốc TB"
     ],
-    "totnghiep_has_pdf": false,
+    "totnghiep_has_pdf": true,
     "dieukien_totnghiep": "Không",
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/710 km), Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h)), Số ngày đường (0/5 ngày), Chưa tra cứu lý thuyết (/lythuyet), Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/710 km), Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h)), Số ngày đường (0/5 ngày), Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
     "cabin_web_synced": true,
     "cabin_web_sync_at": "30/12/2026 11:26:27",
     "cabin_gio_str": "2h4p",
@@ -19102,7 +19093,13 @@
         "highwayKmAdded": 0.0
       },
       "warnings": []
-    }
+    },
+    "lythuyet_pdf_filename": "52001-20261127-000003_lythuyet.pdf",
+    "msg_id": "1587794340732997769",
+    "msg_time": "2026-12-30T11:27:50.623000+00:00",
+    "interaction_user_id": "1574670927948423262",
+    "interaction_username": "tranthang0234",
+    "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587794355970773124/52001-20261127-000003_lythuyet.pdf"
   },
   "52001-20261127-000083": {
     "hoten": "HUỲNH THỊ BÍCH SA",
@@ -19131,13 +19128,13 @@
     "phien_loi_detail": [],
     "phien_recoverable_cars": [],
     "phien_permanent_reasons": [],
-    "has_lythuyet": false,
-    "lythuyet_pdf_url": null,
+    "has_lythuyet": true,
+    "lythuyet_pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587794381321273455/52001-20261127-000083_lythuyet.pdf?ex=6b363c40&is=6b34eac0&hm=3872fe3d9e56fe5a2f0be6aeda66706354480b9fcab1c45b5aab680e7869e4d1&",
     "pdf_url": null,
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "22/12/2026 15:35:13",
-    "updated_at": "30/12/2026 11:26:40",
+    "updated_at": "30/12/2026 11:28:01",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 710.0,
     "target_gio": 12.0,
@@ -19151,11 +19148,11 @@
     "thoigian_dem_thieu": 2.5,
     "thoigian_tudong_thieu": 0.0,
     "has_phien_pdf": false,
-    "xe_phan": "",
-    "xe_phan_source": "",
+    "xe_phan": "77A24156",
+    "xe_phan_source": "lythuyet_pdf",
     "lythuyet_dat": false,
-    "lythuyet_status": "Chưa tra",
-    "lythuyet_reason": "Chưa tra cứu lý thuyết (/lythuyet)",
+    "lythuyet_status": "Không",
+    "lythuyet_reason": "Chưa đạt các môn: Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
     "totnghiep_details": {
       "dat_quangduong": {
         "name": "Số Km thực hành DAT",
@@ -19186,131 +19183,122 @@
       },
       "phap_luat": {
         "name": "Pháp luật TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "ktlx": {
         "name": "Kỹ thuật lái xe TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "cau_tao": {
         "name": "Cấu tạo TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "dao_duc": {
         "name": "Đạo đức + PCCC TT14",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "mo_phong": {
         "name": "Mô phỏng (LT)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "note_cabin": {
         "name": "Note Cabin (Bài cabin)",
-        "group": "LY_THUYET",
         "status": "PASS",
         "exempt": false,
+        "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "detail": "8/8 bài (1,2,3,4,5,6,7,8) — Đạt (laixetrungbo.net)",
         "value": "8/8 bài (1,2,3,4,5,6,7,8)",
-        "source": "laixetrungbo.net"
+        "source": "laixetrungbo.net",
+        "detail": "8/8 bài (1,2,3,4,5,6,7,8) — Đạt (laixetrungbo.net)"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
-        "group": "LY_THUYET",
         "status": "PASS",
         "exempt": false,
+        "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "detail": "2h4p / 2h00p (9 buổi) — Đạt (laixetrungbo.net)",
         "value": "2h4p / 2h00p (9 buổi)",
-        "source": "laixetrungbo.net"
+        "source": "laixetrungbo.net",
+        "detail": "2h4p / 2h00p (9 buổi) — Đạt (laixetrungbo.net)"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "da_nop_hd": {
         "name": "Đã nộp HĐ",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "PASS",
         "exempt": false,
-        "rule": "Bắt buộc đạt",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Bắt buộc đạt"
       },
       "gio_cao_toc": {
         "name": "Giờ Cao Tốc",
-        "group": "LY_THUYET",
         "status": "FAIL",
         "exempt": false,
+        "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "detail": "0h9p (1 phiên) — Chưa đủ 1h cao tốc (laixetrungbo.net)",
         "value": "0h9p (1 phiên)",
-        "source": "laixetrungbo.net"
+        "source": "laixetrungbo.net",
+        "detail": "0h9p (1 phiên) — Chưa đủ 1h cao tốc (laixetrungbo.net)"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
-        "group": "LY_THUYET",
         "status": "FAIL",
         "exempt": false,
+        "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "detail": "0.0 km — Chưa đủ 60 km cao tốc (laixetrungbo.net)",
         "value": "0.0 km",
-        "source": "laixetrungbo.net"
+        "source": "laixetrungbo.net",
+        "detail": "0.0 km — Chưa đủ 60 km cao tốc (laixetrungbo.net)"
       },
       "van_toc_tb": {
         "name": "Vận tốc TB",
-        "group": "LY_THUYET",
         "status": "FAIL",
         "exempt": false,
+        "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "detail": "0.0 km/h — Chưa đạt 60 km/h (laixetrungbo.net)",
         "value": "0.0 km/h",
-        "source": "laixetrungbo.net"
+        "source": "laixetrungbo.net",
+        "detail": "0.0 km/h — Chưa đạt 60 km/h (laixetrungbo.net)"
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
-        "group": "LY_THUYET",
-        "status": "NONE",
+        "status": "FAIL",
         "exempt": true,
-        "rule": "Miễn trừ (Bỏ qua)",
-        "detail": "Chưa tải báo cáo lý thuyết"
+        "group": "LY_THUYET",
+        "rule": "Miễn trừ (Bỏ qua)"
       }
     },
     "totnghiep_failing": [
       "Số Km DAT (0.0/710 km)",
       "Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h))",
       "Số ngày đường (0/5 ngày)",
-      "Chưa tra cứu lý thuyết (/lythuyet)",
       "Giờ Cao Tốc",
       "Km Cao Tốc",
       "Vận tốc TB"
     ],
-    "totnghiep_has_pdf": false,
+    "totnghiep_has_pdf": true,
     "dieukien_totnghiep": "Không",
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/710 km), Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h)), Số ngày đường (0/5 ngày), Chưa tra cứu lý thuyết (/lythuyet), Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/710 km), Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h)), Số ngày đường (0/5 ngày), Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
     "cabin_web_synced": true,
     "cabin_web_sync_at": "30/12/2026 11:26:40",
     "cabin_gio_str": "2h4p",
@@ -19481,6 +19469,12 @@
         "highwayKmAdded": 0.0
       },
       "warnings": []
-    }
+    },
+    "lythuyet_pdf_filename": "52001-20261127-000083_lythuyet.pdf",
+    "msg_id": "1587794364443136073",
+    "msg_time": "2026-12-30T11:27:56.276000+00:00",
+    "interaction_user_id": "1574670927948423262",
+    "interaction_username": "tranthang0234",
+    "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587794381321273455/52001-20261127-000083_lythuyet.pdf"
   }
 }
