@@ -487,6 +487,101 @@ class TestLaixeTrungBoCabin(unittest.TestCase):
         self.assertIn("2h1p", ws.cell(row=6, column=14).value)
         self.assertIn("66.4km", ws.cell(row=6, column=15).value)
 
+    def test_course_media_extraction_and_routes_and_path_traversal(self):
+        import base64
+        import zipfile
+
+        # Valid 1x1 PNG (padded via Pillow-like bytes >= 32 bytes)
+        png_bytes = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+        )
+        b64_png = "data:image/png;base64," + base64.b64encode(png_bytes).decode("ascii")
+
+        laixetrungbo_service.save_laixetrungbo_config("052099001044", "pw123")
+        svc = laixetrungbo_service.LaixeTrungBoClient()
+        svc._set_token("tok-media")
+
+        my_students_resp = _mock_resp(200, {
+            "EC": 0,
+            "DT": {
+                "students": [
+                    {"cccd": "052200001111", "hoTen": "NGUYỄN VĂN A", "ngaySinh": "01/02/2000", "maDK": "52001-17C1-01", "course": {"name": "CD_17C1", "hang": "C1"}},
+                    {"cccd": "052200002222", "hoTen": "TRẦN THỊ B", "ngaySinh": "03/04/2001", "maDK": "52001-240B-01", "course": {"name": "CD_240B", "hang": "B"}},
+                ]
+            },
+        })
+        history_resp = _mock_resp(200, {
+            "EC": 0,
+            "DT": [
+                {"cccd": "052200001111", "cccdFront": "/uploads/cccd-front.png", "cccdBack": "/uploads/cccd-back.png"}
+            ],
+        })
+        profile_resp = _mock_resp(200, {
+            "EC": 0,
+            "DT": {"cccd": "052200001111", "hoTen": "NGUYỄN VĂN A", "portrait": b64_png, "course": {"name": "CD_17C1", "hang": "C1"}},
+        })
+        img_resp = MagicMock()
+        img_resp.status_code = 200
+        img_resp.content = png_bytes
+        img_resp.headers = {"Content-Type": "image/png"}
+
+        with patch.object(svc._session, "request", side_effect=[my_students_resp, history_resp, profile_resp]), \
+             patch.object(svc._session, "get", return_value=img_resp):
+            out_root = os.path.join(self.tmp_dir, "lxtb_media")
+            res = svc.extract_course_media("17C1", out_root)
+
+        self.assertTrue(res["success"])
+        self.assertEqual(res["total"], 1)
+        self.assertEqual(res["portrait_count"], 1)
+        self.assertEqual(res["cccd_image_count"], 2)
+        zip_path = os.path.join(out_root, res["zip_filename"])
+        self.assertTrue(os.path.isfile(zip_path))
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            names = zf.namelist()
+        self.assertTrue(any(n.startswith("HinhThe/") for n in names))
+        self.assertTrue(any(n.startswith("CCCD/") for n in names))
+        self.assertTrue(any(n.endswith(".xlsx") for n in names))
+        self.assertTrue(os.path.isfile(os.path.join(out_root, res["course_slug"], "manifest.json")))
+
+        # Test Flask routes & path traversal guard
+        orig_media_dir = dat_app.LXTB_MEDIA_DIR
+        dat_app.LXTB_MEDIA_DIR = out_root
+        try:
+            with self.client.session_transaction() as sess:
+                sess["dat_authed"] = True
+            with patch.object(laixetrungbo_service, "get_service", return_value=svc):
+                with patch.object(svc._session, "request", return_value=my_students_resp):
+                    r_mc = self.client.get("/api/laixetrungbo/my_courses")
+                self.assertEqual(r_mc.status_code, 200)
+                self.assertEqual(r_mc.get_json()["total_students"], 2)
+
+            r_saved_list = self.client.get("/api/laixetrungbo/saved_media")
+            self.assertEqual(r_saved_list.status_code, 200)
+            saved_items = r_saved_list.get_json()["items"]
+            self.assertEqual(len(saved_items), 1)
+            self.assertEqual(saved_items[0]["course_slug"], res["course_slug"])
+
+            r_saved_det = self.client.get(f"/api/laixetrungbo/saved_media/{res['course_slug']}")
+            self.assertEqual(r_saved_det.status_code, 200)
+            self.assertEqual(r_saved_det.get_json()["portrait_count"], 1)
+
+            r_saved_trav = self.client.get("/api/laixetrungbo/saved_media/..%2Fconfig")
+            self.assertIn(r_saved_trav.status_code, (400, 404))
+
+            p_rel = res["students"][0]["portrait_relpath"]
+            r_img = self.client.get(f"/api/laixetrungbo/media_file/{res['course_slug']}/{p_rel}")
+            self.assertEqual(r_img.status_code, 200)
+
+            r_zip = self.client.get(f"/api/laixetrungbo/download_zip/{res['course_slug']}")
+            self.assertEqual(r_zip.status_code, 200)
+
+            r_trav = self.client.get("/api/laixetrungbo/media_file/17C1/../../config.json")
+            self.assertIn(r_trav.status_code, (400, 404))
+            r_trav2 = self.client.get("/api/laixetrungbo/download_zip/..%2Fconfig")
+            self.assertIn(r_trav2.status_code, (400, 404))
+        finally:
+            dat_app.LXTB_MEDIA_DIR = orig_media_dir
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -275,6 +275,13 @@
 
                 <div class="flex items-center gap-2 flex-wrap">
 
+                    <!-- Nút Command Palette (Ctrl+K) -->
+                    <button onclick="openCommandPalette()" class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center space-x-1.5 border border-white/25 shadow-sm active:scale-95" title="Mở bảng lệnh & tìm kiếm nhanh (Ctrl+K hoặc /)">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <span>Tìm nhanh</span>
+                        <kbd class="hidden sm:inline-block ml-1 px-1.5 py-0.5 text-[10px] font-semibold bg-slate-900/30 text-sky-100 rounded border border-white/20">Ctrl K</kbd>
+                    </button>
+
                     <!-- Nút Cập Nhật Khóa (/capnhatkhoa) -->
                     <button onclick="openSyncCourseModal()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center space-x-1.5 shadow-sm border border-amber-400/30 active:scale-95" title="Cập nhật khóa học mới nhất từ Google Sheet của trường về Discord Bot (/capnhatkhoa)">
                         <i class="fa-solid fa-arrows-rotate"></i>
@@ -1132,6 +1139,14 @@
                         <i class="fa-solid fa-desktop"></i>
 
                         <span>Kéo Cabin + Cao Tốc</span>
+
+                    </button>
+
+                    <button onclick="openLxtbMediaModal()" class="bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-xl transition flex items-center space-x-1.5 shadow-sm active:scale-95 border border-violet-400" title="Tải hình thẻ, ảnh CCCD & danh sách Excel CCCD theo khóa học từ laixetrungbo.net">
+
+                        <i class="fa-solid fa-id-card"></i>
+
+                        <span>Hình Thẻ & CCCD</span>
 
                     </button>
 
@@ -2582,6 +2597,80 @@
         </div>
     </div>
 
+    <!-- Modal: Lấy Hình Thẻ & CCCD theo Khóa từ laixetrungbo.net -->
+    <div id="lxtb-media-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4" onclick="if (event.target === this) closeModal('lxtb-media-modal')">
+        <div class="bg-white rounded-3xl max-w-4xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-100 max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-violet-600 to-fuchsia-600 text-white flex items-center justify-center shadow-md">
+                        <i class="fa-solid fa-id-card text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-800">Lấy Hình Thẻ &amp; CCCD Theo Khóa (laixetrungbo.net)</h3>
+                        <p class="text-[11px] text-slate-500">Tự động quét danh sách khóa, tải hình thẻ, ảnh CCCD (nếu có trong hồ sơ) &amp; xuất gói ZIP + Excel</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('lxtb-media-modal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-violet-50/70 border border-violet-200 rounded-2xl p-3.5 shrink-0">
+                <div>
+                    <label class="block text-[10px] font-bold text-violet-800 uppercase mb-1">Chọn khóa trên web</label>
+                    <select id="lxtb-media-course-select" onchange="const v=this.value; if(v) document.getElementById('lxtb-media-course-input').value=v;" class="w-full px-3 py-2 bg-white border border-violet-300 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-violet-500">
+                        <option value="">Đang tải danh sách khóa...</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-violet-800 uppercase mb-1">Hoặc nhập tên khóa nhanh</label>
+                    <input type="text" id="lxtb-media-course-input" value="17C1" placeholder="VD: 17C1, CD_17C1..." class="w-full px-3 py-2 bg-white border border-violet-300 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-violet-500">
+                </div>
+                <div class="flex items-end">
+                    <button type="button" id="btn-lxtb-fetch-media" onclick="executeLxtbCourseMedia()" class="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 active:scale-95 text-white font-bold text-xs px-4 py-2 rounded-xl transition flex items-center justify-center space-x-1.5 shadow-md">
+                        <i class="fa-solid fa-camera"></i>
+                        <span>Lấy Hình Thẻ &amp; CCCD</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="lxtb-saved-courses-bar" class="hidden flex items-center gap-2 flex-wrap bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2 shrink-0 text-xs">
+                <span class="font-bold text-slate-600 shrink-0"><i class="fa-solid fa-folder-open text-violet-600 mr-1"></i>Đã lưu sẵn trên máy:</span>
+                <div id="lxtb-saved-courses-pills" class="flex items-center gap-1.5 flex-wrap"></div>
+            </div>
+
+            <div id="lxtb-media-progress" class="hidden bg-fuchsia-50 border border-fuchsia-200 rounded-2xl p-3 space-y-1.5 shrink-0">
+                <div class="flex items-center justify-between text-xs font-bold text-fuchsia-900">
+                    <span id="lxtb-media-prog-text">Đang tải...</span>
+                    <span id="lxtb-media-prog-pct" class="font-mono">0%</span>
+                </div>
+                <div class="w-full bg-fuchsia-200 rounded-full h-2 overflow-hidden">
+                    <div id="lxtb-media-prog-bar" class="bg-gradient-to-r from-violet-600 to-fuchsia-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <p id="lxtb-media-prog-sub" class="text-[11px] text-slate-600 truncate"></p>
+            </div>
+
+            <div id="lxtb-media-summary" class="hidden flex items-center justify-between flex-wrap gap-2 bg-emerald-50 border border-emerald-200 rounded-2xl px-3.5 py-2.5 shrink-0">
+                <div id="lxtb-media-summary-text" class="text-xs font-bold text-emerald-900"></div>
+                <a id="lxtb-media-zip-link" href="#" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-xl transition inline-flex items-center space-x-1.5 shadow-sm">
+                    <i class="fa-solid fa-file-zipper"></i>
+                    <span>Tải gói ZIP (Ảnh + Excel CCCD)</span>
+                </a>
+            </div>
+
+            <div id="lxtb-media-grid" class="overflow-y-auto flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pr-1">
+                <div class="sm:col-span-2 lg:col-span-3 py-10 text-center text-xs text-slate-400">
+                    Chọn hoặc nhập tên khóa (ví dụ <b>17C1</b>) rồi bấm <b>Lấy Hình Thẻ &amp; CCCD</b>.
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-3 border-t border-slate-100 shrink-0">
+                <span class="text-[11px] text-slate-500">Bấm vào ảnh để phóng to hoặc tải từng ảnh về máy.</span>
+                <button type="button" onclick="closeModal('lxtb-media-modal')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">Đóng</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Đồng bộ hàng loạt Cabin + Cao tốc từ laixetrungbo.net -->
     <div id="cabin-sync-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4" onclick="if (event.target === this) closeModal('cabin-sync-modal')">
         <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-100 max-h-[92vh] flex flex-col">
@@ -3575,6 +3664,40 @@
 
         </div>
 
+    </div>
+
+<!-- Modal Command Palette (Ctrl+K / Cmd+K) -->
+    <div id="command-palette-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[70] hidden flex items-start justify-center pt-[10vh] sm:pt-[12vh] px-3 sm:px-4" onclick="if (event.target === this) closeCommandPalette()">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[78vh]">
+            <div class="flex items-center px-4 py-3 border-b border-slate-200 bg-slate-50/70">
+                <i class="fa-solid fa-magnifying-glass text-blue-600 text-sm mr-3 shrink-0"></i>
+                <input
+                    id="cmdk-input"
+                    type="text"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="Tìm học viên (tên, CCCD, mã HV), lọc khóa, hoặc chạy lệnh..."
+                    oninput="renderCommandPalette(this.value)"
+                    class="flex-1 bg-transparent text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none"
+                >
+                <button id="cmdk-clear-btn" onclick="clearCommandPaletteQuery()" class="hidden text-slate-400 hover:text-slate-600 p-1 mr-1 rounded-lg transition" title="Xóa tìm kiếm">
+                    <i class="fa-solid fa-circle-xmark"></i>
+                </button>
+                <button onclick="closeCommandPalette()" class="text-[11px] font-bold text-slate-500 hover:text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded-md transition" title="Đóng (ESC)">
+                    ESC
+                </button>
+            </div>
+            <div id="cmdk-results" class="overflow-y-auto flex-1 divide-y divide-slate-100 p-2 space-y-1"></div>
+            <div class="px-4 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <span><kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-semibold text-slate-700">↑↓</kbd> Chọn</span>
+                    <span><kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-semibold text-slate-700">↵</kbd> Mở</span>
+                    <span><kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-semibold text-slate-700">ESC</kbd> Đóng</span>
+                    <span class="hidden sm:inline"><kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-semibold text-slate-700">/</kbd> Mở nhanh</span>
+                </div>
+                <span class="font-semibold text-blue-600">DAT Command Palette</span>
+            </div>
+        </div>
     </div>
 
 <!-- Modal Sao Lưu & Khôi Phục Dữ Liệu -->
@@ -8684,6 +8807,222 @@ function toggleCabinExemptRule() {
             }
         }
 
+        // ================= LAIXETRUNGBO.NET: HÌNH THẺ & CCCD THEO KHÓA =================
+
+        async function openLxtbMediaModal() {
+            openModal('lxtb-media-modal');
+            loadSavedLxtbMedia();
+            const sel = document.getElementById('lxtb-media-course-select');
+            if (sel) sel.innerHTML = '<option value="">Đang tải danh sách khóa...</option>';
+            try {
+                const res = await fetch('/api/laixetrungbo/my_courses');
+                const d = await safeJson(res);
+                if (!d || !d.success) {
+                    if (d && d.need_config) {
+                        closeModal('lxtb-media-modal');
+                        openCabinSyncModal();
+                        showToast('Vui lòng đăng nhập tài khoản laixetrungbo.net trước!', false);
+                        return;
+                    }
+                    if (sel) sel.innerHTML = `<option value="">${escHtml((d && d.error) || 'Không tải được khóa')}</option>`;
+                    return;
+                }
+                const courses = Array.isArray(d.courses) ? d.courses : [];
+                if (sel) {
+                    let html = `<option value="">-- Chọn khóa (${courses.length} khóa, ${d.total_students || 0} HV) --</option>`;
+                    let matched17 = '';
+                    courses.forEach(c => {
+                        html += `<option value="${escHtml(c.khoa)}">${escHtml(c.khoa)} (${c.count} HV)</option>`;
+                        if (!matched17 && String(c.khoa || '').toUpperCase().includes('17C1')) {
+                            matched17 = c.khoa;
+                        }
+                    });
+                    sel.innerHTML = html;
+                    if (matched17) {
+                        sel.value = matched17;
+                        const inp = document.getElementById('lxtb-media-course-input');
+                        if (inp) inp.value = matched17;
+                    }
+                }
+            } catch (e) {
+                if (sel) sel.innerHTML = `<option value="">Lỗi kết nối: ${escHtml(e.message)}</option>`;
+            }
+        }
+
+        function copyTextQuick(txt) {
+            if (!txt) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(txt).then(() => showToast(`Đã chép: ${txt}`)).catch(() => showToast(txt));
+            } else {
+                showToast(txt);
+            }
+        }
+
+        function _renderLxtbMediaResult(result) {
+            const sumBox = document.getElementById('lxtb-media-summary');
+            const sumText = document.getElementById('lxtb-media-summary-text');
+            const zipLink = document.getElementById('lxtb-media-zip-link');
+            const grid = document.getElementById('lxtb-media-grid');
+            const slug = result.course_slug || '';
+
+            if (sumBox && sumText && zipLink) {
+                sumText.innerText = result.message || `Đã lấy ${result.total || 0} học viên.` + (result.updated_at ? ` (${result.updated_at})` : '');
+                zipLink.href = `/api/laixetrungbo/download_zip/${encodeURIComponent(slug)}`;
+                sumBox.classList.remove('hidden');
+            }
+
+            const students = Array.isArray(result.students) ? result.students : [];
+            if (!grid) return;
+            if (!students.length) {
+                grid.innerHTML = '<div class="sm:col-span-2 lg:col-span-3 py-8 text-center text-xs text-slate-400">Không có dữ liệu học viên.</div>';
+                return;
+            }
+            grid.innerHTML = students.map(s => {
+                const pUrl = s.portrait_relpath
+                    ? `/api/laixetrungbo/media_file/${encodeURIComponent(slug)}/${s.portrait_relpath.split('/').map(encodeURIComponent).join('/')}`
+                    : '';
+                const safeName = escHtml(s.hoten || '');
+                const safeCccd = escHtml(s.cccd || '');
+                const safeCccdJs = escHtml(String(s.cccd || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+                const portraitHtml = pUrl
+                    ? `<img src="${pUrl}" onclick="viewFullImage('${pUrl}', '${safeName}')" class="w-16 h-20 rounded-xl object-cover border border-violet-200 cursor-pointer hover:scale-105 transition shrink-0 shadow-xs" title="Bấm xem phóng to">`
+                    : `<div class="w-16 h-20 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] text-slate-400 shrink-0 text-center px-1">Chưa có ảnh</div>`;
+                const cccdImgs = Array.isArray(s.cccd_relpaths) ? s.cccd_relpaths : [];
+                const cccdImgsHtml = cccdImgs.length
+                    ? `<div class="flex items-center gap-1.5 flex-wrap pt-1.5">${cccdImgs.map((rp, i) => {
+                        const u = `/api/laixetrungbo/media_file/${encodeURIComponent(slug)}/${rp.split('/').map(encodeURIComponent).join('/')}`;
+                        return `<img src="${u}" onclick="viewFullImage('${u}', '${safeName} - CCCD ${i + 1}')" class="w-11 h-8 rounded object-cover border border-emerald-300 cursor-pointer hover:scale-110 transition" title="Ảnh CCCD/hồ sơ ${i + 1}">`;
+                    }).join('')}</div>`
+                    : `<div class="text-[10px] text-slate-400 pt-1">Chưa có ảnh CCCD trong hồ sơ nộp</div>`;
+                return `
+                    <div class="bg-white border border-slate-200 rounded-2xl p-3 flex gap-3 shadow-2xs hover:border-violet-300 transition">
+                        ${portraitHtml}
+                        <div class="min-w-0 flex-1 space-y-0.5">
+                            <div class="text-xs font-extrabold text-slate-800 truncate" title="${safeName}">${s.stt}. ${safeName}</div>
+                            <div class="flex items-center gap-1 text-[11px] font-mono text-violet-700 font-bold">
+                                <span>CCCD: ${safeCccd || '—'}</span>
+                                ${safeCccd ? `<button type="button" onclick="copyTextQuick('${safeCccdJs}')" class="text-slate-400 hover:text-violet-700" title="Sao chép CCCD"><i class="fa-regular fa-copy"></i></button>` : ''}
+                            </div>
+                            <div class="text-[10px] text-slate-500">${escHtml(s.khoa || '')}${s.hang ? ' · Hạng ' + escHtml(s.hang) : ''}${s.ngaysinh ? ' · ' + escHtml(s.ngaysinh) : ''}</div>
+                            ${pUrl ? `<a href="${pUrl}?download=1" class="inline-flex items-center gap-1 text-[10px] font-bold text-teal-700 hover:underline pt-0.5"><i class="fa-solid fa-download"></i>Tải hình thẻ</a>` : ''}
+                            ${cccdImgsHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function loadSavedLxtbMedia() {
+            const bar = document.getElementById('lxtb-saved-courses-bar');
+            const pills = document.getElementById('lxtb-saved-courses-pills');
+            if (!bar || !pills) return;
+            try {
+                const res = await fetch('/api/laixetrungbo/saved_media');
+                const d = await safeJson(res);
+                const items = (d && d.success && Array.isArray(d.items)) ? d.items : [];
+                if (!items.length) {
+                    bar.classList.add('hidden');
+                    return;
+                }
+                pills.innerHTML = items.map(it => {
+                    const slugEsc = escHtml(String(it.course_slug || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+                    return `<button type="button" onclick="openSavedLxtbCourse('${slugEsc}')" class="px-2.5 py-1 rounded-full bg-white hover:bg-violet-100 text-violet-800 border border-violet-300 font-bold text-[11px] transition shadow-2xs">${escHtml(it.course_query)} · ${it.total} HV (${it.portrait_count} ảnh)</button>`;
+                }).join('');
+                bar.classList.remove('hidden');
+            } catch (_) {
+                bar.classList.add('hidden');
+            }
+        }
+
+        async function openSavedLxtbCourse(slug) {
+            try {
+                const res = await fetch(`/api/laixetrungbo/saved_media/${encodeURIComponent(slug)}`);
+                const d = await safeJson(res);
+                if (!d || !d.success) {
+                    showToast((d && d.error) || 'Không mở được khóa đã lưu.', false);
+                    return;
+                }
+                const inp = document.getElementById('lxtb-media-course-input');
+                if (inp && d.course_query) inp.value = d.course_query;
+                _renderLxtbMediaResult(d);
+            } catch (e) {
+                showToast('Lỗi mở khóa đã lưu: ' + e.message, false);
+            }
+        }
+
+        async function executeLxtbCourseMedia() {
+            const course = (document.getElementById('lxtb-media-course-input')?.value || '').trim();
+            if (!course) {
+                showToast('Vui lòng chọn hoặc nhập tên khóa học (vd: 17C1)!', false);
+                return;
+            }
+            const btn = document.getElementById('btn-lxtb-fetch-media');
+            const pBox = document.getElementById('lxtb-media-progress');
+            const pText = document.getElementById('lxtb-media-prog-text');
+            const pPct = document.getElementById('lxtb-media-prog-pct');
+            const pBar = document.getElementById('lxtb-media-prog-bar');
+            const pSub = document.getElementById('lxtb-media-prog-sub');
+            const sumBox = document.getElementById('lxtb-media-summary');
+            const sumText = document.getElementById('lxtb-media-summary-text');
+            const zipLink = document.getElementById('lxtb-media-zip-link');
+            const grid = document.getElementById('lxtb-media-grid');
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang lấy dữ liệu...</span>';
+            }
+            if (pBox) pBox.classList.remove('hidden');
+            if (sumBox) sumBox.classList.add('hidden');
+            if (pText) pText.innerText = `Đang tìm học viên khóa ${course}...`;
+            if (pPct) pPct.innerText = '5%';
+            if (pBar) pBar.style.width = '5%';
+            if (pSub) pSub.innerText = '';
+            if (grid) grid.innerHTML = '<div class="sm:col-span-2 lg:col-span-3 py-10 text-center text-xs text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tải hình thẻ và CCCD từ laixetrungbo.net...</div>';
+
+            try {
+                const res = await fetch('/api/laixetrungbo/course_media', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ course })
+                });
+                const d = await safeJson(res);
+                if (!d || !d.success) {
+                    if (d && d.need_config) {
+                        closeModal('lxtb-media-modal');
+                        openCabinSyncModal();
+                    }
+                    throw new Error((d && d.error) || 'Không khởi tạo được tác vụ tải ảnh.');
+                }
+
+                const result = await pollBackgroundJob(d.job_id, (job) => {
+                    const total = job.total || 1;
+                    const done = job.done || 0;
+                    const pct = Math.min(100, Math.round((done / total) * 100));
+                    if (pText) pText.innerText = `${done}/${total} học viên`;
+                    if (pPct) pPct.innerText = `${pct}%`;
+                    if (pBar) pBar.style.width = `${pct}%`;
+                    if (pSub) pSub.innerText = job.message || '';
+                }, 600000);
+
+                if (pPct) pPct.innerText = '100%';
+                if (pBar) pBar.style.width = '100%';
+                if (pText) pText.innerText = result.message || 'Hoàn tất!';
+
+                _renderLxtbMediaResult(result);
+                loadSavedLxtbMedia();
+                showToast(result.message || 'Đã tải xong hình thẻ & CCCD!');
+            } catch (err) {
+                if (pText) pText.innerText = 'Lỗi: ' + err.message;
+                if (grid) grid.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 py-8 text-center text-xs text-rose-600 font-semibold">${escHtml(err.message)}</div>`;
+                showToast(err.message, false);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-camera"></i><span>Lấy Hình Thẻ &amp; CCCD</span>';
+                }
+            }
+        }
+
         // ================= Autocomplete & Smart Resolution =================
 
         function handleSearchInput(val) {
@@ -11419,6 +11758,397 @@ try {
                     .catch(err => console.log('SW registration error:', err));
             });
         }
+
+        // ==================== COMMAND PALETTE (Ctrl+K / Cmd+K) ====================
+        const CMDK_RECENT_KEY = 'dat_cmdk_recent';
+        let _cmdkItems = [];
+        let _cmdkActiveIdx = 0;
+
+        function _cmdkStripAccents(str) {
+            return String(str ?? '')
+                .replace(/Đ/g, 'D').replace(/đ/g, 'd')
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase().trim();
+        }
+
+        function _cmdkLoadRecent() {
+            try {
+                const raw = localStorage.getItem(CMDK_RECENT_KEY);
+                const arr = raw ? JSON.parse(raw) : [];
+                return Array.isArray(arr) ? arr.slice(0, 5) : [];
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function _cmdkSaveRecent(entry) {
+            try {
+                const list = _cmdkLoadRecent().filter(x => x && x.id !== entry.id);
+                list.unshift(entry);
+                localStorage.setItem(CMDK_RECENT_KEY, JSON.stringify(list.slice(0, 5)));
+            } catch (_) {}
+        }
+
+        function _cmdkExportExcelCurrent() {
+            const search = document.getElementById('table-search')?.value || '';
+            const course = document.getElementById('course-filter')?.value || 'all';
+            const status = document.getElementById('status-filter')?.value || 'all';
+            const sort = document.getElementById('sort-filter')?.value || 'updated';
+            const url = `/api/export_excel?search=${encodeURIComponent(search)}&course=${encodeURIComponent(course)}&status=${encodeURIComponent(status)}&sort=${encodeURIComponent(sort)}`;
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Danh_Sach_Kiem_Tra_DAT.xlsx';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            if (typeof showToast === 'function') showToast('Đang tạo báo cáo Excel đa sheet chuyên sâu...');
+        }
+
+        function _cmdkSelectStudent(studentKey, searchLabel, actionType) {
+            closeCommandPalette();
+            const list = Array.isArray(currentStudents) ? currentStudents : [];
+            const idx = list.findIndex(s => (s.mahv || s.cccd || s.hoten) === studentKey);
+            const st = idx >= 0 ? list[idx] : null;
+            if (st) {
+                _cmdkSaveRecent({
+                    id: 'st:' + studentKey,
+                    kind: 'student',
+                    key: studentKey,
+                    label: st.hoten || studentKey,
+                    sub: `${st.khoa || 'Chưa rõ khóa'} · ${st.hang || ''}`.trim()
+                });
+            }
+            if (actionType === 'totnghiep' && typeof showTotNghiepModal === 'function') {
+                showTotNghiepModal(studentKey);
+                return;
+            }
+            if (actionType === 'cabin' && typeof openStudentCabinModal === 'function') {
+                openStudentCabinModal(studentKey);
+                return;
+            }
+            if (actionType === 'detail' && idx >= 0 && typeof openDetailModal === 'function') {
+                openDetailModal(idx);
+                return;
+            }
+            const input = document.getElementById('table-search');
+            if (input) {
+                input.value = searchLabel || studentKey;
+                if (typeof loadStudents === 'function') loadStudents();
+                input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function _cmdkGetSystemActions() {
+            return [
+                { id: 'act:excel', label: 'Xuất Excel Chuyên sâu (Đa sheet)', sub: 'Tải báo cáo điều hành, cảnh báo & biểu đồ', icon: 'fa-file-excel text-emerald-600', keywords: 'export excel bao cao tai file xlsx', run: () => _cmdkExportExcelCurrent() },
+                { id: 'act:cabin', label: 'Kéo Cabin + Cao tốc', sub: 'Đồng bộ từ laixetrungbo.net', icon: 'fa-gauge-high text-sky-600', keywords: 'cabin cao toc laixetrungbo dong bo', run: () => openCabinSyncModal() },
+                { id: 'act:synccourse', label: 'Cập nhật khóa học (/capnhatkhoa)', sub: 'Cập nhật từ Google Sheet trường về Bot', icon: 'fa-arrows-rotate text-amber-600', keywords: 'cap nhat khoa sync course sheet', run: () => openSyncCourseModal() },
+                { id: 'act:roster', label: 'Quản lý Danh sách gốc (Roster)', sub: 'Xem, thêm, nhập Excel / ảnh OCR học viên', icon: 'fa-users-rectangle text-indigo-600', keywords: 'roster danh sach goc hoc vien ocr', run: () => openUnifiedRosterModal() },
+                { id: 'act:backup', label: 'Sao lưu / Khôi phục dữ liệu', sub: 'Tải hoặc khôi phục bản sao lưu CSDL', icon: 'fa-cloud-arrow-down text-emerald-600', keywords: 'backup sao luu khoi phuc restore', run: () => openBackupModal() },
+                { id: 'act:discord', label: 'Cấu hình Bot Discord', sub: 'Kiểm tra kết nối & token Discord', icon: 'fa-brands fa-discord text-indigo-600', keywords: 'discord bot token cau hinh', run: () => openDiscordModal() },
+                { id: 'act:syncdiscord', label: 'Đồng bộ dữ liệu từ Discord', sub: 'Quét lịch sử và cập nhật bảng ngay', icon: 'fa-rotate text-blue-600', keywords: 'dong bo discord sync live', run: () => syncFromDiscord(true) },
+                { id: 'act:discordtools', label: 'Công cụ Discord nâng cao', sub: 'Các lệnh tiện ích Bot NLTB', icon: 'fa-screwdriver-wrench text-slate-600', keywords: 'cong cu discord tools', run: () => openDiscordToolsModal() },
+                { id: 'act:ltpdf', label: 'Cập nhật PDF Lý thuyết', sub: 'Tải lại báo cáo lý thuyết & chấm tốt nghiệp', icon: 'fa-file-pdf text-rose-600', keywords: 'ly thuyet pdf tot nghiep', run: () => openLyThuyetUpdateModal() },
+                { id: 'act:teacher', label: 'Quét theo Giáo viên', sub: 'Tìm & nhập học viên từ Google Sheet GV', icon: 'fa-chalkboard-user text-teal-600', keywords: 'giao vien teacher scan quet', run: () => openTeacherSyncModal() },
+                { id: 'act:iphone', label: 'Kết nối iPhone (Mã QR)', sub: 'Mở nhanh & cài PWA trên điện thoại', icon: 'fa-mobile-screen-button text-indigo-600', keywords: 'iphone qr pwa dien thoai', run: () => openIphoneModal() },
+            ];
+        }
+
+        function _cmdkGetFilterItems() {
+            const filters = [
+                { id: 'flt:all', label: 'Lọc: Tất cả trạng thái', sub: 'Hiển thị toàn bộ học viên', status: 'all', icon: 'fa-layer-group text-slate-500' },
+                { id: 'flt:tn_pass', label: 'Lọc: Đủ ĐK Tốt Nghiệp (Đạt)', sub: 'Đã đạt đủ chỉ tiêu tốt nghiệp', status: 'totnghiep_pass', icon: 'fa-graduation-cap text-emerald-600' },
+                { id: 'flt:tn_fail', label: 'Lọc: Chưa Đủ ĐK Tốt Nghiệp', sub: 'Còn thiếu chỉ tiêu LT/HS/DAT', status: 'totnghiep_fail', icon: 'fa-circle-xmark text-rose-600' },
+                { id: 'flt:pass', label: 'Lọc: Đủ điều kiện DAT (Đạt)', sub: 'Hoàn thành định mức DAT', status: 'pass', icon: 'fa-circle-check text-emerald-600' },
+                { id: 'flt:fail_day', label: 'Lọc: Thiếu ngày đường', sub: 'Chưa đủ số ngày chạy thực hành', status: 'fail_day', icon: 'fa-calendar-xmark text-amber-600' },
+                { id: 'flt:fail_km', label: 'Lọc: Thiếu quãng đường / giờ', sub: 'Chưa đủ Km hoặc tổng giờ', status: 'fail_km', icon: 'fa-road text-rose-600' },
+                { id: 'flt:fail_all', label: 'Lọc: Tất cả chưa đạt DAT', sub: 'Toàn bộ học viên chưa đạt', status: 'fail_all', icon: 'fa-triangle-exclamation text-orange-600' },
+            ];
+            return filters.map(f => ({
+                ...f,
+                keywords: `loc filter trang thai ${f.label} ${f.status}`,
+                run: () => { if (typeof quickFilterStatus === 'function') quickFilterStatus(f.status); }
+            }));
+        }
+
+        function _cmdkGetCourseItems() {
+            const sel = document.getElementById('course-filter');
+            if (!sel) return [];
+            const items = [];
+            Array.from(sel.options).forEach(opt => {
+                if (!opt.value || opt.value === 'all') return;
+                const val = opt.value;
+                items.push({
+                    id: 'crs:' + val,
+                    label: `Khóa ${val}`,
+                    sub: 'Lọc bảng theo khóa học này',
+                    icon: 'fa-folder-open text-blue-600',
+                    keywords: `khoa course ${val}`,
+                    run: () => { if (typeof selectCourseFilter === 'function') selectCourseFilter(val); }
+                });
+            });
+            return items;
+        }
+
+        function _cmdkHighlightItem(idx) {
+            const rows = document.querySelectorAll('#cmdk-results .cmdk-item');
+            if (!rows.length) return;
+            _cmdkActiveIdx = ((idx % rows.length) + rows.length) % rows.length;
+            rows.forEach((el, i) => {
+                if (i === _cmdkActiveIdx) {
+                    el.classList.add('bg-blue-50', 'border-blue-200', 'ring-1', 'ring-blue-200');
+                    el.classList.remove('border-transparent');
+                    el.scrollIntoView({ block: 'nearest' });
+                } else {
+                    el.classList.remove('bg-blue-50', 'border-blue-200', 'ring-1', 'ring-blue-200');
+                    el.classList.add('border-transparent');
+                }
+            });
+        }
+
+        function _cmdkRunItem(idx) {
+            const item = _cmdkItems[idx];
+            if (!item) return;
+            if (item.kind === 'student') {
+                _cmdkSelectStudent(item.key, item.searchLabel, 'search');
+                return;
+            }
+            closeCommandPalette();
+            _cmdkSaveRecent({ id: item.id, kind: 'action', label: item.label, sub: item.sub, icon: item.icon });
+            try { item.run(); } catch (err) { console.error('[CMDK]', err); }
+        }
+
+        function clearCommandPaletteQuery() {
+            const input = document.getElementById('cmdk-input');
+            if (!input) return;
+            input.value = '';
+            renderCommandPalette('');
+            input.focus();
+        }
+
+        function renderCommandPalette(rawQuery) {
+            const container = document.getElementById('cmdk-results');
+            const clearBtn = document.getElementById('cmdk-clear-btn');
+            if (!container) return;
+
+            const q = String(rawQuery || '').trim();
+            const qNorm = _cmdkStripAccents(q);
+            if (clearBtn) clearBtn.classList.toggle('hidden', !q);
+
+            _cmdkItems = [];
+            const sections = [];
+
+            const students = Array.isArray(currentStudents) ? currentStudents : [];
+            const allActions = _cmdkGetSystemActions();
+            const allFilters = _cmdkGetFilterItems();
+            const allCourses = _cmdkGetCourseItems();
+
+            // 1. Gần đây (chỉ hiển thị khi ô tìm kiếm rỗng)
+            if (!qNorm) {
+                const recents = _cmdkLoadRecent();
+                if (recents.length) {
+                    const actionLookup = new Map([...allActions, ...allFilters, ...allCourses].map(x => [x.id, x]));
+                    const recentEntries = [];
+                    recents.forEach(r => {
+                        if (r.kind === 'student' && r.key) {
+                            recentEntries.push({
+                                kind: 'student',
+                                key: r.key,
+                                searchLabel: r.label,
+                                label: r.label,
+                                sub: r.sub || 'Học viên vừa xem',
+                                icon: 'fa-clock-rotate-left text-slate-500',
+                                isRecent: true
+                            });
+                        } else if (actionLookup.has(r.id)) {
+                            recentEntries.push({ ...actionLookup.get(r.id), icon: 'fa-clock-rotate-left text-slate-500' });
+                        }
+                    });
+                    if (recentEntries.length) sections.push({ title: 'Gần đây', items: recentEntries });
+                }
+            }
+
+            // 2. Học viên (tìm mờ không dấu)
+            let matchedStudents = [];
+            if (qNorm) {
+                matchedStudents = students.filter(s => {
+                    const hay = _cmdkStripAccents([s.hoten, s.cccd, s.mahv, s.khoa, s.hang].join(' '));
+                    return hay.includes(qNorm);
+                }).slice(0, 8);
+            } else {
+                matchedStudents = students.slice(0, 5);
+            }
+            if (matchedStudents.length) {
+                sections.push({
+                    title: qNorm ? `Học viên (${matchedStudents.length})` : 'Học viên trong bảng hiện tại',
+                    items: matchedStudents.map(s => {
+                        const key = s.mahv || s.cccd || s.hoten;
+                        const pct = Number(s.overall_pct || 0).toFixed(0);
+                        const datOk = s.ketqua === 'Đạt';
+                        const tnOk = s.dieukien_totnghiep === 'Đạt';
+                        return {
+                            kind: 'student',
+                            key,
+                            searchLabel: s.hoten || key,
+                            label: s.hoten || key,
+                            sub: `${s.khoa || 'Chưa rõ khóa'} · ${s.hang || '—'} · ${s.cccd || s.mahv || ''}`,
+                            pct,
+                            datOk,
+                            tnOk,
+                            dkTn: s.dieukien_totnghiep || ''
+                        };
+                    })
+                });
+            }
+
+            // 3. Lọc nhanh & Khóa học
+            const filtMatch = qNorm
+                ? allFilters.filter(f => _cmdkStripAccents(f.label + ' ' + f.sub + ' ' + f.keywords).includes(qNorm))
+                : allFilters.slice(0, 4);
+            const crsMatch = qNorm
+                ? allCourses.filter(c => _cmdkStripAccents(c.label + ' ' + c.keywords).includes(qNorm))
+                : allCourses.slice(0, 6);
+            if (filtMatch.length || crsMatch.length) {
+                sections.push({ title: 'Lọc nhanh & Khóa học', items: [...filtMatch, ...crsMatch] });
+            }
+
+            // 4. Thao tác hệ thống
+            const actMatch = qNorm
+                ? allActions.filter(a => _cmdkStripAccents(a.label + ' ' + a.sub + ' ' + a.keywords).includes(qNorm))
+                : allActions;
+            if (actMatch.length) {
+                sections.push({ title: 'Thao tác hệ thống', items: actMatch });
+            }
+
+            if (!sections.length) {
+                container.innerHTML = `
+                    <div class="py-10 text-center text-slate-400">
+                        <i class="fa-regular fa-face-frown text-2xl mb-2 block"></i>
+                        <div class="text-sm font-semibold text-slate-600">Không tìm thấy kết quả cho "${escHtml(q)}"</div>
+                        <div class="text-xs mt-1">Thử gõ không dấu, số CCCD, mã khóa hoặc tên lệnh (vd: "excel", "cabin", "backup").</div>
+                    </div>`;
+                return;
+            }
+
+            let html = '';
+            let globalIdx = 0;
+            sections.forEach(sec => {
+                html += `<div class="pt-2 pb-1">
+                    <div class="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">${escHtml(sec.title)}</div>
+                    <div class="space-y-0.5">`;
+                sec.items.forEach(item => {
+                    const idx = globalIdx++;
+                    _cmdkItems.push(item);
+                    if (item.kind === 'student' && !item.isRecent) {
+                        const safeKeyJs = escHtml(JSON.stringify(item.key));
+                        const safeLabelJs = escHtml(JSON.stringify(item.searchLabel));
+                        const datBadge = item.datOk
+                            ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-bold">DAT Đạt</span>'
+                            : '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">DAT Thiếu</span>';
+                        const tnBadge = item.tnOk
+                            ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold">TN Đạt</span>'
+                            : (item.dkTn === 'Không' ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">TN Thiếu</span>' : '');
+                        html += `
+                        <div class="cmdk-item border border-transparent rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-slate-50 transition" data-idx="${idx}" onclick="_cmdkRunItem(${idx})" onmouseenter="_cmdkHighlightItem(${idx})">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 text-xs font-black">${escHtml(item.pct)}%</div>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-bold text-slate-800 truncate flex items-center gap-1.5 flex-wrap">
+                                        <span>${escHtml(item.label)}</span>${datBadge}${tnBadge}
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 truncate">${escHtml(item.sub)}</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                                <button type="button" onclick="_cmdkSelectStudent(${safeKeyJs}, ${safeLabelJs}, 'totnghiep')" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold transition" title="Xem điều kiện Tốt nghiệp">TN</button>
+                                <button type="button" onclick="_cmdkSelectStudent(${safeKeyJs}, ${safeLabelJs}, 'cabin')" class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-[10px] font-bold transition" title="Mở Cabin & Cao tốc">Cabin</button>
+                                <button type="button" onclick="_cmdkSelectStudent(${safeKeyJs}, ${safeLabelJs}, 'detail')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold transition" title="Xem chi tiết DAT">Chi tiết</button>
+                            </div>
+                        </div>`;
+                    } else {
+                        html += `
+                        <div class="cmdk-item border border-transparent rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-slate-50 transition" data-idx="${idx}" onclick="_cmdkRunItem(${idx})" onmouseenter="_cmdkHighlightItem(${idx})">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                                    <i class="fa-solid ${escHtml(item.icon || 'fa-bolt text-slate-500')} text-xs"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-bold text-slate-800 truncate">${escHtml(item.label)}</div>
+                                    <div class="text-[11px] text-slate-500 truncate">${escHtml(item.sub || '')}</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-arrow-turn-down rotate-90 text-[10px] text-slate-300 shrink-0"></i>
+                        </div>`;
+                    }
+                });
+                html += `</div></div>`;
+            });
+            container.innerHTML = html;
+            _cmdkHighlightItem(0);
+        }
+
+        function openCommandPalette() {
+            const modal = document.getElementById('command-palette-modal');
+            const input = document.getElementById('cmdk-input');
+            if (!modal || !input) return;
+            modal.classList.remove('hidden');
+            input.value = '';
+            renderCommandPalette('');
+            setTimeout(() => { try { input.focus(); } catch (_) {} }, 20);
+        }
+
+        function closeCommandPalette() {
+            const modal = document.getElementById('command-palette-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function _cmdkAnyOtherModalOpen() {
+            const modals = document.querySelectorAll('[id$="-modal"]');
+            for (const m of modals) {
+                if (m.id === 'command-palette-modal') continue;
+                if (!m.classList.contains('hidden')) return true;
+            }
+            return false;
+        }
+
+        document.addEventListener('keydown', (e) => {
+            const modal = document.getElementById('command-palette-modal');
+            const isOpen = modal && !modal.classList.contains('hidden');
+
+            if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') {
+                e.preventDefault();
+                if (isOpen) closeCommandPalette();
+                else openCommandPalette();
+                return;
+            }
+
+            if (isOpen) {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeCommandPalette();
+                } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    _cmdkHighlightItem(_cmdkActiveIdx + 1);
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    _cmdkHighlightItem(_cmdkActiveIdx - 1);
+                } else if (e.key === 'Enter') {
+                    const activeEl = document.activeElement;
+                    if (activeEl && activeEl.tagName === 'BUTTON' && modal.contains(activeEl)) return;
+                    e.preventDefault();
+                    _cmdkRunItem(_cmdkActiveIdx);
+                }
+                return;
+            }
+
+            if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                const tag = (document.activeElement?.tagName || '').toUpperCase();
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) return;
+                if (_cmdkAnyOtherModalOpen()) return;
+                e.preventDefault();
+                openCommandPalette();
+            }
+        });
 
     </script>
 

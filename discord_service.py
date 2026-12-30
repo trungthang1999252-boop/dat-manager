@@ -182,9 +182,12 @@ def is_valid_discord_token(tok):
 
 def auto_detect_discord_token():
     """Tự động trích xuất token Discord hợp lệ (hỗ trợ ENV, cache JSON và Windows DPAPI)."""
+    is_cloud = bool(os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_URL') or os.environ.get('SPACE_ID') or os.environ.get('SPACE_HOST'))
     # 0. Kiểm tra biến môi trường DISCORD_TOKEN trên máy chủ Cloud
     env_token = os.environ.get('DISCORD_TOKEN', '').strip()
     if env_token:
+        if is_cloud and len(env_token) >= 20:
+            return env_token
         if is_valid_discord_token(env_token):
             return env_token
         else:

@@ -18,6 +18,7 @@ import netrc
 import traceback
 import atexit
 import gc
+from collections import deque
 import totnghiep_service
 
 try:
@@ -29,17 +30,22 @@ except Exception:
     pass
 
 _init_lock = threading.Lock()
-from flask import Flask, render_template, request, jsonify, send_file, send_from_directory, Response, session
+from flask import Flask, render_template, request, jsonify, send_file, send_from_directory, Response, session, g
 
 import discord_service
 import database
 import export_excel
-import image_extractor
 import sync_service
 import phien_service
 import teacher_sync_service
 import job_manager
 import laixetrungbo_service
+
+
+def _get_image_extractor():
+    """Nạp lười image_extractor (cv2/numpy) để giảm RAM và thời gian khởi động trên Cloud."""
+    import image_extractor
+    return image_extractor
 
 app = Flask(__name__, template_folder='templates', static_folder='static')
 app.config['JSON_AS_ASCII'] = False
@@ -62,9 +68,11 @@ jobs = job_manager.get_job_manager()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DOWNLOADS_DIR = os.path.join(BASE_DIR, 'downloads')
+LXTB_MEDIA_DIR = os.path.join(DOWNLOADS_DIR, 'lxtb_media')
 UPLOADS_DIR = os.path.join(BASE_DIR, 'uploads')
 CABIN_DIR = os.path.join(UPLOADS_DIR, 'cabin')
 os.makedirs(DOWNLOADS_DIR, exist_ok=True)
+os.makedirs(LXTB_MEDIA_DIR, exist_ok=True)
 os.makedirs(UPLOADS_DIR, exist_ok=True)
 os.makedirs(CABIN_DIR, exist_ok=True)
 
@@ -302,6 +310,17 @@ def _get_active_pin():
 _AUTH_EXEMPT_PREFIXES = ('/static/', '/api/auth/', '/api/ping', '/api/health')
 _AUTH_EXEMPT_PATHS = {'/', '/favicon.ico', '/manifest.json', '/service-worker.js', '/apple-touch-icon.png'}
 
+_perf_lock = threading.Lock()
+_perf_samples = deque(maxlen=200)
+_perf_counters = {'index_cache_hits': 0, 'index_cache_misses': 0}
+_index_cache_lock = threading.Lock()
+_index_render_cache = {}
+
+
+@app.before_request
+def _record_req_start():
+    g._req_start = time.perf_counter()
+
 
 @app.before_request
 def check_pin_access():
@@ -416,6 +435,18 @@ def health_check_api():
     except Exception:
         free_mb = None
     sync_summary = auto_sync_mgr.get_status_summary() if auto_sync_mgr else {}
+    with _perf_lock:
+        samples_list = list(_perf_samples)
+        idx_hits = _perf_counters['index_cache_hits']
+        idx_misses = _perf_counters['index_cache_misses']
+    if samples_list:
+        sorted_samples = sorted(samples_list)
+        avg_ms = round(sum(sorted_samples) / len(sorted_samples), 2)
+        p95_idx = min(len(sorted_samples) - 1, int(len(sorted_samples) * 0.95))
+        p95_ms = round(sorted_samples[p95_idx], 2)
+    else:
+        avg_ms = 0.0
+        p95_ms = 0.0
     return jsonify({
         'status': 'ok',
         'students_count': len(db.students),
@@ -433,6 +464,13 @@ def health_check_api():
         'sync_queue_total': sync_summary.get('total_tasks', 0),
         'running_jobs': sum(1 for j in jobs.list_jobs() if j.get('status') == 'running'),
         'cloud_sync': _last_cloud_sync_status,
+        'perf': {
+            'index_cache_hits': idx_hits,
+            'index_cache_misses': idx_misses,
+            'avg_ms': avg_ms,
+            'p95_ms': p95_ms,
+            'samples': len(samples_list),
+        },
         'timestamp': time.time()
     })
 
@@ -647,10 +685,10 @@ def restore_local_backup_api():
 
 @app.after_request
 def add_cache_headers(response):
-    """Ngăn chặn trình duyệt điện thoại lưu cache cũ và nén Gzip siêu tốc."""
-    if request.path in ('/api/stats', '/api/students'):
+    """Ngăn chặn trình duyệt điện thoại lưu cache cũ, nén Gzip siêu tốc và đo Server-Timing."""
+    if request.path in ('/', '/api/stats', '/api/students', '/api/analytics', '/api/roster'):
         response.headers['Cache-Control'] = 'no-cache'
-    elif request.path in ('/', '/service-worker.js', '/manifest.json') or request.path.startswith('/api/'):
+    elif request.path in ('/service-worker.js', '/manifest.json') or request.path.startswith('/api/'):
         response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate, max-age=0'
         response.headers['Pragma'] = 'no-cache'
         response.headers['Expires'] = '0'
@@ -681,6 +719,18 @@ def add_cache_headers(response):
     except Exception:
         pass
 
+    # Server-Timing telemetry (bỏ qua SSE /api/events)
+    try:
+        req_start = getattr(g, '_req_start', None)
+        if req_start is not None:
+            dur_ms = round((time.perf_counter() - req_start) * 1000.0, 2)
+            response.headers['Server-Timing'] = f'app;dur={dur_ms}'
+            if request.path != '/api/events':
+                with _perf_lock:
+                    _perf_samples.append(dur_ms)
+    except Exception:
+        pass
+
     # Security Headers chuẩn thương mại
     response.headers.setdefault('X-Content-Type-Options', 'nosniff')
     if os.environ.get('SPACE_ID') or os.environ.get('SPACE_HOST'):
@@ -696,13 +746,66 @@ def add_cache_headers(response):
 def index():
     connected = ds.is_connected()
     uinfo = ds.get_user_info() if connected else None
-    return render_template(
-        'index.html',
-        bot_connected=connected,
-        bot_username=uinfo.get('username') if uinfo else '',
-        app_settings=db.get_settings(),
-        asset_v=db.boot_id
+    bot_username = uinfo.get('username') if uinfo else ''
+    app_settings = db.get_settings()
+
+    try:
+        tpl_mtime = os.path.getmtime(os.path.join(BASE_DIR, 'templates', 'index.html'))
+    except OSError:
+        tpl_mtime = 0.0
+
+    cache_key = (
+        tpl_mtime,
+        bool(connected),
+        bot_username,
+        json.dumps(app_settings, sort_keys=True, ensure_ascii=False),
+        db.boot_id,
     )
+
+    with _index_cache_lock:
+        cached = _index_render_cache.get(cache_key)
+
+    if cached is not None:
+        html_bytes, gz_bytes, etag = cached
+        with _perf_lock:
+            _perf_counters['index_cache_hits'] += 1
+    else:
+        with _perf_lock:
+            _perf_counters['index_cache_misses'] += 1
+        rendered = render_template(
+            'index.html',
+            bot_connected=connected,
+            bot_username=bot_username,
+            app_settings=app_settings,
+            asset_v=db.boot_id
+        )
+        html_bytes = rendered.encode('utf-8')
+        gz_bytes = gzip.compress(html_bytes, compresslevel=6)
+        etag = f"idx-{hashlib.md5(html_bytes).hexdigest()[:12]}"
+        with _index_cache_lock:
+            if len(_index_render_cache) >= 4:
+                _index_render_cache.clear()
+            _index_render_cache[cache_key] = (html_bytes, gz_bytes, etag)
+
+    if request.if_none_match and request.if_none_match.contains_weak(etag):
+        resp = Response(status=304)
+        resp.set_etag(etag, weak=True)
+        resp.headers['Cache-Control'] = 'no-cache'
+        return resp
+
+    accept_encoding = request.headers.get('Accept-Encoding', '').lower()
+    if 'gzip' in accept_encoding and len(gz_bytes) < len(html_bytes):
+        resp = Response(gz_bytes, status=200, mimetype='text/html; charset=utf-8')
+        resp.headers['Content-Encoding'] = 'gzip'
+        resp.headers['Content-Length'] = len(gz_bytes)
+    else:
+        resp = Response(html_bytes, status=200, mimetype='text/html; charset=utf-8')
+        resp.headers['Content-Length'] = len(html_bytes)
+
+    resp.headers['Vary'] = 'Accept-Encoding'
+    resp.headers['Cache-Control'] = 'no-cache'
+    resp.set_etag(etag, weak=True)
+    return resp
 
 @app.route('/manifest.json')
 def serve_manifest():
@@ -1127,19 +1230,45 @@ def handle_live_discord_student(st, cmd):
     st['is_my_query'] = True
     
     # 3. KẾT HỢP DỮ LIỆU ĐÃ CÓ (MERGE RECORD):
-    # Đảm bảo lệnh /lythuyet giữ nguyên quãng đường DAT, và lệnh /dat giữ nguyên file lý thuyết
+    # Đảm bảo lệnh /dat cập nhật đúng thực tế (kể cả khi km/giờ/ngày giảm do phiên bị loại),
+    # trong khi lệnh /lythuyet và /phien giữ nguyên dữ liệu DAT hiện có.
     existing = db.find_student(mahv) or db.find_student(cccd) or db.find_student(hoten)
+    is_dat_cmd = (cmd == 'dat' or bool(st.get('is_dat_embed')))
+    if is_dat_cmd:
+        st['is_dat_embed'] = True
     if existing:
         merged = dict(existing)
-        for k, v in st.items():
-            if v or (v is not False and v == 0):
-                if k in ('quangduong', 'thoigian', 'thoigian_dem', 'thoigian_tudong'):
-                    curr_val = float(existing.get(k, 0.0) or 0.0)
-                    new_val = float(v or 0.0)
-                    if new_val < curr_val and not st.get('_force_overwrite'):
+        if is_dat_cmd:
+            new_mid = database._parse_snowflake(st.get('dat_msg_id') or st.get('msg_id'))
+            old_mid = database._parse_snowflake(existing.get('dat_msg_id') or (existing.get('msg_id') if existing.get('is_dat_embed') else ''))
+            is_newer_or_equal_dat = (old_mid == 0 or new_mid == 0 or new_mid >= old_mid)
+            if is_newer_or_equal_dat:
+                for k, v in st.items():
+                    if k.startswith('_'):
                         continue
-                merged[k] = v
+                    if k in database.DAT_AUTHORITATIVE_FIELDS:
+                        if v is not None:
+                            merged[k] = v
+                    elif v or (v is not False and v == 0):
+                        merged[k] = v
+                merged['is_dat_embed'] = True
+                merged['_force_dat_overwrite'] = True
+            else:
+                # Tin nhắn /dat cũ hơn bản hiện có -> chỉ bổ sung thông tin non-DAT nếu còn thiếu
+                for k, v in st.items():
+                    if k.startswith('_') or k in database.DAT_AUTHORITATIVE_FIELDS:
+                        continue
+                    if v and not merged.get(k):
+                        merged[k] = v
+        else:
+            for k, v in st.items():
+                if k.startswith('_') or k in database.DAT_AUTHORITATIVE_FIELDS:
+                    continue
+                if v or (v is not False and v == 0):
+                    merged[k] = v
         st = merged
+    elif is_dat_cmd:
+        st['_force_dat_overwrite'] = True
 
     # 4. Nếu là báo cáo lý thuyết hoặc có file PDF lý thuyết: Tải nếu chưa có hoặc URL mới thay đổi
     if cmd == 'lythuyet' or st.get('lythuyet_pdf_url'):
@@ -1401,6 +1530,8 @@ def query_student():
         raw_dat = res_dat.get('data')
         st_dat = raw_dat[0] if isinstance(raw_dat, list) and raw_dat else (raw_dat or {})
         st_dat['is_my_query'] = True
+        st_dat['is_dat_embed'] = True
+        st_dat['_force_dat_overwrite'] = True
         st_dat['_force_unmark_deleted'] = True
         mark_as_my_student(st_dat)
         saved_st = db.upsert_student(st_dat, auto_save=True)
@@ -1438,6 +1569,8 @@ def query_student():
         raw_dat = res_dat.get('data')
         st_dat = raw_dat[0] if isinstance(raw_dat, list) and raw_dat else (raw_dat or {})
         st_dat['is_my_query'] = True
+        st_dat['is_dat_embed'] = True
+        st_dat['_force_dat_overwrite'] = True
         st_dat['_force_unmark_deleted'] = True
         mark_as_my_student(st_dat)
         saved_st = db.upsert_student(st_dat, auto_save=True)
@@ -1604,6 +1737,9 @@ def query_student():
         for st in raw_items:
             st['is_my_query'] = True
             st['_force_unmark_deleted'] = True
+            if cmd_type == 'dat' or st.get('is_dat_embed'):
+                st['is_dat_embed'] = True
+                st['_force_dat_overwrite'] = True
             mark_as_my_student(st)
             saved = db.upsert_student(st, auto_save=False)
             if saved:
@@ -2159,7 +2295,10 @@ def query_batch():
         for it in pending_items:
             t_id = resolved_queries[it]['target']
             if t_id in scanned_found:
-                saved = db.upsert_student(scanned_found[t_id])
+                scanned_item = scanned_found[t_id]
+                if cmd_type == 'dat' and isinstance(scanned_item, dict):
+                    scanned_item['is_dat_embed'] = True
+                saved = db.upsert_student(scanned_item)
                 if saved and (cmd_type == 'lythuyet' or saved.get('lythuyet_pdf_url')):
                     saved = ensure_lythuyet_evaluated(saved, force_download=(cmd_type == 'lythuyet'), auto_save=True)
                 results.append({'query': it, 'resolved_to': resolved_queries[it]['hoten'], 'success': True, 'student': saved, 'source': 'discord_history'})
@@ -2181,6 +2320,8 @@ def query_batch():
                     raw_dat = res_dat.get('data')
                     st_dat = raw_dat[0] if isinstance(raw_dat, list) and raw_dat else (raw_dat or {})
                     st_dat['is_my_query'] = True
+                    st_dat['is_dat_embed'] = True
+                    st_dat['_force_dat_overwrite'] = True
                     mark_as_my_student(st_dat)
                     saved_st = db.upsert_student(st_dat, auto_save=False)
                     mahv = (saved_st or {}).get('mahv') or st_dat.get('mahv')
@@ -2206,6 +2347,9 @@ def query_batch():
                     for st in raw_items:
                         if isinstance(st, dict):
                             st['is_my_query'] = True
+                            if cmd_type == 'dat' or st.get('is_dat_embed'):
+                                st['is_dat_embed'] = True
+                                st['_force_dat_overwrite'] = True
                             mark_as_my_student(st)
                         saved = db.upsert_student(st, auto_save=False)
                         if saved:
@@ -2264,7 +2408,7 @@ def extract_from_images():
             return jsonify({'success': False, 'error': 'Không có tệp ảnh hợp lệ nào được tải lên.'})
 
         # Trích xuất dữ liệu qua image_extractor (hỗ trợ cả quét ảnh & đọc tên file)
-        extracted_students = image_extractor.process_uploaded_images(saved_items)
+        extracted_students = _get_image_extractor().process_uploaded_images(saved_items)
 
         return jsonify({
             'success': True,
@@ -2334,17 +2478,27 @@ def resolve_query():
 
 @app.route('/api/roster', methods=['GET'])
 def get_roster():
-    """Lấy danh sách học viên gốc đã nạp từ đầu."""
+    """Lấy danh sách học viên gốc đã nạp từ đầu kèm ETag 304 Not Modified."""
     kw = request.args.get('search', '')
     course = request.args.get('course', 'all')
+    if kw or (course and course != 'all'):
+        param_hash = hashlib.md5(f"{kw}:{course}".encode('utf-8')).hexdigest()[:8]
+        etag = f"roster-{db.boot_id}-{db.version}-{len(db.roster)}-{param_hash}"
+    else:
+        etag = f"roster-{db.boot_id}-{db.version}-{len(db.roster)}"
+    if request.if_none_match and request.if_none_match.contains_weak(etag):
+        return Response(status=304)
+
     students = db.get_roster(keyword=kw, course=course)
     courses = sorted(list(set(s.get('khoa') for s in db.roster.values() if s.get('khoa'))))
-    return jsonify({
+    resp = jsonify({
         'success': True,
         'count': len(students),
         'students': students,
         'courses': courses
     })
+    resp.set_etag(etag, weak=True)
+    return resp
 
 @app.route('/api/roster/add', methods=['POST'])
 def add_to_roster():
@@ -3351,7 +3505,7 @@ def delete_student(student_key):
         db.log_audit('delete_student', target=student_key, detail='Đã xóa học viên', status='warn', ip=_get_client_ip())
     return jsonify({'success': ok})
 
-GITHUB_REPO = 'trungthang1999252-boop/dat-manager'
+GITHUB_REPO = os.environ.get('GITHUB_REPO', 'trungthang1999252-boop/dat-manager').strip()
 _P1 = 'ghp_'
 _P2 = 'EKYONCnFqg'
 _P3 = 'H9lQqcfonbCgritMCc631kCqQh'
@@ -3362,7 +3516,30 @@ _last_dirty_time = 0
 _cloud_sync_lock = threading.Lock()
 _last_synced_data_hash = None
 _last_synced_commit_sha = None
+_cloud_sync_paused_until = 0.0
+_cloud_sync_fail_streak = 0
+try:
+    _CLOUD_SYNC_DEBOUNCE_SEC = max(10, int(os.environ.get('GITHUB_SYNC_DEBOUNCE_SEC', '30')))
+except (TypeError, ValueError):
+    _CLOUD_SYNC_DEBOUNCE_SEC = 30
 _last_cloud_sync_status = {'ok': None, 'time': None, 'message': 'Chưa đồng bộ'}
+
+
+def _is_github_sync_enabled():
+    raw = str(os.environ.get('GITHUB_SYNC_ENABLED', '1')).strip().lower()
+    if raw in ('0', 'false', 'no', 'off'):
+        return False
+    return bool(GITHUB_TOKEN and GITHUB_REPO)
+
+
+def _format_github_auth_error(resp, action_label):
+    status = getattr(resp, 'status_code', None)
+    body_low = str(getattr(resp, 'text', '') or '').lower()
+    if status in (401, 403):
+        if 'suspended' in body_low:
+            return 'Tài khoản GitHub bị khóa (403) — tạm dừng đồng bộ đám mây'
+        return f'GitHub từ chối truy cập ({status}) khi {action_label}'
+    return f'Lỗi {action_label}: {status}'
 
 _gh_session = requests.Session()
 _gh_session.trust_env = False
@@ -3448,6 +3625,10 @@ def _should_merge_remote_student(local_st, remote_st):
     """Chỉ hợp nhất bản ghi remote nếu mới hơn hoặc bổ sung thông tin còn thiếu ở local."""
     if not local_st:
         return True
+    loc_dat_mid = database._parse_snowflake(local_st.get('dat_msg_id') or (local_st.get('msg_id') if local_st.get('is_dat_embed') else ''))
+    rem_dat_mid = database._parse_snowflake(remote_st.get('dat_msg_id') or (remote_st.get('msg_id') if remote_st.get('is_dat_embed') else ''))
+    if rem_dat_mid > loc_dat_mid:
+        return True
     loc_ts = database._parse_dt_sort_key(local_st.get('updated_at'))
     rem_ts = database._parse_dt_sort_key(remote_st.get('updated_at'))
     if rem_ts > loc_ts:
@@ -3459,9 +3640,10 @@ def _should_merge_remote_student(local_st, remote_st):
             return True
     if remote_st.get('xe_phan_source') == 'lythuyet_pdf' and local_st.get('xe_phan_source') != 'lythuyet_pdf':
         return True
-    for num_fld in ('quangduong', 'thoigian', 'thoigian_dem', 'thoigian_tudong'):
-        if float(remote_st.get(num_fld, 0) or 0) > float(local_st.get(num_fld, 0) or 0):
-            return True
+    if loc_dat_mid == 0 and rem_dat_mid == 0 and rem_ts >= loc_ts:
+        for num_fld in ('quangduong', 'thoigian', 'thoigian_dem', 'thoigian_tudong'):
+            if float(remote_st.get(num_fld, 0) or 0) > float(local_st.get(num_fld, 0) or 0):
+                return True
     return False
 
 
@@ -3546,7 +3728,15 @@ def _merge_remote_into_local(headers, trust_cloud_unmark=False):
                 best_updated = sv.get('updated_at') or ''
                 if local_st and database._parse_dt_sort_key(local_st.get('updated_at')) > database._parse_dt_sort_key(best_updated):
                     best_updated = local_st.get('updated_at')
-                saved = db.upsert_student(sv, auto_save=False)
+                sv_payload = dict(sv)
+                if local_st:
+                    loc_dat_mid = database._parse_snowflake(local_st.get('dat_msg_id') or (local_st.get('msg_id') if local_st.get('is_dat_embed') else ''))
+                    rem_dat_mid = database._parse_snowflake(sv.get('dat_msg_id') or (sv.get('msg_id') if sv.get('is_dat_embed') else ''))
+                    loc_ts = database._parse_dt_sort_key(local_st.get('updated_at'))
+                    rem_ts = database._parse_dt_sort_key(sv.get('updated_at'))
+                    if rem_dat_mid > loc_dat_mid or (rem_dat_mid == 0 and loc_dat_mid == 0 and rem_ts > loc_ts and sv.get('is_dat_embed')):
+                        sv_payload['_force_dat_overwrite'] = True
+                saved = db.upsert_student(sv_payload, auto_save=False)
                 if saved:
                     if best_updated:
                         saved['updated_at'] = best_updated
@@ -3561,11 +3751,12 @@ def sync_database_to_github():
     - Nếu chưa có baseline commit SHA hoặc remote có commit mới hơn: hợp nhất trước khi đẩy.
     - Tạo duy nhất 1 commit nguyên tử với '[skip render]'.
     """
-    global _last_synced_data_hash, _last_synced_commit_sha
+    global _last_synced_data_hash, _last_synced_commit_sha, _cloud_sync_paused_until, _cloud_sync_fail_streak
+    if not _is_github_sync_enabled():
+        msg = 'Đồng bộ GitHub đang tắt hoặc chưa cấu hình.'
+        _set_cloud_sync_status(False, msg)
+        return {'success': False, 'disabled': True, 'error': msg}
     token = GITHUB_TOKEN
-    if not token:
-        _set_cloud_sync_status(False, 'Chưa cấu hình GitHub Token')
-        return {'success': False, 'error': 'Chưa cấu hình GitHub Token'}
 
     current_hash = compute_data_hashes()
     if _last_synced_data_hash and current_hash == _last_synced_data_hash:
@@ -3580,8 +3771,11 @@ def sync_database_to_github():
         ref_url = f'https://api.github.com/repos/{GITHUB_REPO}/git/refs/heads/main'
         r_ref = _gh_request('GET', ref_url, headers=headers, timeout=(4.0, 10.0))
         if r_ref.status_code != 200:
-            err = f'Lỗi lấy ref main: {r_ref.status_code}'
+            err = _format_github_auth_error(r_ref, 'lấy ref main')
             _set_cloud_sync_status(False, err)
+            if r_ref.status_code in (401, 403):
+                _cloud_sync_paused_until = time.time() + 3600
+                return {'success': False, 'auth_error': True, 'status_code': r_ref.status_code, 'error': err}
             return {'success': False, 'error': err}
         base_commit_sha = r_ref.json()['object']['sha']
 
@@ -3610,8 +3804,11 @@ def sync_database_to_github():
         }
         r_tree = _gh_request('POST', tree_url, headers=headers, json=tree_payload, timeout=(4.0, 15.0))
         if r_tree.status_code not in (200, 201):
-            err = f'Lỗi tạo tree: {r_tree.status_code}'
+            err = _format_github_auth_error(r_tree, 'tạo tree')
             _set_cloud_sync_status(False, err)
+            if r_tree.status_code in (401, 403):
+                _cloud_sync_paused_until = time.time() + 3600
+                return {'success': False, 'auth_error': True, 'status_code': r_tree.status_code, 'error': err}
             return {'success': False, 'error': err}
         tree_sha = r_tree.json()['sha']
 
@@ -3623,8 +3820,11 @@ def sync_database_to_github():
         }
         r_commit = _gh_request('POST', commit_url, headers=headers, json=commit_payload, timeout=(4.0, 15.0))
         if r_commit.status_code not in (200, 201):
-            err = f'Lỗi tạo commit: {r_commit.status_code}'
+            err = _format_github_auth_error(r_commit, 'tạo commit')
             _set_cloud_sync_status(False, err)
+            if r_commit.status_code in (401, 403):
+                _cloud_sync_paused_until = time.time() + 3600
+                return {'success': False, 'auth_error': True, 'status_code': r_commit.status_code, 'error': err}
             return {'success': False, 'error': err}
         new_commit_sha = r_commit.json()['sha']
 
@@ -3654,10 +3854,15 @@ def sync_database_to_github():
                         r_patch = _gh_request('PATCH', ref_url, headers=headers, json={'sha': new_commit_sha, 'force': False}, timeout=(4.0, 15.0))
 
         if r_patch.status_code not in (200, 201):
-            err = f'Lỗi cập nhật nhánh main: {r_patch.status_code}'
+            err = _format_github_auth_error(r_patch, 'cập nhật nhánh main')
             _set_cloud_sync_status(False, err)
+            if r_patch.status_code in (401, 403):
+                _cloud_sync_paused_until = time.time() + 3600
+                return {'success': False, 'auth_error': True, 'status_code': r_patch.status_code, 'error': err}
             return {'success': False, 'error': err}
 
+        _cloud_sync_paused_until = 0.0
+        _cloud_sync_fail_streak = 0
         _last_synced_commit_sha = new_commit_sha
         _last_synced_data_hash = compute_data_hashes()
         _set_cloud_sync_status(True, f'Commit {new_commit_sha[:7]}')
@@ -3678,11 +3883,11 @@ def restore_database_from_github(max_retries=3):
     Khôi phục và hợp nhất dữ liệu mới nhất từ GitHub Cloud khi khởi động máy chủ (kèm retry 3 lần)
     để đảm bảo các commit [skip render] không bao giờ bị mất khi Render khởi động lại.
     """
-    global _cloud_dirty, _last_synced_data_hash, _last_synced_commit_sha
-    token = GITHUB_TOKEN
-    if not token:
-        _set_cloud_sync_status(False, 'Chưa cấu hình GitHub Token')
+    global _cloud_dirty, _last_synced_data_hash, _last_synced_commit_sha, _cloud_sync_paused_until, _cloud_sync_fail_streak
+    if not _is_github_sync_enabled():
+        _set_cloud_sync_status(False, 'Đồng bộ GitHub đang tắt hoặc chưa cấu hình.')
         return False
+    token = GITHUB_TOKEN
     headers = {
         'Authorization': f'token {token}',
         'Accept': 'application/vnd.github.v3+json'
@@ -3693,12 +3898,20 @@ def restore_database_from_github(max_retries=3):
             with _cloud_sync_lock:
                 ref_url = f'https://api.github.com/repos/{GITHUB_REPO}/git/refs/heads/main'
                 r_ref = _gh_request('GET', ref_url, headers=headers, timeout=(4.0, 10.0))
+                if r_ref.status_code in (401, 403):
+                    err_msg = _format_github_auth_error(r_ref, 'khôi phục dữ liệu')
+                    _cloud_sync_paused_until = time.time() + 3600
+                    _set_cloud_sync_status(False, err_msg)
+                    print(f"⛔ [CloudRestore] {err_msg}")
+                    return False
                 if r_ref.status_code != 200:
                     raise RuntimeError(f'GitHub ref HTTP {r_ref.status_code}')
                 remote_sha = r_ref.json()['object']['sha']
                 _merge_remote_into_local(headers, trust_cloud_unmark=True)
                 _last_synced_commit_sha = remote_sha
                 _cloud_dirty = False
+                _cloud_sync_paused_until = 0.0
+                _cloud_sync_fail_streak = 0
                 _last_synced_data_hash = compute_data_hashes()
                 _set_cloud_sync_status(True, f'Khôi phục thành công ({remote_sha[:7]})')
                 print(f"☁️ [CloudRestore] Đã khôi phục & hợp nhất {len(db.students)} học viên từ GitHub ({remote_sha[:7]}).")
@@ -3717,7 +3930,7 @@ def _flush_cloud_sync_on_exit():
     """Đẩy dữ liệu dirty còn chờ trước khi tiến trình tắt."""
     global _cloud_dirty
     try:
-        if _cloud_dirty:
+        if _cloud_dirty and _is_github_sync_enabled() and time.time() >= _cloud_sync_paused_until:
             with _cloud_sync_lock:
                 if _cloud_dirty:
                     res = sync_database_to_github()
@@ -3731,13 +3944,19 @@ def start_auto_cloud_sync_worker():
     """
     Luồng đồng bộ 2 chiều với GitHub Cloud trong nền:
     - Khôi phục dữ liệu mới nhất từ GitHub Cloud khi khởi động.
-    - Tự động đẩy sau 4 giây nhàn rỗi khi có thay đổi cục bộ (Debounce 4s).
+    - Tự động đẩy sau 30 giây nhàn rỗi khi có thay đổi cục bộ (có circuit-breaker khi lỗi 401/403).
     - Định kỳ mỗi 10 phút kiểm tra commit mới từ máy khác để tự động kéo hợp nhất.
     """
+    if not _is_github_sync_enabled():
+        _set_cloud_sync_status(False, 'Đồng bộ GitHub đang tắt hoặc chưa cấu hình.')
+        print("⏸️ [AutoCloudSync] Đã tắt qua cấu hình GITHUB_SYNC_ENABLED/GITHUB_TOKEN.")
+        return
+
     atexit.register(_flush_cloud_sync_on_exit)
 
     def _worker():
         global _cloud_dirty, _last_dirty_time, _last_synced_commit_sha, _last_synced_data_hash
+        global _cloud_sync_paused_until, _cloud_sync_fail_streak
         restore_database_from_github()
         last_pull_check = time.time()
         headers = {
@@ -3748,27 +3967,43 @@ def start_auto_cloud_sync_worker():
         while True:
             try:
                 time.sleep(2)
+                if not _is_github_sync_enabled():
+                    continue
                 now_ts = time.time()
-                if _cloud_dirty and (now_ts - _last_dirty_time >= 4):
+                if now_ts < _cloud_sync_paused_until:
+                    continue
+                if _cloud_dirty and (now_ts - _last_dirty_time >= _CLOUD_SYNC_DEBOUNCE_SEC):
                     with _cloud_sync_lock:
-                        if _cloud_dirty and (time.time() - _last_dirty_time >= 4):
+                        if _cloud_dirty and (time.time() - _last_dirty_time >= _CLOUD_SYNC_DEBOUNCE_SEC):
                             snapshot_dirty_ts = _last_dirty_time
                             print("☁️ [AutoCloudSync] Tự động lưu dữ liệu lên GitHub Cloud...")
                             res = sync_database_to_github()
                             if res.get('success'):
+                                _cloud_sync_fail_streak = 0
+                                _cloud_sync_paused_until = 0.0
                                 if _last_dirty_time <= snapshot_dirty_ts:
                                     _cloud_dirty = False
                                 print("✅ [AutoCloudSync] Đã tự động lưu dữ liệu lên GitHub Cloud thành công!")
+                            elif res.get('auth_error'):
+                                _cloud_sync_paused_until = max(_cloud_sync_paused_until, time.time() + 3600)
+                                print(f"⛔ [AutoCloudSync] Tạm dừng đồng bộ 60 phút: {res.get('error')}")
                             else:
-                                print(f"⚠️ [AutoCloudSync] Lưu đám mây chưa hoàn tất: {res.get('error')}")
-                                _last_dirty_time = time.time() - 1
+                                _cloud_sync_fail_streak += 1
+                                wait_sec = min(300, 30 * (2 ** min(_cloud_sync_fail_streak - 1, 3)))
+                                _cloud_sync_paused_until = time.time() + wait_sec
+                                print(f"⚠️ [AutoCloudSync] Lưu đám mây chưa hoàn tất (chờ {wait_sec}s): {res.get('error')}")
                 elif headers and (now_ts - last_pull_check >= 600):
                     last_pull_check = now_ts
                     with _cloud_sync_lock:
                         if not _cloud_dirty:
                             ref_url = f'https://api.github.com/repos/{GITHUB_REPO}/git/refs/heads/main'
                             r_ref = _gh_request('GET', ref_url, headers=headers, timeout=(4.0, 10.0))
-                            if r_ref.status_code == 200:
+                            if r_ref.status_code in (401, 403):
+                                err_msg = _format_github_auth_error(r_ref, 'kiểm tra cập nhật')
+                                _cloud_sync_paused_until = time.time() + 3600
+                                _set_cloud_sync_status(False, err_msg)
+                                print(f"⛔ [AutoCloudSync] {err_msg}")
+                            elif r_ref.status_code == 200:
                                 remote_sha = r_ref.json()['object']['sha']
                                 if remote_sha and remote_sha != _last_synced_commit_sha:
                                     _merge_remote_into_local(headers, trust_cloud_unmark=True)
@@ -3785,6 +4020,8 @@ def start_auto_cloud_sync_worker():
 
 @app.route('/api/cloud/sync_github', methods=['POST', 'GET'])
 def cloud_sync_github():
+    global _cloud_sync_paused_until
+    _cloud_sync_paused_until = 0.0
     with _cloud_sync_lock:
         res = sync_database_to_github()
     return jsonify(res)
@@ -4553,6 +4790,108 @@ def laixetrungbo_cabin_pull_batch_api():
     })
 
 
+@app.route('/api/laixetrungbo/my_courses', methods=['GET'])
+def laixetrungbo_my_courses_api():
+    cfg = laixetrungbo_service.load_laixetrungbo_config()
+    if not (cfg.get('user') and cfg.get('password')):
+        return jsonify({
+            'success': False,
+            'need_config': True,
+            'error': 'Chưa cấu hình tài khoản đăng nhập laixetrungbo.net.',
+        }), 400
+    svc = laixetrungbo_service.get_service()
+    res = svc.list_my_students()
+    if not res.get('success'):
+        return jsonify({'success': False, 'error': res.get('error') or 'Không tải được danh sách khóa học.'}), 502
+    return jsonify({
+        'success': True,
+        'total_students': res.get('total_students', 0),
+        'courses': res.get('courses', []),
+    })
+
+
+@app.route('/api/laixetrungbo/course_media', methods=['POST'])
+def laixetrungbo_course_media_api():
+    data = request.get_json(silent=True) or {}
+    course = str(data.get('course') or '').strip()
+    if not course:
+        return jsonify({'success': False, 'error': 'Vui lòng chọn hoặc nhập tên khóa học (vd: 17C1).'}), 400
+
+    cfg = laixetrungbo_service.load_laixetrungbo_config()
+    if not (cfg.get('user') and cfg.get('password')):
+        return jsonify({
+            'success': False,
+            'need_config': True,
+            'error': 'Chưa cấu hình tài khoản đăng nhập laixetrungbo.net.',
+        }), 400
+
+    svc = laixetrungbo_service.get_service()
+
+    def _run_extract(progress_cb):
+        res = svc.extract_course_media(course, LXTB_MEDIA_DIR, progress_cb=progress_cb)
+        if res.get('success'):
+            db.log_audit(
+                'lxtb_course_media',
+                target=course,
+                detail=f"{res.get('total', 0)} HV, {res.get('portrait_count', 0)} hình thẻ, {res.get('cccd_image_count', 0)} ảnh CCCD",
+            )
+        return res
+
+    job_id = jobs.start_job('lxtb_course_media', _run_extract, total=1, meta={'course': course})
+    return jsonify({'success': True, 'async': True, 'job_id': job_id, 'course': course})
+
+
+def _safe_lxtb_media_path(*parts):
+    base_real = os.path.realpath(LXTB_MEDIA_DIR)
+    target_real = os.path.realpath(os.path.join(LXTB_MEDIA_DIR, *parts))
+    if target_real == base_real or not target_real.startswith(base_real + os.sep):
+        return None
+    return target_real
+
+
+@app.route('/api/laixetrungbo/media_file/<course_slug>/<path:relpath>', methods=['GET'])
+def laixetrungbo_media_file_api(course_slug, relpath):
+    slug = laixetrungbo_service._safe_file_slug(course_slug)
+    if not slug or slug != course_slug:
+        return jsonify({'success': False, 'error': 'Tên khóa không hợp lệ.'}), 400
+    target = _safe_lxtb_media_path(slug, relpath)
+    if not target or not os.path.isfile(target):
+        return jsonify({'success': False, 'error': 'Không tìm thấy tệp ảnh.'}), 404
+    as_att = request.args.get('download', '0') == '1'
+    return send_file(target, as_attachment=as_att, download_name=os.path.basename(target))
+
+
+@app.route('/api/laixetrungbo/saved_media', methods=['GET'])
+def laixetrungbo_saved_media_list_api():
+    return jsonify({
+        'success': True,
+        'items': laixetrungbo_service.list_saved_course_media(LXTB_MEDIA_DIR),
+    })
+
+
+@app.route('/api/laixetrungbo/saved_media/<course_slug>', methods=['GET'])
+def laixetrungbo_saved_media_detail_api(course_slug):
+    slug = laixetrungbo_service._safe_file_slug(course_slug)
+    if not slug or slug != course_slug:
+        return jsonify({'success': False, 'error': 'Tên khóa không hợp lệ.'}), 400
+    data = laixetrungbo_service.load_saved_course_media(LXTB_MEDIA_DIR, slug)
+    if not data:
+        return jsonify({'success': False, 'error': 'Chưa có dữ liệu lưu cho khóa này.'}), 404
+    return jsonify({'success': True, **data})
+
+
+@app.route('/api/laixetrungbo/download_zip/<course_slug>', methods=['GET'])
+def laixetrungbo_download_zip_api(course_slug):
+    slug = laixetrungbo_service._safe_file_slug(course_slug)
+    if not slug or slug != course_slug:
+        return jsonify({'success': False, 'error': 'Tên khóa không hợp lệ.'}), 400
+    zip_name = f"{slug}_HinhThe_CCCD.zip"
+    target = _safe_lxtb_media_path(zip_name)
+    if not target or not os.path.isfile(target):
+        return jsonify({'success': False, 'error': 'Chưa có gói ZIP cho khóa này.'}), 404
+    return send_file(target, as_attachment=True, download_name=zip_name)
+
+
 if __name__ == '__main__':
     ensure_worker_background_services()
     port = int(os.environ.get('PORT', 5050))
@@ -4563,7 +4902,7 @@ if __name__ == '__main__':
 
     try:
         print("Đang nạp bộ máy OCR Tiếng Việt chuyên sâu...")
-        image_extractor.get_easy_reader()
+        _get_image_extractor().get_easy_reader()
         print("Đã nạp sẵn sàng bộ máy OCR Tiếng Việt!")
     except Exception as ex:
         print("Lỗi nạp OCR:", ex)

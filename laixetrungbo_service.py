@@ -16,12 +16,17 @@ Các endpoint đã xác thực trên https://laixetrungbo.net (quyền SupperTea
    Trả DT.cabin & DT.caoToc.
 """
 
+import base64
 import json
 import os
 import re
+import shutil
 import threading
 import time
+import unicodedata
 import urllib.parse
+import zipfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 
 import requests
@@ -938,6 +943,584 @@ class LaixeTrungBoClient:
             "cached": cached_dt,
             "error": None,
         }
+
+    def list_my_students(self, timeout=40):
+        """
+        Lấy toàn bộ học viên của giáo viên từ GET /api/super-teacher/my-students
+        (gồm cả các khóa mới chưa có trong students.json cục bộ).
+        """
+        res = self._request("GET", "/api/super-teacher/my-students", retry_auth=True, timeout=timeout)
+        if not res.get("success"):
+            return {"success": False, "error": res.get("error") or "Không tải được danh sách học viên từ laixetrungbo.net."}
+
+        dt = res.get("DT")
+        raw_items = []
+        if isinstance(dt, list):
+            raw_items = dt
+        elif isinstance(dt, dict):
+            for k in ("students", "rows", "items", "list", "data"):
+                if isinstance(dt.get(k), list):
+                    raw_items = dt[k]
+                    break
+            if not raw_items:
+                for v in dt.values():
+                    if isinstance(v, list) and (not v or isinstance(v[0], dict)):
+                        raw_items = v
+                        break
+
+        students = []
+        course_counts = {}
+        seen_cccd = set()
+        for item in raw_items:
+            if not isinstance(item, dict):
+                continue
+            cccd = clean_cccd(item.get("cccd") or item.get("soCCCD") or item.get("so_cccd") or "")
+            hoten = str(item.get("hoTen") or item.get("hoten") or item.get("fullName") or "").strip()
+            ngaysinh = str(item.get("ngaySinh") or item.get("ngaysinh") or item.get("birthday") or "").strip()
+            mahv = str(item.get("maDK") or item.get("maHocVien") or item.get("mahv") or "").strip()
+            course_obj = item.get("course") if isinstance(item.get("course"), dict) else {}
+            khoa = str(
+                course_obj.get("name")
+                or course_obj.get("key")
+                or item.get("tenKhoaHoc")
+                or item.get("khoa")
+                or item.get("courseName")
+                or ""
+            ).strip()
+            hang = str(
+                course_obj.get("hang")
+                or item.get("hang")
+                or item.get("hangDaoTao")
+                or ""
+            ).strip()
+            diachi = str(item.get("diaChi") or item.get("diachi") or "").strip()
+            if not cccd and not hoten:
+                continue
+            dedup_k = cccd or f"{hoten}|{khoa}"
+            if dedup_k in seen_cccd:
+                continue
+            seen_cccd.add(dedup_k)
+            students.append({
+                "cccd": cccd,
+                "hoten": hoten,
+                "ngaysinh": ngaysinh,
+                "mahv": mahv,
+                "khoa": khoa,
+                "hang": hang,
+                "diachi": diachi,
+            })
+            c_key = khoa or "Chưa phân khóa"
+            course_counts[c_key] = course_counts.get(c_key, 0) + 1
+
+        courses = [
+            {"khoa": k, "count": v}
+            for k, v in sorted(course_counts.items(), key=lambda kv: kv[0])
+        ]
+        return {
+            "success": True,
+            "total_students": len(students),
+            "courses": courses,
+            "students": students,
+        }
+
+    def get_student_profile(self, cccd, timeout=30):
+        """Lấy thông tin & hình thẻ (DT.portrait) qua POST /api/teacher/student-care/profile."""
+        c = clean_cccd(cccd)
+        if not c:
+            return {"success": False, "error": "Thiếu số CCCD hợp lệ."}
+        return self._request(
+            "POST",
+            "/api/teacher/student-care/profile",
+            retry_auth=True,
+            timeout=timeout,
+            json={"cccd": c},
+        )
+
+    def get_teacher_history(self, timeout=30):
+        """Đọc lịch sử nộp hồ sơ giáo viên (GET /api/teacher/history) để tìm ảnh CCCD."""
+        return self._request(
+            "GET",
+            "/api/teacher/history",
+            retry_auth=True,
+            timeout=timeout,
+        )
+
+    def download_image_bytes(self, src, timeout=25):
+        """Giải mã ảnh data:image/...;base64,... hoặc tải ảnh từ URL/đường dẫn tương đối."""
+        if not src or not isinstance(src, str):
+            return None, None
+        s = src.strip()
+        if not s:
+            return None, None
+
+        # data:image/jpeg;base64,...
+        m_data = re.match(r"^data:image/([a-zA-Z0-9+.\-]+);base64,(.+)$", s, re.DOTALL)
+        if m_data:
+            subtype = m_data.group(1).lower()
+            ext_map = {"jpeg": "jpg", "jpg": "jpg", "png": "png", "webp": "webp", "gif": "gif"}
+            ext = ext_map.get(subtype, "jpg")
+            b64_body = re.sub(r"\s+", "", m_data.group(2))
+            try:
+                raw = base64.b64decode(b64_body, validate=False)
+                if raw and len(raw) >= 32:
+                    return raw, ext
+            except Exception:
+                return None, None
+            return None, None
+
+        # URL tương đối hoặc tuyệt đối
+        if s.startswith("/") or s.startswith("http://") or s.startswith("https://"):
+            url = s if (s.startswith("http://") or s.startswith("https://")) else self._build_url(s)
+            try:
+                # Đảm bảo đã có session cookie/token khi gọi cùng origin
+                if url.startswith(self._base_url):
+                    self.ensure_logged_in()
+                with self._req_lock:
+                    resp = self._session.get(url, timeout=timeout)
+                if resp.status_code != 200 or not resp.content or len(resp.content) < 32:
+                    return None, None
+                ctype = (resp.headers.get("Content-Type") or "").lower()
+                if "png" in ctype or s.lower().endswith(".png"):
+                    ext = "png"
+                elif "webp" in ctype or s.lower().endswith(".webp"):
+                    ext = "webp"
+                elif "pdf" in ctype or s.lower().endswith(".pdf"):
+                    ext = "pdf"
+                else:
+                    ext = "jpg"
+                return resp.content, ext
+            except Exception:
+                return None, None
+        return None, None
+
+    def _build_history_media_map(self, history_dt):
+        """Quét đệ quy DT từ /api/teacher/history để lập map cccd -> danh sách ảnh hồ sơ."""
+        media_map = {}
+        records = []
+        if isinstance(history_dt, list):
+            records = history_dt
+        elif isinstance(history_dt, dict):
+            for k in ("items", "rows", "history", "records", "list", "data"):
+                if isinstance(history_dt.get(k), list):
+                    records = history_dt[k]
+                    break
+            if not records:
+                for v in history_dt.values():
+                    if isinstance(v, list) and (not v or isinstance(v[0], dict)):
+                        records = v
+                        break
+
+        def _collect_imgs(obj, parent_key=""):
+            found = []
+            if isinstance(obj, dict):
+                for k, v in obj.items():
+                    found.extend(_collect_imgs(v, str(k)))
+            elif isinstance(obj, list):
+                for v in obj:
+                    found.extend(_collect_imgs(v, parent_key))
+            elif isinstance(obj, str):
+                sv = obj.strip()
+                pk = parent_key.lower()
+                is_img_str = (
+                    sv.startswith("data:image/")
+                    or (
+                        (sv.startswith("/") or sv.startswith("http://") or sv.startswith("https://"))
+                        and (
+                            bool(re.search(r"\.(?:jpg|jpeg|png|webp)(?:\?|$)", sv, re.IGNORECASE))
+                            or "/uploads/" in sv.lower()
+                            or "image" in pk
+                            or "photo" in pk
+                            or "cccd" in pk
+                            or "portrait" in pk
+                            or "anh" in pk
+                            or "front" in pk
+                            or "back" in pk
+                        )
+                        and "thumb" not in pk
+                    )
+                )
+                if is_img_str:
+                    if any(t in pk for t in ("cccd", "cmnd", "front", "back", "idcard", "id_card", "mattruoc", "matsau")):
+                        kind = "cccd"
+                    elif any(t in pk for t in ("portrait", "avatar", "hinh_the", "hinhthe", "anhthe", "anh_the")):
+                        kind = "portrait"
+                    else:
+                        kind = "other"
+                    found.append({"kind": kind, "src": sv, "key": parent_key})
+            return found
+
+        def _find_cccd(obj):
+            if isinstance(obj, dict):
+                for k, v in obj.items():
+                    kl = str(k).lower()
+                    if ("cccd" in kl or "cmnd" in kl or "identity" in kl) and isinstance(v, (str, int)):
+                        c = clean_cccd(v)
+                        if len(c) in (9, 12):
+                            return c
+                for v in obj.values():
+                    c = _find_cccd(v)
+                    if c:
+                        return c
+            elif isinstance(obj, list):
+                for v in obj:
+                    c = _find_cccd(v)
+                    if c:
+                        return c
+            return ""
+
+        for rec in records:
+            if not isinstance(rec, dict):
+                continue
+            cccd = _find_cccd(rec)
+            if not cccd:
+                continue
+            imgs = _collect_imgs(rec)
+            if not imgs:
+                continue
+            bucket = media_map.setdefault(cccd, [])
+            seen_src = {x["src"] for x in bucket}
+            for im in imgs:
+                if im["src"] not in seen_src:
+                    seen_src.add(im["src"])
+                    bucket.append(im)
+        return media_map
+
+    def extract_course_media(self, course_query, output_root, progress_cb=None, max_workers=3):
+        """
+        Tải hình thẻ + ảnh CCCD (nếu có trong hồ sơ) + xuất Excel danh sách CCCD + nén ZIP
+        cho toàn bộ học viên thuộc khóa khớp với `course_query` (vd: '17C1').
+        """
+        q_raw = str(course_query or "").strip()
+        if not q_raw:
+            return {"success": False, "error": "Vui lòng nhập hoặc chọn tên khóa học (ví dụ: 17C1)."}
+
+        if progress_cb:
+            try:
+                progress_cb(done=0, total=1, current=q_raw, message=f"Đang tải danh sách học viên khóa {q_raw} từ laixetrungbo.net...")
+            except Exception:
+                pass
+
+        list_res = self.list_my_students()
+        if not list_res.get("success"):
+            return {"success": False, "error": list_res.get("error") or "Không tải được danh sách học viên."}
+
+        q_norm = re.sub(r"[\s_\-]+", "", q_raw).upper()
+        matched = []
+        for s in list_res.get("students", []):
+            k_norm = re.sub(r"[\s_\-]+", "", str(s.get("khoa") or "")).upper()
+            if q_norm and (q_norm in k_norm or k_norm == q_norm):
+                matched.append(s)
+
+        if not matched:
+            avail = ", ".join(c["khoa"] for c in list_res.get("courses", [])[:15])
+            return {
+                "success": False,
+                "error": f"Không tìm thấy học viên nào thuộc khóa '{q_raw}' trong tài khoản hiện tại."
+                         + (f" Các khóa đang có: {avail}" if avail else ""),
+                "courses": list_res.get("courses", []),
+            }
+
+        # Đọc thêm lịch sử hồ sơ nộp (chứa ảnh CCCD nếu có); lỗi êm không làm gãy luồng
+        history_map = {}
+        try:
+            hist_res = self.get_teacher_history()
+            if hist_res.get("success"):
+                history_map = self._build_history_media_map(hist_res.get("DT"))
+        except Exception:
+            history_map = {}
+
+        course_slug = _safe_file_slug(q_raw) or "KHOA"
+        course_dir = os.path.join(output_root, course_slug)
+        if os.path.exists(course_dir):
+            shutil.rmtree(course_dir, ignore_errors=True)
+        hinh_the_dir = os.path.join(course_dir, "HinhThe")
+        cccd_dir = os.path.join(course_dir, "CCCD")
+        os.makedirs(hinh_the_dir, exist_ok=True)
+        os.makedirs(cccd_dir, exist_ok=True)
+
+        total = len(matched)
+        results_by_idx = {}
+        done_count = 0
+        count_lock = threading.Lock()
+
+        def _process_one(idx, st):
+            nonlocal done_count
+            cccd = st.get("cccd") or ""
+            hoten = st.get("hoten") or cccd or f"HV_{idx}"
+            safe_name = _safe_file_slug(hoten) or f"HV_{idx}"
+            prefix = f"{idx:02d}_{safe_name}_{cccd or 'NOCCCD'}"
+
+            portrait_src = ""
+            cccd_sources = []
+            ngaysinh = st.get("ngaysinh") or ""
+            khoa = st.get("khoa") or q_raw
+            hang = st.get("hang") or ""
+            mahv = st.get("mahv") or ""
+            diachi = st.get("diachi") or ""
+
+            # 1. Lấy hình thẻ từ POST /api/teacher/student-care/profile
+            if cccd:
+                prof_res = self.get_student_profile(cccd)
+                if prof_res.get("success") and isinstance(prof_res.get("DT"), dict):
+                    pdt = prof_res["DT"]
+                    portrait_src = str(pdt.get("portrait") or "").strip()
+                    ngaysinh = ngaysinh or str(pdt.get("ngaySinh") or "").strip()
+                    hang = hang or str(pdt.get("hang") or "").strip()
+                    diachi = diachi or str(pdt.get("diaChi") or "").strip()
+                    c_info = pdt.get("course") if isinstance(pdt.get("course"), dict) else {}
+                    khoa = khoa or str(c_info.get("name") or "").strip()
+
+            # 2. Fallback hình thẻ & giấy tờ từ GET /api/training/student-cached
+            if (not portrait_src or not history_map.get(cccd)) and cccd:
+                cached_res = self.get_student_cached(cccd)
+                if cached_res.get("success") and isinstance(cached_res.get("DT"), dict):
+                    cdt = cached_res["DT"]
+                    hv = cdt.get("hocVien") if isinstance(cdt.get("hocVien"), dict) else {}
+                    if not portrait_src and hv.get("anhHocVien"):
+                        portrait_src = str(hv.get("anhHocVien")).strip()
+                    if not mahv and hv.get("maDK"):
+                        mahv = str(hv.get("maDK")).strip()
+                    giay_to = cdt.get("giayTo")
+                    if isinstance(giay_to, list):
+                        for gt in giay_to:
+                            if not isinstance(gt, dict):
+                                continue
+                            for gk, gv in gt.items():
+                                if isinstance(gv, str) and gv.strip().startswith(("data:image/", "/uploads/", "http://", "https://")):
+                                    gkl = gk.lower()
+                                    g_name = str(gt.get("ten") or gt.get("loai") or "").lower()
+                                    if any(t in gkl or t in g_name for t in ("cccd", "cmnd", "can cuoc", "anh", "url", "file", "image", "src")):
+                                        cccd_sources.append(gv.strip())
+
+            # 3. Ghép thêm ảnh từ lịch sử nộp hồ sơ giáo viên
+            for im in history_map.get(cccd, []):
+                if im["kind"] == "portrait" and not portrait_src:
+                    portrait_src = im["src"]
+                elif im["kind"] in ("cccd", "other"):
+                    if im["src"] not in cccd_sources:
+                        cccd_sources.append(im["src"])
+
+            # 4. Lưu file hình thẻ
+            portrait_rel = ""
+            if portrait_src:
+                img_bytes, ext = self.download_image_bytes(portrait_src)
+                if img_bytes:
+                    fname = f"{prefix}_hinhthe.{ext}"
+                    fpath = os.path.join(hinh_the_dir, fname)
+                    with open(fpath, "wb") as wf:
+                        wf.write(img_bytes)
+                    portrait_rel = f"HinhThe/{fname}"
+
+            # 5. Lưu ảnh CCCD (giới hạn tối đa 6 ảnh/HV để an toàn bộ nhớ)
+            cccd_rels = []
+            for c_i, src in enumerate(cccd_sources[:6], start=1):
+                img_bytes, ext = self.download_image_bytes(src)
+                if img_bytes:
+                    fname = f"{prefix}_cccd_{c_i}.{ext}"
+                    fpath = os.path.join(cccd_dir, fname)
+                    with open(fpath, "wb") as wf:
+                        wf.write(img_bytes)
+                    cccd_rels.append(f"CCCD/{fname}")
+
+            with count_lock:
+                done_count += 1
+                cur_done = done_count
+            if progress_cb:
+                try:
+                    progress_cb(
+                        done=cur_done,
+                        total=total,
+                        current=hoten,
+                        message=f"[{cur_done}/{total}] {hoten} ({cccd or 'thiếu CCCD'})",
+                    )
+                except Exception:
+                    pass
+
+            return {
+                "stt": idx,
+                "hoten": hoten,
+                "cccd": cccd,
+                "ngaysinh": ngaysinh,
+                "khoa": khoa,
+                "hang": hang,
+                "mahv": mahv,
+                "diachi": diachi,
+                "portrait_relpath": portrait_rel,
+                "cccd_relpaths": cccd_rels,
+            }
+
+        workers = max(1, min(int(max_workers or 3), 3))
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            futs = {ex.submit(_process_one, idx, st): idx for idx, st in enumerate(matched, start=1)}
+            for fut in as_completed(futs):
+                idx = futs[fut]
+                try:
+                    results_by_idx[idx] = fut.result()
+                except Exception:
+                    st = matched[idx - 1]
+                    results_by_idx[idx] = {
+                        "stt": idx,
+                        "hoten": st.get("hoten") or "",
+                        "cccd": st.get("cccd") or "",
+                        "ngaysinh": st.get("ngaysinh") or "",
+                        "khoa": st.get("khoa") or q_raw,
+                        "hang": st.get("hang") or "",
+                        "mahv": st.get("mahv") or "",
+                        "diachi": st.get("diachi") or "",
+                        "portrait_relpath": "",
+                        "cccd_relpaths": [],
+                    }
+
+        student_rows = [results_by_idx[i] for i in sorted(results_by_idx.keys())]
+        portrait_count = sum(1 for r in student_rows if r.get("portrait_relpath"))
+        cccd_image_count = sum(len(r.get("cccd_relpaths") or []) for r in student_rows)
+
+        # 6. Xuất Excel danh sách CCCD
+        excel_name = f"Danh_Sach_CCCD_{course_slug}.xlsx"
+        excel_path = os.path.join(course_dir, excel_name)
+        _write_course_media_excel(excel_path, q_raw, student_rows)
+
+        # 7. Đóng gói ZIP
+        zip_filename = f"{course_slug}_HinhThe_CCCD.zip"
+        zip_path = os.path.join(output_root, zip_filename)
+        with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for root_dir, _, fnames in os.walk(course_dir):
+                for fn in fnames:
+                    full_p = os.path.join(root_dir, fn)
+                    arcname = os.path.relpath(full_p, course_dir)
+                    zf.write(full_p, arcname=arcname)
+
+        msg = (
+            f"Đã lấy {total} học viên khóa {q_raw}: "
+            f"{portrait_count} hình thẻ, {cccd_image_count} ảnh CCCD/hồ sơ."
+        )
+        manifest = {
+            "success": True,
+            "message": msg,
+            "course_query": q_raw,
+            "course_slug": course_slug,
+            "updated_at": datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
+            "total": total,
+            "portrait_count": portrait_count,
+            "cccd_image_count": cccd_image_count,
+            "excel_filename": excel_name,
+            "zip_filename": zip_filename,
+            "students": student_rows,
+        }
+        try:
+            manifest_path = os.path.join(course_dir, "manifest.json")
+            tmp_m = f"{manifest_path}.{os.getpid()}.{threading.get_ident()}.tmp"
+            with open(tmp_m, "w", encoding="utf-8") as mf:
+                json.dump(manifest, mf, ensure_ascii=False, indent=2)
+            os.replace(tmp_m, manifest_path)
+        except Exception:
+            pass
+        return manifest
+
+
+def list_saved_course_media(output_root):
+    """Liệt kê tất cả các khóa đã tải hình thẻ & CCCD (có manifest.json) trên máy."""
+    if not output_root or not os.path.isdir(output_root):
+        return []
+    items = []
+    for name in os.listdir(output_root):
+        cdir = os.path.join(output_root, name)
+        mpath = os.path.join(cdir, "manifest.json")
+        if not os.path.isdir(cdir) or not os.path.isfile(mpath):
+            continue
+        try:
+            with open(mpath, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if not isinstance(data, dict):
+                continue
+            slug = str(data.get("course_slug") or name)
+            zip_name = str(data.get("zip_filename") or f"{slug}_HinhThe_CCCD.zip")
+            has_zip = os.path.isfile(os.path.join(output_root, zip_name))
+            items.append({
+                "course_slug": slug,
+                "course_query": str(data.get("course_query") or slug),
+                "updated_at": str(data.get("updated_at") or ""),
+                "total": int(data.get("total") or 0),
+                "portrait_count": int(data.get("portrait_count") or 0),
+                "cccd_image_count": int(data.get("cccd_image_count") or 0),
+                "has_zip": has_zip,
+                "_mtime": os.path.getmtime(mpath),
+            })
+        except Exception:
+            continue
+    items.sort(key=lambda x: x.pop("_mtime", 0), reverse=True)
+    return items
+
+
+def load_saved_course_media(output_root, course_slug):
+    """Đọc lại toàn bộ manifest.json của 1 khóa đã lưu trên máy."""
+    slug = _safe_file_slug(course_slug)
+    if not slug or slug != course_slug:
+        return None
+    mpath = os.path.join(output_root, slug, "manifest.json")
+    if not os.path.isfile(mpath):
+        return None
+    try:
+        with open(mpath, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+def _safe_file_slug(text):
+    if not text:
+        return ""
+    s = str(text).replace("Đ", "D").replace("đ", "d")
+    s = unicodedata.normalize("NFKD", s)
+    s = "".join(ch for ch in s if not unicodedata.combining(ch))
+    s = re.sub(r"[^A-Za-z0-9]+", "_", s).strip("_")
+    return s[:64]
+
+
+def _write_course_media_excel(output_path, course_label, rows):
+    import openpyxl
+    from openpyxl.styles import Alignment, Font, PatternFill
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "DS_CCCD_HinhThe"
+
+    ws.merge_cells("A1:I1")
+    ws["A1"] = f"DANH SÁCH CCCD & HÌNH THẺ HỌC VIÊN — KHÓA {course_label}"
+    ws["A1"].font = Font(bold=True, size=13, color="1E3A8A")
+    ws["A1"].alignment = Alignment(horizontal="center", vertical="center")
+    ws.row_dimensions[1].height = 28
+
+    headers = ["STT", "Họ và tên", "Số CCCD", "Ngày sinh", "Khóa", "Hạng", "Mã ĐK", "Hình thẻ", "Ảnh CCCD"]
+    hdr_fill = PatternFill(start_color="0F766E", end_color="0F766E", fill_type="solid")
+    hdr_font = Font(bold=True, color="FFFFFF")
+    for col_i, h in enumerate(headers, start=1):
+        cell = ws.cell(row=3, column=col_i, value=h)
+        cell.fill = hdr_fill
+        cell.font = hdr_font
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+    ws.row_dimensions[3].height = 24
+
+    for r_i, s in enumerate(rows, start=4):
+        ws.cell(row=r_i, column=1, value=s.get("stt")).alignment = Alignment(horizontal="center")
+        ws.cell(row=r_i, column=2, value=s.get("hoten", ""))
+        cccd_cell = ws.cell(row=r_i, column=3, value=str(s.get("cccd", "")))
+        cccd_cell.number_format = "@"
+        cccd_cell.alignment = Alignment(horizontal="center")
+        ws.cell(row=r_i, column=4, value=s.get("ngaysinh", "")).alignment = Alignment(horizontal="center")
+        ws.cell(row=r_i, column=5, value=s.get("khoa", "")).alignment = Alignment(horizontal="center")
+        ws.cell(row=r_i, column=6, value=s.get("hang", "")).alignment = Alignment(horizontal="center")
+        ws.cell(row=r_i, column=7, value=s.get("mahv", "")).alignment = Alignment(horizontal="center")
+        ws.cell(row=r_i, column=8, value=os.path.basename(s.get("portrait_relpath") or "") or "—")
+        cccd_files = [os.path.basename(p) for p in (s.get("cccd_relpaths") or [])]
+        ws.cell(row=r_i, column=9, value=", ".join(cccd_files) if cccd_files else "—")
+
+    widths = [6, 26, 16, 13, 14, 8, 22, 32, 38]
+    for idx, w in enumerate(widths, start=1):
+        ws.column_dimensions[openpyxl.utils.get_column_letter(idx)].width = w
+
+    wb.save(output_path)
 
 
 def get_service():

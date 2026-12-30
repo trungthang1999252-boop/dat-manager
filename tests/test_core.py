@@ -1632,6 +1632,423 @@ class TestPdfViewerApi(unittest.TestCase):
             self.assertFalse(j_c3["success"])
             self.assertIn("Chưa có học viên nào đủ điều kiện", j_c3["error"])
 
+    def test_cloud_sync_403_suspended_sets_circuit_breaker_and_no_retry_storm(self):
+        import time as _time
+        import app as dat_app
+
+        orig_paused = dat_app._cloud_sync_paused_until
+        orig_streak = dat_app._cloud_sync_fail_streak
+        orig_status = dict(dat_app._last_cloud_sync_status)
+        orig_hash = dat_app._last_synced_data_hash
+        orig_sha = dat_app._last_synced_commit_sha
+
+        class _Fake403Resp:
+            status_code = 403
+            text = '{"message":"Sorry. Your account was suspended"}'
+
+            @staticmethod
+            def json():
+                return {"message": "Sorry. Your account was suspended"}
+
+        try:
+            dat_app._cloud_sync_paused_until = 0.0
+            dat_app._cloud_sync_fail_streak = 0
+            dat_app._last_synced_data_hash = None
+            with patch.object(dat_app, "_gh_request", return_value=_Fake403Resp()) as m_gh, \
+                 patch.object(dat_app, "_is_github_sync_enabled", return_value=True):
+                ok = dat_app.restore_database_from_github(max_retries=3)
+                self.assertFalse(ok)
+                # Phải dừng ngay sau lần đầu gặp 403, không retry 3 lần lúc khởi động
+                self.assertEqual(m_gh.call_count, 1)
+                self.assertGreater(dat_app._cloud_sync_paused_until, _time.time() + 3000)
+
+                res = dat_app.sync_database_to_github()
+                self.assertFalse(res["success"])
+                self.assertTrue(res.get("auth_error"))
+                self.assertEqual(res.get("status_code"), 403)
+                self.assertIn("403", res.get("error", ""))
+        finally:
+            dat_app._cloud_sync_paused_until = orig_paused
+            dat_app._cloud_sync_fail_streak = orig_streak
+            dat_app._last_cloud_sync_status = orig_status
+            dat_app._last_synced_data_hash = orig_hash
+            dat_app._last_synced_commit_sha = orig_sha
+
+    def test_cloud_boot_skips_sync_discord_token_validation_and_lazy_image_extractor(self):
+        import importlib.util
+        import discord_service
+
+        root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        spec = importlib.util.spec_from_file_location("gunicorn_conf", os.path.join(root_dir, "gunicorn.conf.py"))
+        gconf = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gconf)
+
+        with patch.dict(os.environ, {"RENDER": "1", "DISCORD_TOKEN": "fake_cloud_token_1234567890123456"}, clear=False), \
+             patch.object(discord_service, "is_valid_discord_token", side_effect=AssertionError("Không được gọi HTTP validate lúc boot trên Cloud")):
+            tok = discord_service.auto_detect_discord_token()
+            self.assertEqual(tok, "fake_cloud_token_1234567890123456")
+
+        self.assertEqual(gconf.workers, 1)
+        self.assertLess(gconf.timeout, 100)
+        self.assertLessEqual(gconf.threads, 16)
+        procfile_txt = open(os.path.join(root_dir, "Procfile"), encoding="utf-8").read()
+        self.assertIn("-c gunicorn.conf.py", procfile_txt)
+        self.assertNotIn("--max-requests", procfile_txt)
+
+    def test_index_html_etag_and_precompressed_gzip(self):
+        import app as dat_app
+        client = dat_app.app.test_client()
+        # Reset cache counters cleanly for deterministic verification
+        with dat_app._index_cache_lock:
+            dat_app._index_render_cache.clear()
+        with dat_app._perf_lock:
+            dat_app._perf_counters["index_cache_hits"] = 0
+            dat_app._perf_counters["index_cache_misses"] = 0
+
+        r1 = client.get("/", headers={"Accept-Encoding": "gzip"})
+        self.assertEqual(r1.status_code, 200)
+        self.assertEqual(r1.headers.get("Content-Encoding"), "gzip")
+        self.assertTrue(r1.headers.get("ETag"))
+        self.assertIn("app;dur=", r1.headers.get("Server-Timing", ""))
+        self.assertEqual(r1.headers.get("Cache-Control"), "no-cache")
+        etag = r1.headers.get("ETag")
+
+        # Second request hits pre-compressed cache and returns 304 when ETag matches
+        r2 = client.get("/", headers={"Accept-Encoding": "gzip", "If-None-Match": etag})
+        self.assertEqual(r2.status_code, 304)
+
+        # Third request without If-None-Match serves cached gzip directly
+        r3 = client.get("/", headers={"Accept-Encoding": "gzip"})
+        self.assertEqual(r3.status_code, 200)
+        self.assertEqual(r3.headers.get("Content-Encoding"), "gzip")
+
+        # /api/health reports perf telemetry
+        rh = client.get("/api/health")
+        self.assertEqual(rh.status_code, 200)
+        hdata = rh.get_json()
+        self.assertIn("perf", hdata)
+        self.assertGreaterEqual(hdata["perf"]["index_cache_hits"], 2)
+        self.assertGreaterEqual(hdata["perf"]["samples"], 1)
+
+        # /api/roster supports ETag 304
+        rr1 = client.get("/api/roster")
+        self.assertEqual(rr1.status_code, 200)
+        r_etag = rr1.headers.get("ETag")
+        self.assertTrue(r_etag)
+        rr2 = client.get("/api/roster", headers={"If-None-Match": r_etag})
+        self.assertEqual(rr2.status_code, 304)
+
+    def test_export_excel_executive_multisheet(self):
+        import openpyxl
+        students = [
+            {
+                "mahv": "HV001", "hoten": "Nguyễn Văn Đạt", "khoa": "CD_15B", "hang": "B",
+                "quangduong": 820.0, "thoigian": 21.0, "thoigian_dem": 3.5, "thoigian_tudong": 2.5,
+                "quangduong_dat": True, "thoigian_dat": True, "songay_dat": True, "songay_str": "Đủ (5/5)",
+                "overall_pct": 100.0, "ketqua": "Đạt", "dieukien_totnghiep": "Đạt",
+                "cabin_web_synced": True, "cabin_dat": True, "caotoc_applies": True, "caotoc_dat": True,
+            },
+            {
+                "mahv": "HV002", "hoten": "Trần Thị Nguy Cấp", "khoa": "CD_15B", "hang": "B",
+                "quangduong": 200.0, "thoigian": 5.0, "thoigian_dem": 0.0, "thoigian_tudong": 0.0,
+                "quangduong_dat": False, "thoigian_dat": False, "songay_dat": False, "songay_str": "2/5",
+                "overall_pct": 25.0, "ketqua": "Chưa Đạt", "dieukien_totnghiep": "Không",
+                "totnghiep_failing": ["Pháp luật", "KTLX", "Cabin", "Cao tốc"],
+                "cabin_web_synced": True, "cabin_dat": False, "caotoc_applies": True, "caotoc_dat": False,
+            },
+            {
+                "mahv": "HV003", "hoten": "Lê Văn Sắp Đạt", "khoa": "CD_16C1", "hang": "C1",
+                "quangduong": 800.0, "thoigian": 23.0, "thoigian_dem": 2.5, "thoigian_tudong": 2.5,
+                "quangduong_dat": False, "thoigian_dat": False, "songay_dat": True, "songay_str": "Đủ (5/5)",
+                "overall_pct": 95.0, "ketqua": "Chưa Đạt", "dieukien_totnghiep": "Đạt",
+                "cabin_web_synced": True, "cabin_dat": True, "caotoc_applies": True, "caotoc_dat": True,
+            },
+        ]
+        tmp_xlsx = os.path.join(self.tmp_dir, "exec_report.xlsx")
+        out = export_excel.export_students_to_excel(students, output_path=tmp_xlsx, org_name="TRUNG TÂM TEST")
+        wb = openpyxl.load_workbook(out)
+        try:
+            self.assertEqual(wb.sheetnames[0], "Thống_Kê_Tóm_Tắt")
+            self.assertEqual(wb.sheetnames[1], "Cảnh_Báo_Cần_Xử_Lý")
+            self.assertIn("Tất_Cả_Học_Viên", wb.sheetnames)
+            self.assertIn("CD_15B", wb.sheetnames)
+            self.assertIn("CD_16C1", wb.sheetnames)
+
+            ws_sum = wb["Thống_Kê_Tóm_Tắt"]
+            self.assertEqual(ws_sum["B11"].value, "TỔNG CỘNG")
+            self.assertEqual(len(ws_sum._charts), 1)
+
+            ws_all = wb["Tất_Cả_Học_Viên"]
+            self.assertEqual(ws_all.freeze_panes, "D6")
+            self.assertTrue(ws_all.auto_filter.ref.startswith("A5:V"))
+
+            ws_alert = wb["Cảnh_Báo_Cần_Xử_Lý"]
+            self.assertEqual(ws_alert["B6"].value, "🔴 Nguy cấp")
+            self.assertEqual(ws_alert["D6"].value, "Trần Thị Nguy Cấp")
+            self.assertEqual(ws_alert["B7"].value, "🟡 Sắp đạt")
+            self.assertEqual(ws_alert["D7"].value, "Lê Văn Sắp Đạt")
+            self.assertIsNone(ws_alert["D8"].value)
+        finally:
+            wb.close()
+
+    def test_command_palette_markup_present(self):
+        import gzip
+        import app as dat_app
+        client = dat_app.app.test_client()
+        r = client.get("/", headers={"Accept-Encoding": "gzip"})
+        self.assertEqual(r.status_code, 200)
+        html = gzip.decompress(r.data).decode("utf-8") if r.headers.get("Content-Encoding") == "gzip" else r.data.decode("utf-8")
+        self.assertIn('id="command-palette-modal"', html)
+        self.assertIn('openCommandPalette()', html)
+        self.assertIn('id="cmdk-input"', html)
+
+    def test_dat_update_allows_decrease_and_guards_stale_or_nondat(self):
+        import app as dat_app
+        orig_paths = (
+            database.DATA_DIR,
+            database.BACKUP_DIR,
+            database.STUDENTS_FILE,
+            database.ROSTER_FILE,
+            database.DELETED_FILE,
+        )
+        database.DATA_DIR = self.tmp_dir
+        database.BACKUP_DIR = os.path.join(self.tmp_dir, "backups")
+        database.STUDENTS_FILE = os.path.join(self.tmp_dir, "students.json")
+        database.ROSTER_FILE = os.path.join(self.tmp_dir, "roster.json")
+        database.DELETED_FILE = os.path.join(self.tmp_dir, "deleted_students.json")
+        os.makedirs(database.BACKUP_DIR, exist_ok=True)
+        try:
+            db = database.StudentDatabase()
+            # Seed student with higher DAT values from an older Discord message + LT & Cabin data
+            db.upsert_student({
+                "mahv": "52001-20261007-000023",
+                "cccd": "052203001768",
+                "hoten": "ĐẶNG THÀNH DUY",
+                "hang": "C1",
+                "khoa": "CD_14C1",
+                "is_dat_embed": True,
+                "msg_id": "1585610426270355589",
+                "msg_time": "2026-12-24T10:49:44.840000+00:00",
+                "quangduong": 828.2,
+                "thoigian": 24.09,
+                "thoigian_dem": 3.0,
+                "thoigian_tudong": 4.0,
+                "songay_str": "5/5 ngày",
+                "songay_dat": True,
+                "lich_trinh_ngay": [
+                    {"ngay": "13/11/2026", "km": 177.9, "gio": 3.78, "phien": 2},
+                    {"ngay": "14/11/2026", "km": 284.0, "gio": 7.28, "phien": 4},
+                    {"ngay": "15/11/2026", "km": 139.1, "gio": 4.93, "phien": 2},
+                    {"ngay": "20/12/2026", "km": 100.4, "gio": 3.82, "phien": 1},
+                    {"ngay": "21/12/2026", "km": 126.8, "gio": 4.28, "phien": 2},
+                ],
+                "note": "Ghi chú riêng",
+                "lythuyet_status": "Đạt",
+                "lythuyet_dat": True,
+                "lythuyet_pdf_url": "https://cdn.example/lt.pdf",
+                "totnghiep_has_pdf": True,
+                "xe_phan": "77A-12345",
+                "xe_phan_source": "lythuyet_pdf",
+                "cabin_web_synced": True,
+                "cabin_hours": 3.0,
+                "cabin_dat": True,
+            })
+
+            # 1. Newer /dat embed with LOWER real values (session rejected) MUST overwrite DAT fields,
+            # while keeping LT, xe_phan, cabin, and note intact
+            updated = db.upsert_student({
+                "mahv": "52001-20261007-000023",
+                "cccd": "052203001768",
+                "hoten": "ĐẶNG THÀNH DUY",
+                "hang": "C1",
+                "khoa": "CD_14C1",
+                "is_dat_embed": True,
+                "msg_id": "1589999999999999999",
+                "msg_time": "2026-12-30T11:42:00.000000+00:00",
+                "quangduong": 605.74,
+                "thoigian": 16.25,
+                "thoigian_dem": 3.0,
+                "thoigian_tudong": 4.0,
+                "songay_str": "4/5 ngày",
+                "songay_dat": False,
+                "lich_trinh_ngay": [
+                    {"ngay": "13/11/2026", "km": 177.9, "gio": 3.78, "phien": 2},
+                    {"ngay": "14/11/2026", "km": 152.1, "gio": 3.35, "phien": 3},
+                    {"ngay": "15/11/2026", "km": 48.6, "gio": 1.02, "phien": 1},
+                    {"ngay": "20/12/2026", "km": 227.14, "gio": 8.10, "phien": 3},
+                ],
+                "note": "",
+                "lythuyet_status": "",
+                "cabin_web_synced": False,
+                "cabin_hours": 0.0,
+                "cabin_dat": False,
+            })
+            self.assertEqual(updated["quangduong"], 605.74)
+            self.assertEqual(updated["thoigian"], 16.25)
+            self.assertEqual(updated["songay_str"], "4/5 ngày")
+            self.assertFalse(updated["songay_dat"])
+            self.assertEqual(len(updated["lich_trinh_ngay"]), 4)
+            self.assertEqual(updated["ketqua"], "Chưa Đạt")
+            self.assertEqual(updated["dat_msg_id"], "1589999999999999999")
+            # Protected non-DAT fields must remain intact
+            self.assertEqual(updated["note"], "Ghi chú riêng")
+            self.assertEqual(updated["xe_phan"], "77A-12345")
+            self.assertEqual(updated["xe_phan_source"], "lythuyet_pdf")
+            self.assertEqual(updated["lythuyet_pdf_url"], "https://cdn.example/lt.pdf")
+            self.assertTrue(updated["cabin_web_synced"])
+            self.assertEqual(updated["cabin_hours"], 3.0)
+            self.assertTrue(updated["cabin_dat"])
+
+            # 2. Stale older /dat embed (msg_id < dat_msg_id) MUST NOT overwrite newer DAT values
+            after_stale = db.upsert_student({
+                "mahv": "52001-20261007-000023",
+                "cccd": "052203001768",
+                "hoten": "ĐẶNG THÀNH DUY",
+                "is_dat_embed": True,
+                "msg_id": "1585610426270355589",
+                "quangduong": 828.2,
+                "thoigian": 24.09,
+                "songay_str": "5/5 ngày",
+                "songay_dat": True,
+            })
+            self.assertEqual(after_stale["quangduong"], 605.74)
+            self.assertEqual(after_stale["thoigian"], 16.25)
+            self.assertEqual(after_stale["dat_msg_id"], "1589999999999999999")
+
+            # 3. Non-DAT payload (/lythuyet or /phien with zeros/empty) MUST NOT wipe existing DAT values
+            after_nondat = db.upsert_student({
+                "mahv": "52001-20261007-000023",
+                "hoten": "ĐẶNG THÀNH DUY",
+                "quangduong": 0.0,
+                "thoigian": 0.0,
+                "songay_str": "",
+                "songay_dat": False,
+                "lich_trinh_ngay": [],
+                "pdf_url": "https://cdn.example/phien.pdf",
+            })
+            self.assertEqual(after_nondat["quangduong"], 605.74)
+            self.assertEqual(after_nondat["thoigian"], 16.25)
+            self.assertEqual(after_nondat["songay_str"], "4/5 ngày")
+            self.assertEqual(len(after_nondat["lich_trinh_ngay"]), 4)
+            self.assertEqual(after_nondat["pdf_url"], "https://cdn.example/phien.pdf")
+
+            # 4. handle_live_discord_student updates real lower DAT values & preserves DAT on /phien
+            with patch.object(dat_app, "db", db), \
+                 patch.object(dat_app, "broadcast_live_event"):
+                dat_app.handle_live_discord_student({
+                    "mahv": "52001-20261007-000023",
+                    "cccd": "052203001768",
+                    "hoten": "ĐẶNG THÀNH DUY",
+                    "is_dat_embed": True,
+                    "msg_id": "1590000000000000001",
+                    "quangduong": 590.5,
+                    "thoigian": 15.5,
+                    "thoigian_dem": 2.0,
+                    "thoigian_tudong": 2.0,
+                    "songay_str": "5/5 ngày",
+                    "songay_dat": True,
+                    "lich_trinh_ngay": [
+                        {"ngay": "13/11/2026", "km": 177.9, "gio": 3.78, "phien": 2},
+                        {"ngay": "14/11/2026", "km": 152.1, "gio": 3.35, "phien": 3},
+                        {"ngay": "15/11/2026", "km": 48.6, "gio": 1.02, "phien": 1},
+                        {"ngay": "20/12/2026", "km": 100.4, "gio": 3.82, "phien": 1},
+                        {"ngay": "21/12/2026", "km": 111.5, "gio": 3.53, "phien": 2},
+                    ],
+                    "interaction_username": "tranthang0234",
+                }, "dat")
+                live_st = db.find_student("52001-20261007-000023")
+                self.assertEqual(live_st["quangduong"], 590.5)
+                self.assertEqual(live_st["thoigian"], 15.5)
+                self.assertEqual(live_st["ketqua"], "Chưa Đạt")
+
+                # Live /phien must NOT overwrite DAT fields
+                dat_app.handle_live_discord_student({
+                    "mahv": "52001-20261007-000023",
+                    "hoten": "ĐẶNG THÀNH DUY",
+                    "is_phien_embed": True,
+                    "msg_id": "1590000000000000002",
+                    "quangduong": 0.0,
+                    "thoigian": 0.0,
+                    "pdf_url": "https://cdn.example/phien2.pdf",
+                    "interaction_username": "tranthang0234",
+                }, "phien")
+                after_phien = db.find_student("52001-20261007-000023")
+                self.assertEqual(after_phien["quangduong"], 590.5)
+                self.assertEqual(after_phien["thoigian"], 15.5)
+                self.assertEqual(after_phien["pdf_url"], "https://cdn.example/phien2.pdf")
+
+            # 5. _should_merge_remote_student & _merge_remote_into_local respect dat_msg_id over higher stale km
+            local_new_lower = {
+                "mahv": "52001-20261007-000023",
+                "hoten": "ĐẶNG THÀNH DUY",
+                "is_dat_embed": True,
+                "dat_msg_id": "1590000000000000001",
+                "quangduong": 605.74,
+                "thoigian": 16.25,
+                "updated_at": "30/12/2026 18:45:00",
+            }
+            remote_old_higher = {
+                "mahv": "52001-20261007-000023",
+                "hoten": "ĐẶNG THÀNH DUY",
+                "is_dat_embed": True,
+                "dat_msg_id": "1585610426270355589",
+                "quangduong": 828.2,
+                "thoigian": 24.09,
+                "updated_at": "24/12/2026 18:00:00",
+            }
+            self.assertFalse(dat_app._should_merge_remote_student(local_new_lower, remote_old_higher))
+            self.assertTrue(dat_app._should_merge_remote_student(remote_old_higher, local_new_lower))
+
+            with patch.object(dat_app, "db", db):
+                def _fake_gh(path, hdrs):
+                    if "deleted_students" in path:
+                        return []
+                    if "roster" in path:
+                        return {}
+                    if "students" in path:
+                        return {
+                            "52001-20261007-000023": {
+                                "mahv": "52001-20261007-000023",
+                                "cccd": "052203001768",
+                                "hoten": "ĐẶNG THÀNH DUY",
+                                "hang": "C1",
+                                "is_dat_embed": True,
+                                "dat_msg_id": "1595000000000000000",
+                                "quangduong": 605.74,
+                                "thoigian": 16.25,
+                                "updated_at": "30/12/2026 19:00:00",
+                            }
+                        }
+                    return None
+
+                # Seed local back to older higher snapshot, then merge newer lower remote snapshot
+                db.upsert_student({
+                    "mahv": "52001-20261007-000023",
+                    "cccd": "052203001768",
+                    "hoten": "ĐẶNG THÀNH DUY",
+                    "hang": "C1",
+                    "is_dat_embed": True,
+                    "msg_id": "1585610426270355589",
+                    "dat_msg_id": "1585610426270355589",
+                    "quangduong": 828.2,
+                    "thoigian": 24.09,
+                    "_force_dat_overwrite": True,
+                })
+                with patch.object(dat_app, "_fetch_github_json", side_effect=_fake_gh):
+                    dat_app._merge_remote_into_local({})
+                merged_st = db.find_student("52001-20261007-000023")
+                self.assertEqual(merged_st["quangduong"], 605.74)
+                self.assertEqual(merged_st["thoigian"], 16.25)
+                self.assertEqual(merged_st["dat_msg_id"], "1595000000000000000")
+        finally:
+            (
+                database.DATA_DIR,
+                database.BACKUP_DIR,
+                database.STUDENTS_FILE,
+                database.ROSTER_FILE,
+                database.DELETED_FILE,
+            ) = orig_paths
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

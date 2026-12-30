@@ -71,6 +71,21 @@ def strip_vietnamese_accents(s):
         return ''
     return _strip_vietnamese_accents_cached(str(s))
 
+
+def _parse_snowflake(val):
+    """Chuyển Discord message snowflake ID về số nguyên để so sánh độ mới; trả về 0 nếu không hợp lệ."""
+    s = str(val or '').strip()
+    return int(s) if s.isdigit() else 0
+
+
+DAT_AUTHORITATIVE_FIELDS = {
+    'quangduong', 'thoigian', 'thoigian_dem', 'thoigian_tudong',
+    'quangduong_dat', 'thoigian_dat', 'thoigian_dem_dat', 'thoigian_tudong_dat',
+    'quangduong_thieu', 'thoigian_thieu', 'thoigian_dem_thieu', 'thoigian_tudong_thieu',
+    'lich_trinh_ngay', 'songay_str', 'songay_dat', 'suckhoe', 'ketqua',
+    'dat_msg_id', 'dat_msg_time',
+}
+
 # Định mức chuẩn theo cấu hình yêu cầu của giáo viên & quy chuẩn Đào tạo lái xe
 # Hạng B.01: Tổng giờ 12h, Bỏ qua giờ xe tự động
 # Hạng C1: Tổng giờ 24h
@@ -804,27 +819,37 @@ class StudentDatabase:
                 target_key = mahv if mahv else existing_key
                 existing = self.students.pop(existing_key) if (target_key != existing_key and target_key) else self.students[existing_key]
 
+                is_dat_payload = bool(data.get('is_dat_embed'))
+                force_dat = bool(data.get('_force_overwrite') or data.get('_force_dat_overwrite'))
+                new_dat_mid = _parse_snowflake(data.get('dat_msg_id') or (data.get('msg_id') if is_dat_payload else ''))
+                old_dat_mid = _parse_snowflake(existing.get('dat_msg_id') or (existing.get('msg_id') if existing.get('is_dat_embed') else ''))
+                is_stale_dat_payload = bool(is_dat_payload and not force_dat and old_dat_mid > 0 and new_dat_mid > 0 and new_dat_mid < old_dat_mid)
+                is_dat_authoritative = bool(force_dat or (is_dat_payload and not is_stale_dat_payload))
+
                 for k, v in data.items():
                     if k.startswith('_'):
                         continue
+                    if is_stale_dat_payload and k in DAT_AUTHORITATIVE_FIELDS:
+                        continue
                     if v is not None:
                         if k == 'lich_trinh_ngay':
-                            if not v and existing.get('lich_trinh_ngay'):
-                                continue
-                            if len(v or []) < len(existing.get('lich_trinh_ngay') or []) and not data.get('_force_overwrite'):
-                                continue
+                            if not is_dat_authoritative:
+                                if not v and existing.get('lich_trinh_ngay'):
+                                    continue
+                                if len(v or []) < len(existing.get('lich_trinh_ngay') or []):
+                                    continue
                         if k == 'note' and not v and existing.get('note'):
                             continue
-                        # Không ghi đè làm giảm quãng đường / thời gian (DAT chỉ tích lũy tăng thêm)
+                        # Chỉ chặn giảm quãng đường / thời gian khi KHÔNG phải bản chụp /dat mới từ Discord
                         if k in ('quangduong', 'thoigian', 'thoigian_dem', 'thoigian_tudong'):
                             curr_v = float(existing.get(k, 0.0) or 0.0)
                             new_v = float(v or 0.0)
-                            if new_v < curr_v and not data.get('_force_overwrite'):
+                            if new_v < curr_v and not is_dat_authoritative:
                                 continue
-                        # Không ghi đè số ngày nếu dữ liệu mới rỗng hoặc 0/5 trong khi dữ liệu cũ đã có
-                        if k == 'songay_str' and (not v or v in ('', '0/5 ngày')) and existing.get('songay_str') and existing.get('songay_str') not in ('', '0/5 ngày'):
+                        # Chỉ chặn ghi đè số ngày rỗng/0/5 khi KHÔNG phải bản chụp /dat mới từ Discord
+                        if k == 'songay_str' and not is_dat_authoritative and (not v or v in ('', '0/5 ngày')) and existing.get('songay_str') and existing.get('songay_str') not in ('', '0/5 ngày'):
                             continue
-                        if k == 'songay_dat' and not v and existing.get('songay_dat') is True:
+                        if k == 'songay_dat' and not is_dat_authoritative and not v and existing.get('songay_dat') is True:
                             continue
                         # Bảo vệ kết quả lý thuyết và xe phân: xe_phan CHỈ được cập nhật từ kết quả đọc PDF lý thuyết
                         if k == 'xe_phan':
@@ -856,6 +881,13 @@ class StudentDatabase:
                                 if existing.get('cabin_web_synced') and v in (None, '', [], 0, 0.0, False):
                                     continue
                         existing[k] = v
+
+                if is_dat_authoritative:
+                    if new_dat_mid > 0:
+                        existing['dat_msg_id'] = str(new_dat_mid)
+                    dat_time = data.get('dat_msg_time') or (data.get('msg_time') if is_dat_payload else '')
+                    if dat_time:
+                        existing['dat_msg_time'] = dat_time
 
                 existing['updated_at'] = now_str
                 self.students[target_key] = self.calculate_progress(existing)
@@ -903,6 +935,11 @@ class StudentDatabase:
                 if not key:
                     return None
                 clean_data = {k: v for k, v in data.items() if not k.startswith('_')}
+                if clean_data.get('is_dat_embed'):
+                    if clean_data.get('msg_id'):
+                        clean_data.setdefault('dat_msg_id', str(clean_data.get('msg_id')))
+                    if clean_data.get('msg_time'):
+                        clean_data.setdefault('dat_msg_time', clean_data.get('msg_time'))
                 clean_data['created_at'] = now_str
                 clean_data['updated_at'] = now_str
                 clean_data['note'] = clean_data.get('note', '')
