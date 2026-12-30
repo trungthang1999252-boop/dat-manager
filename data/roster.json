@@ -789,5 +789,21 @@
     "khoa": "CD_33CE(XL)",
     "hang": "Cm-CE",
     "ngaysinh": "04/11/2001"
+  },
+  "054200004470": {
+    "hoten": "Nguyễn Thành Long",
+    "cccd": "054200004470",
+    "mahv": "52001-20261007-000016",
+    "khoa": "CD_14C1",
+    "hang": "C1",
+    "ngaysinh": "19/07/2000"
+  },
+  "054206009373": {
+    "hoten": "NGUYỄN THÀNH LONG",
+    "cccd": "054206009373",
+    "mahv": "52001-20251113-135823",
+    "khoa": "CD_04C1",
+    "hang": "C1",
+    "ngaysinh": "12/04/2006"
   }
 }
