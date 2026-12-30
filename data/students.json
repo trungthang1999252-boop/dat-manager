@@ -19522,24 +19522,31 @@
     "thoigian_tudong": 0.0,
     "thoigian_tudong_dat": true,
     "suckhoe": "Chưa có dữ liệu",
-    "songay_str": "",
+    "songay_str": "1/2 ngày",
     "songay_dat": false,
-    "lich_trinh_ngay": [],
-    "so_phien_hople": 3,
+    "lich_trinh_ngay": [
+      {
+        "ngay": "29/12/2026",
+        "km": 84.3,
+        "gio": 1.93,
+        "phien": 3
+      }
+    ],
+    "so_phien_hople": 0,
     "so_phien_loi": 0,
     "ketqua": "Chưa Đạt",
     "pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587735183010832435/NGUYEN_THANH_LONG_CD_33CEXL_phienhoc.pdf?ex=6b36051e&is=6b34b39e&hm=8a117869858a46e70121648941b702c585bd3fa6b536e67df763648c08625846&",
     "pdf_filename": "NGUYEN_THANH_LONG_CD_33CEXL_phienhoc.pdf",
     "note": "",
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587735182809497732/avatar.jpg?ex=6b36051e&is=6b34b39e&hm=a45d9ae6d0c5006024a9b5aaaefc94ba1767745f61dc8e3dc7ae5fb61bc44af6&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587750267040960654/avatar.jpg?ex=6b36132a&is=6b34c1aa&hm=0a0bd81660b8f0b17d6610bd8ec5944e9437a296d1e603e2cc83265bbb3e1560&",
     "is_phien_embed": true,
-    "msg_id": "1587735159560609814",
-    "msg_time": "2026-12-30T07:32:40.732000+00:00",
+    "msg_id": "1587750267263393932",
+    "msg_time": "2026-12-30T08:32:42.689000+00:00",
     "interaction_user_id": "1380096710386384937",
     "interaction_username": "trongnhan0000",
     "is_my_query": true,
     "created_at": "30/12/2026 07:33:01",
-    "updated_at": "30/12/2026 07:33:01",
+    "updated_at": "30/12/2026 08:33:19",
     "target_km": 210.0,
     "target_gio": 5.0,
     "thoigian_tudong_toithieu": 0.0,
@@ -19579,8 +19586,8 @@
         "name": "Số ngày chạy đường DAT",
         "group": "DAT",
         "status": "FAIL",
-        "value": "",
-        "detail": "Chưa đủ số ngày đường ()",
+        "value": "1/2 ngày",
+        "detail": "Chưa đủ số ngày đường (1/2 ngày)",
         "rule": "Tối thiểu 4 hoặc 5 ngày đường",
         "exempt": false
       },
@@ -19692,12 +19699,13 @@
     "totnghiep_failing": [
       "Số Km DAT (84.3/210 km)",
       "Thời gian DAT (thiếu 3.1h)",
-      "Số ngày đường ()",
+      "Số ngày đường (1/2 ngày)",
       "Chưa tra cứu lý thuyết (/lythuyet)"
     ],
     "totnghiep_has_pdf": false,
     "dieukien_totnghiep": "Không",
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (84.3/210 km), Thời gian DAT (thiếu 3.1h), Số ngày đường (), Chưa tra cứu lý thuyết (/lythuyet)"
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (84.3/210 km), Thời gian DAT (thiếu 3.1h), Số ngày đường (1/2 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
+    "is_dat_embed": true
   },
   "52001-20261007-000016": {
     "mahv": "52001-20261007-000016",
