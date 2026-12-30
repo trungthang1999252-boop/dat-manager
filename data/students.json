@@ -19502,5 +19502,201 @@
     "totnghiep_has_pdf": false,
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (165.3/210 km), Thời gian DAT (thiếu 1.2h), Số ngày đường (1/2 ngày), Chưa tra cứu lý thuyết (/lythuyet)"
+  },
+  "52001-20261210-000023": {
+    "mahv": "52001-20261210-000023",
+    "hoten": "NGUYỄN THÀNH LONG",
+    "ngaysinh": "04/11/2001",
+    "cccd": "052201010074",
+    "hang": "Cm-CE",
+    "khoa": "CD_33CE(XL)",
+    "quangduong": 84.28,
+    "quangduong_dat": false,
+    "quangduong_thieu": 125.7,
+    "thoigian": 1.93,
+    "thoigian_dat": false,
+    "thoigian_thieu": 3.1,
+    "thoigian_dem": 1.02,
+    "thoigian_dem_dat": true,
+    "thoigian_dem_toithieu": 1.0,
+    "thoigian_tudong": 0.0,
+    "thoigian_tudong_dat": true,
+    "suckhoe": "Chưa có dữ liệu",
+    "songay_str": "",
+    "songay_dat": false,
+    "lich_trinh_ngay": [],
+    "so_phien_hople": 3,
+    "so_phien_loi": 0,
+    "ketqua": "Chưa Đạt",
+    "pdf_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587735183010832435/NGUYEN_THANH_LONG_CD_33CEXL_phienhoc.pdf?ex=6b36051e&is=6b34b39e&hm=8a117869858a46e70121648941b702c585bd3fa6b536e67df763648c08625846&",
+    "pdf_filename": "NGUYEN_THANH_LONG_CD_33CEXL_phienhoc.pdf",
+    "note": "",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587735182809497732/avatar.jpg?ex=6b36051e&is=6b34b39e&hm=a45d9ae6d0c5006024a9b5aaaefc94ba1767745f61dc8e3dc7ae5fb61bc44af6&",
+    "is_phien_embed": true,
+    "msg_id": "1587735159560609814",
+    "msg_time": "2026-12-30T07:32:40.732000+00:00",
+    "interaction_user_id": "1380096710386384937",
+    "interaction_username": "trongnhan0000",
+    "is_my_query": true,
+    "created_at": "30/12/2026 07:33:01",
+    "updated_at": "30/12/2026 07:33:01",
+    "target_km": 210.0,
+    "target_gio": 5.0,
+    "thoigian_tudong_toithieu": 0.0,
+    "pct_km": 40.1,
+    "pct_gio": 38.6,
+    "overall_pct": 39.5,
+    "thoigian_dem_thieu": 0.0,
+    "thoigian_tudong_thieu": 0.0,
+    "has_lythuyet": false,
+    "has_phien_pdf": true,
+    "phien_status": "Hợp lệ",
+    "xe_phan": "",
+    "xe_phan_source": "",
+    "lythuyet_dat": false,
+    "lythuyet_status": "Chưa tra",
+    "lythuyet_reason": "Chưa tra cứu lý thuyết (/lythuyet)",
+    "totnghiep_details": {
+      "dat_quangduong": {
+        "name": "Số Km thực hành DAT",
+        "group": "DAT",
+        "status": "FAIL",
+        "value": "84.3 / 210 km",
+        "detail": "Thiếu 125.7 km",
+        "rule": "Định mức tối thiểu 210 km",
+        "exempt": false
+      },
+      "dat_thoigian": {
+        "name": "Thời gian thực hành DAT",
+        "group": "DAT",
+        "status": "FAIL",
+        "value": "1.9 / 5h (Đêm: 1.0h, TĐ: Bỏ qua)",
+        "detail": "Chưa đạt thời gian (thiếu 3.1h)",
+        "rule": "Tối thiểu 5h (gồm đêm; miễn trừ xe tự động)",
+        "exempt": false
+      },
+      "dat_songay": {
+        "name": "Số ngày chạy đường DAT",
+        "group": "DAT",
+        "status": "FAIL",
+        "value": "",
+        "detail": "Chưa đủ số ngày đường ()",
+        "rule": "Tối thiểu 4 hoặc 5 ngày đường",
+        "exempt": false
+      },
+      "phap_luat": {
+        "name": "Pháp luật TT14",
+        "group": "LY_THUYET",
+        "status": "NONE",
+        "exempt": false,
+        "rule": "Bắt buộc đạt",
+        "detail": "Chưa tải báo cáo lý thuyết"
+      },
+      "ktlx": {
+        "name": "Kỹ thuật lái xe TT14",
+        "group": "LY_THUYET",
+        "status": "NONE",
+        "exempt": false,
+        "rule": "Bắt buộc đạt",
+        "detail": "Chưa tải báo cáo lý thuyết"
+      },
+      "cau_tao": {
+        "name": "Cấu tạo TT14",
+        "group": "LY_THUYET",
+        "status": "NONE",
+        "exempt": false,
+        "rule": "Bắt buộc đạt",
+        "detail": "Chưa tải báo cáo lý thuyết"
+      },
+      "dao_duc": {
+        "name": "Đạo đức + PCCC TT14",
+        "group": "LY_THUYET",
+        "status": "NONE",
+        "exempt": false,
+        "rule": "Bắt buộc đạt",
+        "detail": "Chưa tải báo cáo lý thuyết"
+      },
+      "mo_phong": {
+        "name": "Mô phỏng (LT)",
+        "group": "LY_THUYET",
+        "status": "NONE",
+        "exempt": false,
+        "rule": "Bắt buộc đạt",
+        "detail": "Chưa tải báo cáo lý thuyết"
+      },
+      "note_cabin": {
+        "name": "Note Cabin (Bài cabin)",
+        "group": "LY_THUYET",
+        "status": "NONE",
+        "exempt": false,
+        "rule": "Bắt buộc đạt",
+        "detail": "Chưa tải báo cáo lý thuyết"
+      },
+      "gio_cabin": {
+        "name": "Giờ Cabin",
+        "group": "LY_THUYET",
+        "status": "NONE",
+        "exempt": false,
+        "rule": "Bắt buộc đạt",
+        "detail": "Chưa tải báo cáo lý thuyết"
+      },
+      "da_nop_sk": {
+        "name": "Đã nộp SK",
+        "group": "LY_THUYET",
+        "status": "NONE",
+        "exempt": false,
+        "rule": "Bắt buộc đạt",
+        "detail": "Chưa tải báo cáo lý thuyết"
+      },
+      "da_nop_hd": {
+        "name": "Đã nộp HĐ",
+        "group": "LY_THUYET",
+        "status": "NONE",
+        "exempt": false,
+        "rule": "Bắt buộc đạt",
+        "detail": "Chưa tải báo cáo lý thuyết"
+      },
+      "gio_cao_toc": {
+        "name": "Giờ Cao Tốc",
+        "group": "LY_THUYET",
+        "status": "NONE",
+        "exempt": false,
+        "rule": "Bắt buộc đạt",
+        "detail": "Chưa tải báo cáo lý thuyết"
+      },
+      "km_cao_toc": {
+        "name": "Km Cao Tốc",
+        "group": "LY_THUYET",
+        "status": "NONE",
+        "exempt": false,
+        "rule": "Bắt buộc đạt",
+        "detail": "Chưa tải báo cáo lý thuyết"
+      },
+      "van_toc_tb": {
+        "name": "Vận tốc TB",
+        "group": "LY_THUYET",
+        "status": "NONE",
+        "exempt": false,
+        "rule": "Bắt buộc đạt",
+        "detail": "Chưa tải báo cáo lý thuyết"
+      },
+      "hinh_cabin": {
+        "name": "Nhận diện Cabin (Hình cabin)",
+        "group": "LY_THUYET",
+        "status": "NONE",
+        "exempt": true,
+        "rule": "Miễn trừ (Bỏ qua)",
+        "detail": "Chưa tải báo cáo lý thuyết"
+      }
+    },
+    "totnghiep_failing": [
+      "Số Km DAT (84.3/210 km)",
+      "Thời gian DAT (thiếu 3.1h)",
+      "Số ngày đường ()",
+      "Chưa tra cứu lý thuyết (/lythuyet)"
+    ],
+    "totnghiep_has_pdf": false,
+    "dieukien_totnghiep": "Không",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (84.3/210 km), Thời gian DAT (thiếu 3.1h), Số ngày đường (), Chưa tra cứu lý thuyết (/lythuyet)"
   }
 }
