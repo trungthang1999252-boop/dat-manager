@@ -17763,7 +17763,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "22/12/2026 15:35:13",
-    "updated_at": "30/12/2026 11:28:16",
+    "updated_at": "31/12/2026 03:35:15",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 710.0,
     "target_gio": 12.0,
@@ -17861,9 +17861,9 @@
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "2h1p / 2h00p (11 buổi)",
+        "value": "2h1p / 2h00p (10 buổi)",
         "source": "laixetrungbo.net",
-        "detail": "2h1p / 2h00p (11 buổi) — Đạt (laixetrungbo.net)"
+        "detail": "2h1p / 2h00p (10 buổi) — Đạt (laixetrungbo.net)"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
@@ -17929,14 +17929,14 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/710 km), Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h)), Số ngày đường (0/5 ngày), Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
     "cabin_web_synced": true,
-    "cabin_web_sync_at": "30/12/2026 11:25:45",
+    "cabin_web_sync_at": "31/12/2026 03:35:15",
     "cabin_gio_str": "2h1p",
     "cabin_seconds": 7260,
     "cabin_threshold_seconds": 7200,
     "cabin_hours": 2.02,
     "cabin_bai_hoan_thanh": "1,2,3,4,5,6,7,8",
     "cabin_bai_count": 8,
-    "cabin_sessions_count": 11,
+    "cabin_sessions_count": 10,
     "cabin_dat": true,
     "cabin_last_session_end": "2026-12-27T21:18:00",
     "cabin_ghi_chu": "",
@@ -17946,16 +17946,8 @@
         "baiTap": "Bài lái trong đô thị",
         "ngay": "23/12/2026",
         "gioVao": "16:26",
-        "gioRa": "16:27",
-        "giay": 60
-      },
-      {
-        "idBaiTap": 2,
-        "baiTap": "Bài lái trong đô thị",
-        "ngay": "23/12/2026",
-        "gioVao": "16:27",
         "gioRa": "16:44",
-        "giay": 1020
+        "giay": 1080
       },
       {
         "idBaiTap": 2,
@@ -18040,34 +18032,34 @@
     "caotoc_dat": false,
     "caotoc_ghi_chu": "",
     "cabin_pull_last_result": {
-      "at": "30/12/2026 11:25:45",
-      "outcome": "none",
-      "message": "0/3 máy con đang hoạt động. Máy con 02 không hoạt động (máy tắt hoặc mất mạng); Máy con 03 không hoạt động (máy tắt hoặc mất mạng); Máy con 04 không hoạt động (máy tắt hoặc mất mạng). Kéo dữ liệu: 1/1 học viên.",
-      "elapsed_seconds": 15,
+      "at": "31/12/2026 03:35:15",
+      "outcome": "success",
+      "message": "3/3 máy con đang hoạt động. Kéo dữ liệu: 1/1 học viên.",
+      "elapsed_seconds": 26,
       "machines": [
         {
           "id": 2,
           "name": "02",
-          "status": "offline_machine",
-          "responded": null,
-          "recordsOnCabin": null,
-          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 0,
+          "note": null
         },
         {
           "id": 3,
           "name": "03",
-          "status": "offline_machine",
-          "responded": null,
-          "recordsOnCabin": null,
-          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 12,
+          "note": null
         },
         {
           "id": 24,
           "name": "04",
-          "status": "offline_machine",
-          "responded": null,
-          "recordsOnCabin": null,
-          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 0,
+          "note": null
         }
       ],
       "before": {
@@ -18091,7 +18083,7 @@
         "cabin": {
           "seconds": 7260,
           "thresholdSeconds": 7200,
-          "sessions": 11,
+          "sessions": 10,
           "eligible": true,
           "lastSessionEnd": "2026-12-27T21:18:00"
         },
@@ -18106,9 +18098,9 @@
       },
       "changes": {
         "cabinSecondsAdded": 0,
-        "cabinSessionsAdded": 0,
-        "cabinRecordsAdded": 0,
-        "cabinRecordsRemoved": 0,
+        "cabinSessionsAdded": -1,
+        "cabinRecordsAdded": 12,
+        "cabinRecordsRemoved": 11,
         "highwaySecondsAdded": 0,
         "highwaySessionsAdded": 0,
         "highwayKmAdded": 0.0
@@ -18155,7 +18147,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "22/12/2026 15:35:13",
-    "updated_at": "30/12/2026 11:28:16",
+    "updated_at": "31/12/2026 03:35:38",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 710.0,
     "target_gio": 12.0,
@@ -18321,7 +18313,7 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/710 km), Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h)), Số ngày đường (0/5 ngày), Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
     "cabin_web_synced": true,
-    "cabin_web_sync_at": "30/12/2026 11:26:01",
+    "cabin_web_sync_at": "31/12/2026 03:35:38",
     "cabin_gio_str": "2h4p",
     "cabin_seconds": 7440,
     "cabin_threshold_seconds": 7200,
@@ -18416,34 +18408,34 @@
     "caotoc_dat": false,
     "caotoc_ghi_chu": "",
     "cabin_pull_last_result": {
-      "at": "30/12/2026 11:26:01",
-      "outcome": "none",
-      "message": "0/3 máy con đang hoạt động. Máy con 02 không hoạt động (máy tắt hoặc mất mạng); Máy con 03 không hoạt động (máy tắt hoặc mất mạng); Máy con 04 không hoạt động (máy tắt hoặc mất mạng). Kéo dữ liệu: 1/1 học viên.",
-      "elapsed_seconds": 14,
+      "at": "31/12/2026 03:35:38",
+      "outcome": "success",
+      "message": "3/3 máy con đang hoạt động. Kéo dữ liệu: 1/1 học viên.",
+      "elapsed_seconds": 22,
       "machines": [
         {
           "id": 2,
           "name": "02",
-          "status": "offline_machine",
-          "responded": null,
-          "recordsOnCabin": null,
-          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 1,
+          "note": null
         },
         {
           "id": 3,
           "name": "03",
-          "status": "offline_machine",
-          "responded": null,
-          "recordsOnCabin": null,
-          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 10,
+          "note": null
         },
         {
           "id": 24,
           "name": "04",
-          "status": "offline_machine",
-          "responded": null,
-          "recordsOnCabin": null,
-          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 3,
+          "note": null
         }
       ],
       "before": {
@@ -18483,8 +18475,8 @@
       "changes": {
         "cabinSecondsAdded": 0,
         "cabinSessionsAdded": 0,
-        "cabinRecordsAdded": 0,
-        "cabinRecordsRemoved": 0,
+        "cabinRecordsAdded": 14,
+        "cabinRecordsRemoved": 10,
         "highwaySecondsAdded": 0,
         "highwaySessionsAdded": 0,
         "highwayKmAdded": 0.0
@@ -18531,7 +18523,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "22/12/2026 15:35:13",
-    "updated_at": "30/12/2026 11:28:16",
+    "updated_at": "31/12/2026 03:36:00",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 710.0,
     "target_gio": 12.0,
@@ -18697,7 +18689,7 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/710 km), Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h)), Số ngày đường (0/5 ngày), Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
     "cabin_web_synced": true,
-    "cabin_web_sync_at": "30/12/2026 11:26:14",
+    "cabin_web_sync_at": "31/12/2026 03:36:00",
     "cabin_gio_str": "2h14p",
     "cabin_seconds": 8040,
     "cabin_threshold_seconds": 7200,
@@ -18784,34 +18776,34 @@
     "caotoc_dat": false,
     "caotoc_ghi_chu": "",
     "cabin_pull_last_result": {
-      "at": "30/12/2026 11:26:14",
-      "outcome": "none",
-      "message": "0/3 máy con đang hoạt động. Máy con 02 không hoạt động (máy tắt hoặc mất mạng); Máy con 03 không hoạt động (máy tắt hoặc mất mạng); Máy con 04 không hoạt động (máy tắt hoặc mất mạng). Kéo dữ liệu: 1/1 học viên.",
-      "elapsed_seconds": 12,
+      "at": "31/12/2026 03:36:00",
+      "outcome": "success",
+      "message": "3/3 máy con đang hoạt động. Kéo dữ liệu: 1/1 học viên.",
+      "elapsed_seconds": 21,
       "machines": [
         {
           "id": 2,
           "name": "02",
-          "status": "offline_machine",
-          "responded": null,
-          "recordsOnCabin": null,
-          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 0,
+          "note": null
         },
         {
           "id": 3,
           "name": "03",
-          "status": "offline_machine",
-          "responded": null,
-          "recordsOnCabin": null,
-          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 8,
+          "note": null
         },
         {
           "id": 24,
           "name": "04",
-          "status": "offline_machine",
-          "responded": null,
-          "recordsOnCabin": null,
-          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 0,
+          "note": null
         }
       ],
       "before": {
@@ -18851,8 +18843,8 @@
       "changes": {
         "cabinSecondsAdded": 0,
         "cabinSessionsAdded": 0,
-        "cabinRecordsAdded": 0,
-        "cabinRecordsRemoved": 0,
+        "cabinRecordsAdded": 8,
+        "cabinRecordsRemoved": 8,
         "highwaySecondsAdded": 0,
         "highwaySessionsAdded": 0,
         "highwayKmAdded": 0.0
