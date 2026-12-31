@@ -9597,13 +9597,13 @@
     "totnghiep_failing": [],
     "totnghiep_has_pdf": true,
     "totnghiep_reason": "Đủ điều kiện thi tốt nghiệp: Đủ Km, Giờ, Ngày đường thực hành DAT và các môn Lý thuyết (Miễn trừ hình cabin)",
-    "updated_at": "30/12/2026 13:07:32",
+    "updated_at": "31/12/2026 01:31:17",
     "_force_unmark_deleted": true,
     "xe_phan": "77A43674",
     "xe_phan_source": "lythuyet_pdf",
     "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1572831995527172210/52001-20261007-000089_lythuyet.pdf",
     "cabin_web_synced": true,
-    "cabin_web_sync_at": "22/12/2026 01:38:50",
+    "cabin_web_sync_at": "31/12/2026 01:31:17",
     "cabin_gio_str": "2h5p",
     "cabin_seconds": 7500,
     "cabin_threshold_seconds": 7200,
@@ -9714,7 +9714,83 @@
     "caotoc_dat": true,
     "caotoc_ghi_chu": "",
     "dat_msg_id": "1587818943865946222",
-    "dat_msg_time": "2026-12-30T13:05:36.467000+00:00"
+    "dat_msg_time": "2026-12-30T13:05:36.467000+00:00",
+    "cabin_pull_last_result": {
+      "at": "31/12/2026 01:31:17",
+      "outcome": "none",
+      "message": "0/3 máy con đang hoạt động. Máy con 02 không hoạt động (máy tắt hoặc mất mạng); Máy con 03 không hoạt động (máy tắt hoặc mất mạng); Máy con 04 không hoạt động (máy tắt hoặc mất mạng). Kéo dữ liệu: 1/1 học viên.",
+      "elapsed_seconds": 12,
+      "machines": [
+        {
+          "id": 2,
+          "name": "02",
+          "status": "offline_machine",
+          "responded": null,
+          "recordsOnCabin": null,
+          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+        },
+        {
+          "id": 3,
+          "name": "03",
+          "status": "offline_machine",
+          "responded": null,
+          "recordsOnCabin": null,
+          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+        },
+        {
+          "id": 24,
+          "name": "04",
+          "status": "offline_machine",
+          "responded": null,
+          "recordsOnCabin": null,
+          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+        }
+      ],
+      "before": {
+        "cabin": {
+          "seconds": 7500,
+          "thresholdSeconds": 7200,
+          "sessions": 11,
+          "eligible": true,
+          "lastSessionEnd": "2026-11-04T11:27:00"
+        },
+        "highway": {
+          "hasData": true,
+          "seconds": 3869,
+          "km": 85.65,
+          "sessions": 1,
+          "eligible": true
+        },
+        "highwayApplies": true
+      },
+      "after": {
+        "cabin": {
+          "seconds": 7500,
+          "thresholdSeconds": 7200,
+          "sessions": 11,
+          "eligible": true,
+          "lastSessionEnd": "2026-11-04T11:27:00"
+        },
+        "highway": {
+          "hasData": true,
+          "seconds": 3869,
+          "km": 85.65,
+          "sessions": 1,
+          "eligible": true
+        },
+        "highwayApplies": true
+      },
+      "changes": {
+        "cabinSecondsAdded": 0,
+        "cabinSessionsAdded": 0,
+        "cabinRecordsAdded": 0,
+        "cabinRecordsRemoved": 0,
+        "highwaySecondsAdded": 0,
+        "highwaySessionsAdded": 0,
+        "highwayKmAdded": 0.0
+      },
+      "warnings": []
+    }
   },
   "52001-20261007-000022": {
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1580545303008776243/avatar.jpg?ex=6b1bdd05&is=6b1a8b85&hm=9b32aba41137701c3d41b725f1983f2c556324074a0f8d3b7be7d0563761188b&",
