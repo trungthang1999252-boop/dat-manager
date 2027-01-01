@@ -725,5 +725,53 @@
     "ghichu": "GV: Trần Thái Trung Thắng",
     "created_at": "22/12/2026 01:53:06",
     "updated_at": "22/12/2026 01:53:06"
+  },
+  "051199010844": {
+    "hoten": "BÙI THỊ LỆ HUYÊN",
+    "cccd": "051199010844",
+    "mahv": "52001-20261127-000085",
+    "ngaysinh": "17/08/1999",
+    "hang": "B.01",
+    "khoa": "CD_113B.01",
+    "sdt": "",
+    "ghichu": "GV: Cao Như Hùng",
+    "created_at": "01/01/2027 04:12:07",
+    "updated_at": "01/01/2027 04:12:07"
+  },
+  "052307002829": {
+    "hoten": "HÀ BẢO NGỌC",
+    "cccd": "052307002829",
+    "mahv": "52001-20261127-000002",
+    "ngaysinh": "26/11/2007",
+    "hang": "B.01",
+    "khoa": "CD_113B.01",
+    "sdt": "",
+    "ghichu": "GV: Cao Như Hùng",
+    "created_at": "01/01/2027 04:12:07",
+    "updated_at": "01/01/2027 04:12:07"
+  },
+  "051300004453": {
+    "hoten": "NGÔ NỮ PHƯƠNG TRINH",
+    "cccd": "051300004453",
+    "mahv": "52001-20261127-000084",
+    "ngaysinh": "12/03/2000",
+    "hang": "B.01",
+    "khoa": "CD_113B.01",
+    "sdt": "",
+    "ghichu": "GV: Cao Như Hùng",
+    "created_at": "01/01/2027 04:12:07",
+    "updated_at": "01/01/2027 04:12:07"
+  },
+  "051197004173": {
+    "hoten": "HỒ THỊ XUÂN VUI",
+    "cccd": "051197004173",
+    "mahv": "52001-20261127-000004",
+    "ngaysinh": "01/03/1997",
+    "hang": "B.01",
+    "khoa": "CD_113B.01",
+    "sdt": "",
+    "ghichu": "GV: Cao Như Hùng",
+    "created_at": "01/01/2027 04:12:07",
+    "updated_at": "01/01/2027 04:12:07"
   }
 }
