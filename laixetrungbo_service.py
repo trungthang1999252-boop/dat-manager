@@ -210,7 +210,12 @@ def _normalize_account_entry(raw, active_user=""):
 
 def _extract_accounts_from_cfg(cfg):
     cfg = cfg if isinstance(cfg, dict) else {}
-    active_user = str(cfg.get("laixetrungbo_active_user") or cfg.get("laixetrungbo_user") or "").strip()
+    env_user = str(os.environ.get("LAIXETRUNGBO_USER") or "").strip()
+    env_pass = str(os.environ.get("LAIXETRUNGBO_PASS") or "")
+    env_base = _clean_base_url(os.environ.get("LAIXETRUNGBO_BASE_URL") or DEFAULT_BASE_URL)
+    active_user = str(
+        cfg.get("laixetrungbo_active_user") or cfg.get("laixetrungbo_user") or env_user or ""
+    ).strip()
     raw_list = cfg.get("laixetrungbo_accounts")
     accounts = []
     seen = set()
@@ -225,7 +230,7 @@ def _extract_accounts_from_cfg(cfg):
             seen.add(key)
             accounts.append(norm)
 
-    # Tương thích ngược: gộp tài khoản đơn cũ vào danh sách nếu chưa có
+    # Tương thích ngược: gộp tài khoản đơn cũ trong config.json nếu chưa có
     legacy_user = str(cfg.get("laixetrungbo_user") or "").strip()
     legacy_pass = str(cfg.get("laixetrungbo_pass") or "")
     if legacy_user and legacy_user.lower() not in seen and legacy_pass:
@@ -237,10 +242,51 @@ def _extract_accounts_from_cfg(cfg):
             "role": str(cfg.get("laixetrungbo_role") or "").strip(),
             "note": "",
             "updated_at": "",
-            "is_active": True,
+            "is_active": bool(active_user and legacy_user.lower() == active_user.lower()),
         })
+        seen.add(legacy_user.lower())
         if not active_user:
             active_user = legacy_user
+
+    # Fallback biến môi trường LAIXETRUNGBO_ACCOUNTS_JSON (hỗ trợ Render lưu nhiều TK bền vững)
+    raw_env_accs = os.environ.get("LAIXETRUNGBO_ACCOUNTS_JSON") or ""
+    if raw_env_accs.strip():
+        try:
+            parsed_env = json.loads(raw_env_accs)
+            if isinstance(parsed_env, list):
+                for item in parsed_env:
+                    norm = _normalize_account_entry(item, active_user=active_user)
+                    if not norm or not norm.get("password"):
+                        continue
+                    key = norm["user"].lower()
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    accounts.append(norm)
+        except Exception:
+            pass
+
+    # Fallback biến môi trường LAIXETRUNGBO_USER / LAIXETRUNGBO_PASS (tương thích Render hiện tại)
+    if env_user and env_pass and env_user.lower() not in seen:
+        cfg_dn = str(cfg.get("laixetrungbo_display_name") or "").strip() if (
+            str(cfg.get("laixetrungbo_user") or "").strip().lower() == env_user.lower()
+        ) else ""
+        cfg_role = str(cfg.get("laixetrungbo_role") or "").strip() if (
+            str(cfg.get("laixetrungbo_user") or "").strip().lower() == env_user.lower()
+        ) else ""
+        accounts.insert(0, {
+            "user": env_user,
+            "password": env_pass,
+            "base_url": env_base,
+            "display_name": cfg_dn,
+            "role": cfg_role,
+            "note": "",
+            "updated_at": "",
+            "is_active": bool(active_user and env_user.lower() == active_user.lower()),
+        })
+        seen.add(env_user.lower())
+        if not active_user:
+            active_user = env_user
 
     if accounts and not any(a["is_active"] for a in accounts):
         active_user = accounts[0]["user"]

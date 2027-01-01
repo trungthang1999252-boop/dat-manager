@@ -952,6 +952,29 @@ class TestLaixeTrungBoCabin(unittest.TestCase):
         self.assertEqual(dj["active_user"], "gv1")
         self.assertEqual(len(dj["accounts"]), 1)
 
+    def test_accounts_env_fallback_without_config_file(self):
+        # Empty config.json with only env vars set (like on Render)
+        with open(database.CONFIG_FILE, "w", encoding="utf-8") as f:
+            json.dump({}, f)
+        env_patch = {
+            "LAIXETRUNGBO_USER": "env_gv_01",
+            "LAIXETRUNGBO_PASS": "env-secret-1",
+            "LAIXETRUNGBO_BASE_URL": laixetrungbo_service.DEFAULT_BASE_URL,
+            "LAIXETRUNGBO_ACCOUNTS_JSON": json.dumps([
+                {"user": "env_gv_02", "password": "env-secret-2", "display_name": "GV Hai"}
+            ]),
+        }
+        with patch.dict(os.environ, env_patch, clear=False):
+            accs = laixetrungbo_service.list_laixetrungbo_accounts(include_passwords=False)
+            self.assertEqual(len(accs), 2)
+            self.assertEqual(accs[0]["user"], "env_gv_01")
+            self.assertTrue(accs[0]["is_active"])
+            self.assertTrue(accs[0]["has_password"])
+            self.assertNotIn("env-secret-1", str(accs))
+            self.assertNotIn("env-secret-2", str(accs))
+            self.assertEqual(accs[1]["user"], "env_gv_02")
+            self.assertEqual(accs[1]["display_name"], "GV Hai")
+
 
     def test_hide_and_unhide_rejected_sessions(self):
         # Verify PIN auth guard blocks unauthenticated requests
