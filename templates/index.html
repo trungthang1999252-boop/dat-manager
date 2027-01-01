@@ -1150,6 +1150,14 @@
 
                     </button>
 
+                    <button onclick="openErrorSegmentModal()" class="bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-700 hover:to-orange-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-xl transition flex items-center space-x-1.5 shadow-sm active:scale-95 border border-rose-400" title="Tính chính xác số km và tốc độ chạy trong khoảng thời gian lỗi GPS từ laixetrungbo.net">
+
+                        <i class="fa-solid fa-location-dot"></i>
+
+                        <span>Km Đoạn Lỗi</span>
+
+                    </button>
+
                 </div>
 
 <div class="flex items-center gap-2 flex-wrap">
@@ -2597,6 +2605,213 @@
         </div>
     </div>
 
+    <!-- Modal: Tính Km & Tốc độ đoạn lỗi GPS từ laixetrungbo.net -->
+    <div id="lxtb-error-segment-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4" onclick="if (event.target === this) closeModal('lxtb-error-segment-modal')">
+        <div class="bg-white rounded-3xl max-w-4xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-100 max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-rose-600 to-orange-500 text-white flex items-center justify-center shadow-md">
+                        <i class="fa-solid fa-route text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-800">Tính Km &amp; Tốc Độ Đoạn Lỗi GPS (laixetrungbo.net)</h3>
+                        <p class="text-[11px] text-slate-500">Đọc thẳng tọa độ GPS từ <code>/api/training/session-detail</code> trong ~1 giây — không cần kéo tay trên bản đồ</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('lxtb-error-segment-modal')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="overflow-y-auto space-y-3.5 pr-1 flex-1">
+                <!-- Thanh trạng thái TK dùng chung -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] flex-wrap">
+                    <div class="flex items-center gap-1.5">
+                        <span class="lxtb-shared-badge px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800 border border-amber-300">Chưa kết nối</span>
+                        <span class="lxtb-shared-info text-slate-600 font-medium">Dùng chung tài khoản laixetrungbo.net</span>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <select class="lxtb-shared-switcher hidden px-2 py-0.5 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-slate-700" onchange="switchLaixeTrungBoAccount(this.value, 'segment')" title="Chuyển nhanh tài khoản giáo viên"></select>
+                        <button type="button" onclick="closeModal('lxtb-error-segment-modal'); openCabinSyncModal();" class="text-teal-700 hover:text-teal-900 font-bold underline">Quản lý TK dùng chung</button>
+                    </div>
+                </div>
+                <!-- Bộ lọc khung giờ tùy chỉnh -->
+                <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <span class="text-[11px] font-extrabold text-rose-900 uppercase"><i class="fa-solid fa-sliders mr-1"></i>Phiên đang phân tích &amp; Khung giờ lỗi</span>
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <button type="button" onclick="loadRejectedSessionsList('all')" class="text-[11px] font-bold text-teal-700 hover:text-teal-900 underline">
+                                <i class="fa-solid fa-layer-group mr-1"></i>Gộp tất cả TK GV
+                            </button>
+                            <button type="button" onclick="loadRejectedSessionsList('active')" class="text-[11px] font-bold text-rose-700 hover:text-rose-900 underline">
+                                <i class="fa-solid fa-rotate mr-1"></i>Tải lại TK đang dùng
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Mã ĐK học viên</label>
+                            <input type="text" id="eseg-ma-dk" value="52001-20261105-000096" class="w-full px-2.5 py-1.5 bg-white border border-rose-200 rounded-xl font-mono text-[11px]">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">CCCD (tự dò khung lỗi)</label>
+                            <input type="text" id="eseg-cccd" value="038094008375" class="w-full px-2.5 py-1.5 bg-white border border-rose-200 rounded-xl font-mono text-[11px]">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Từ giờ lỗi</label>
+                            <input type="text" id="eseg-start" value="22:33:10" placeholder="VD: 22:33:10" class="w-full px-2.5 py-1.5 bg-white border border-rose-200 rounded-xl font-mono text-[11px] font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Đến giờ lỗi</label>
+                            <input type="text" id="eseg-end" value="22:43:39" placeholder="VD: 22:43:39" class="w-full px-2.5 py-1.5 bg-white border border-rose-200 rounded-xl font-mono text-[11px] font-bold">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Ngày đào tạo</label>
+                            <input type="text" id="eseg-ngay" value="2026-12-21" placeholder="YYYY-MM-DD" class="w-full px-2.5 py-1.5 bg-white border border-rose-200 rounded-xl font-mono text-[11px]">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Đăng nhập phiên</label>
+                            <input type="text" id="eseg-login" value="2026-12-21T19:27:02" class="w-full px-2.5 py-1.5 bg-white border border-rose-200 rounded-xl font-mono text-[11px]">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Đăng xuất phiên</label>
+                            <input type="text" id="eseg-logout" value="2026-12-21T22:43:40" class="w-full px-2.5 py-1.5 bg-white border border-rose-200 rounded-xl font-mono text-[11px]">
+                        </div>
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="button" id="btn-eseg-calc" onclick="calculateErrorSegmentKm()" class="bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-700 hover:to-orange-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition flex items-center space-x-1.5 shadow-sm">
+                            <i class="fa-solid fa-calculator"></i>
+                            <span>Tính Km đoạn lỗi ngay</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kết quả 4 thẻ -->
+                <div id="eseg-result-box" class="hidden space-y-3">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3">
+                            <div class="text-[10px] font-bold text-rose-700 uppercase">Km đoạn lỗi</div>
+                            <div id="eseg-val-km" class="text-lg font-black text-rose-900 font-mono mt-0.5">—</div>
+                            <div id="eseg-val-dur" class="text-[10px] text-rose-600"></div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                            <div class="text-[10px] font-bold text-slate-600 uppercase">Mốc đầu → cuối</div>
+                            <div id="eseg-val-range" class="text-sm font-black text-slate-900 font-mono mt-1">—</div>
+                            <div id="eseg-val-times" class="text-[10px] text-slate-500 font-mono"></div>
+                        </div>
+                        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
+                            <div class="text-[10px] font-bold text-amber-700 uppercase">Tốc độ TB / Max</div>
+                            <div id="eseg-val-speed" class="text-sm font-black text-amber-900 font-mono mt-1">—</div>
+                            <div id="eseg-val-minspeed" class="text-[10px] text-amber-700 font-mono"></div>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
+                            <div class="text-[10px] font-bold text-emerald-700 uppercase">Trạng thái xe</div>
+                            <div id="eseg-val-state" class="text-sm font-black text-emerald-900 mt-1">—</div>
+                            <div id="eseg-val-totalgps" class="text-[10px] text-emerald-700 font-mono"></div>
+                        </div>
+                    </div>
+
+                    <div class="border border-slate-200 rounded-2xl overflow-hidden">
+                        <div class="bg-slate-100 px-3 py-2 text-[11px] font-extrabold text-slate-700 flex items-center justify-between">
+                            <span>Các mốc GPS trong đoạn lỗi</span>
+                            <span id="eseg-pts-count" class="font-mono text-slate-500">0 điểm</span>
+                        </div>
+                        <div class="max-h-48 overflow-y-auto">
+                            <table class="w-full text-left text-[11px]">
+                                <thead class="bg-slate-50 text-slate-500 font-bold text-[10px] uppercase border-b border-slate-200">
+                                    <tr>
+                                        <th class="py-1.5 px-2.5">Thời gian</th>
+                                        <th class="py-1.5 px-2.5 text-right">Km tích lũy</th>
+                                        <th class="py-1.5 px-2.5 text-right">Tốc độ</th>
+                                        <th class="py-1.5 px-2.5 text-right">Tọa độ (Lat, Lng)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="eseg-checkpoints-tbody" class="divide-y divide-slate-100 bg-white font-mono"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Danh sách phiên bị cảnh báo từ web -->
+                <div class="border border-slate-200 rounded-2xl overflow-hidden">
+                    <div class="bg-slate-100 px-3 py-2 text-[11px] font-extrabold text-slate-700 flex items-center justify-between gap-2 flex-wrap">
+                        <span><i class="fa-solid fa-triangle-exclamation text-rose-500 mr-1.5"></i>Danh sách phiên cảnh báo trên laixetrungbo.net</span>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="eseg-search" oninput="renderRejectedSessionsList()" placeholder="Lọc tên, khóa, biển số..." class="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-[11px] font-normal focus:outline-none focus:ring-1 focus:ring-rose-400">
+                            <span id="eseg-list-count" class="font-mono text-slate-500 whitespace-nowrap">Chưa tải</span>
+                        </div>
+                    </div>
+                    <div class="bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 flex-wrap text-[11px]">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" onclick="esegSelectVisible(true)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Chọn tất cả</button>
+                            <button type="button" onclick="esegSelectVisible(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold">Bỏ chọn</button>
+                            <span id="eseg-selected-count" class="font-bold text-rose-700 px-1">Đã chọn: 0 phiên</span>
+                            <button type="button" id="btn-eseg-hide-selected" onclick="hideSelectedErrorSessions()" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold transition" title="Xóa (ẩn trong App) các phiên đã tick chọn">🗑️ Xóa đã chọn</button>
+                            <button type="button" id="btn-eseg-unhide-all" onclick="restoreHiddenErrorItems()" class="hidden px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-800 text-white font-bold transition" title="Khôi phục lại các phiên & học viên đã xóa/ẩn">↩️ Khôi phục (0)</button>
+                        </div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" id="btn-eseg-calc-selected" onclick="calculateBatchErrorSegments('selected')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold transition shadow-2xs">⚡ Tính đã chọn</button>
+                            <button type="button" id="btn-eseg-calc-all" onclick="calculateBatchErrorSegments('all')" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-700 hover:to-orange-700 text-white font-bold transition shadow-2xs">🚀 Tính tất cả</button>
+                            <button type="button" id="btn-eseg-export-basic" onclick="exportErrorSegmentsExcel('basic')" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold transition shadow-2xs">📄 Excel cơ bản</button>
+                            <button type="button" id="btn-eseg-export-excel" onclick="exportErrorSegmentsExcel('full')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition shadow-2xs">📊 Excel chi tiết</button>
+                        </div>
+                    </div>
+                    <div id="eseg-batch-progress" class="hidden bg-orange-50 border-b border-orange-200 px-3 py-2.5 space-y-1.5">
+                        <div class="flex items-center justify-between text-[11px] font-bold text-orange-900">
+                            <span id="eseg-bprog-text">Đang tính hàng loạt...</span>
+                            <span id="eseg-bprog-pct" class="font-mono">0%</span>
+                        </div>
+                        <div class="w-full bg-orange-200 rounded-full h-2 overflow-hidden">
+                            <div id="eseg-bprog-bar" class="bg-gradient-to-r from-rose-600 to-orange-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <p id="eseg-bprog-sub" class="text-[10px] text-slate-600 truncate"></p>
+                    </div>
+                    <div id="eseg-rejected-list" class="max-h-64 overflow-y-auto divide-y divide-slate-100 bg-white text-xs">
+                        <div class="p-4 text-center text-slate-400">Bấm "Tải lại danh sách phiên cảnh báo" hoặc tính trực tiếp phiên phía trên.</div>
+                    </div>
+                    <div class="bg-slate-50 border-t border-slate-100 px-3 py-1 text-[10px] text-slate-500">
+                        <i class="fa-solid fa-circle-info mr-1 text-slate-400"></i>Nút <b>Xóa</b> chỉ ẩn phiên/học viên khỏi danh sách làm việc &amp; báo cáo Excel trong App — <b>không xóa dữ liệu gốc trên laixetrungbo.net</b>.
+                    </div>
+                </div>
+
+                <!-- Bảng tổng hợp kết quả hàng loạt -->
+                <div id="eseg-batch-summary-box" class="hidden border border-emerald-200 rounded-2xl overflow-hidden">
+                    <div class="bg-emerald-50 px-3 py-2 text-[11px] font-extrabold text-emerald-900 flex items-center justify-between gap-2 flex-wrap">
+                        <span id="eseg-batch-summary-title">Tổng hợp kết quả tính Km đoạn lỗi</span>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" id="btn-eseg-export-basic-sum" onclick="exportErrorSegmentsExcel('basic')" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold text-[10px]">📄 Excel cơ bản</button>
+                            <button type="button" id="btn-eseg-export-excel-sum" onclick="exportErrorSegmentsExcel('full')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px]">📊 Excel chi tiết</button>
+                        </div>
+                    </div>
+                    <div class="max-h-64 overflow-y-auto">
+                        <table class="w-full text-left text-[11px]">
+                            <thead class="bg-slate-50 text-slate-600 font-bold text-[10px] uppercase border-b border-slate-200">
+                                <tr>
+                                    <th class="py-1.5 px-2 text-center w-8">STT</th>
+                                    <th class="py-1.5 px-2">Học viên</th>
+                                    <th class="py-1.5 px-2">Khóa / Xe</th>
+                                    <th class="py-1.5 px-2 text-center">Bắt đầu lỗi</th>
+                                    <th class="py-1.5 px-2 text-right">Km bắt đầu</th>
+                                    <th class="py-1.5 px-2 text-right">Km kết thúc</th>
+                                    <th class="py-1.5 px-2 text-right text-rose-700">Km đoạn lỗi</th>
+                                    <th class="py-1.5 px-2 text-right">TB km/h</th>
+                                    <th class="py-1.5 px-2 text-center">Trạng thái</th>
+                                </tr>
+                            </thead>
+                            <tbody id="eseg-batch-summary-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end pt-3 border-t border-slate-100 shrink-0">
+                <button type="button" onclick="closeModal('lxtb-error-segment-modal')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">Đóng</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Lấy Hình Thẻ & CCCD theo Khóa từ laixetrungbo.net -->
     <div id="lxtb-media-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4" onclick="if (event.target === this) closeModal('lxtb-media-modal')">
         <div class="bg-white rounded-3xl max-w-4xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-100 max-h-[92vh] flex flex-col">
@@ -2615,6 +2830,16 @@
                 </button>
             </div>
 
+            <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] flex-wrap shrink-0">
+                <div class="flex items-center gap-1.5">
+                    <span class="lxtb-shared-badge px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800 border border-amber-300">Chưa kết nối</span>
+                    <span class="lxtb-shared-info text-slate-600 font-medium">Dùng chung tài khoản laixetrungbo.net</span>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <select class="lxtb-shared-switcher hidden px-2 py-0.5 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-slate-700" onchange="switchLaixeTrungBoAccount(this.value, 'media')" title="Chuyển nhanh tài khoản giáo viên"></select>
+                    <button type="button" onclick="closeModal('lxtb-media-modal'); openCabinSyncModal();" class="text-teal-700 hover:text-teal-900 font-bold underline">Quản lý TK dùng chung</button>
+                </div>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-violet-50/70 border border-violet-200 rounded-2xl p-3.5 shrink-0">
                 <div>
                     <label class="block text-[10px] font-bold text-violet-800 uppercase mb-1">Chọn khóa trên web</label>
@@ -2697,10 +2922,13 @@
                             <span id="lxtb-cfg-badge" class="px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800 border border-amber-300">Chưa cấu hình</span>
                             <span id="lxtb-cfg-info" class="text-slate-600 font-medium">Nhập tài khoản SupperTeacher để kết nối</span>
                         </div>
-                        <button type="button" id="lxtb-cfg-toggle-btn" onclick="toggleLxtbConfigForm()" class="text-[11px] font-bold text-teal-700 hover:text-teal-900 underline">
-                            Đổi tài khoản
+                        <button type="button" id="lxtb-cfg-toggle-btn" onclick="openAddLxtbAccountForm()" class="text-[11px] font-bold text-teal-700 hover:text-teal-900 underline">
+                            + Thêm TK giáo viên
                         </button>
                     </div>
+
+                    <!-- Danh sách nhiều tài khoản giáo viên đã lưu -->
+                    <div id="lxtb-accounts-list" class="hidden space-y-1.5 pt-1"></div>
 
                     <div id="lxtb-cfg-form" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                         <div>
@@ -2716,8 +2944,12 @@
                                 </button>
                             </div>
                         </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Tên gợi nhớ / ghi chú (tùy chọn)</label>
+                            <input type="text" id="lxtb-input-note" placeholder="VD: Thầy A - B2/C1, Xe 76A-403.37..." class="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        </div>
                         <div class="sm:col-span-2 flex items-center justify-between gap-2 flex-wrap">
-                            <span id="lxtb-cfg-msg" class="text-[11px] text-slate-500">Lưu an toàn cục bộ trong <code>data/config.json</code> (không đẩy lên GitHub).</span>
+                            <span id="lxtb-cfg-msg" class="text-[11px] text-slate-500">Lưu cục bộ trong <code>data/config.json</code> — dùng chung cho <b>Cabin+CT, Km Đoạn Lỗi &amp; Hình thẻ/CCCD</b>.</span>
                             <button type="button" id="btn-lxtb-save-cfg" onclick="saveLaixeTrungBoConfig()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs px-4 py-1.5 rounded-xl transition flex items-center space-x-1.5">
                                 <i class="fa-solid fa-plug"></i>
                                 <span>Lưu & Kiểm tra kết nối</span>
@@ -2753,7 +2985,7 @@
                         1. Cả Khóa Học
                     </button>
                     <button type="button" id="lxtb-tab-students" onclick="switchCabinSyncTab('students')" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700">
-                        2. Chọn Từng Học Viên
+                        2. Từng Học Viên
                     </button>
                 </div>
 
@@ -2860,6 +3092,99 @@
                 <!-- So sánh Trước/Sau lượt kéo gần nhất -->
                 <div id="scab-diff-box" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 space-y-1.5 text-[11px]"></div>
 
+                <!-- Nhập / Sửa tay dữ liệu Cabin + Cao tốc -->
+                <div id="scab-manual-form" class="hidden bg-amber-50/60 border border-amber-200 rounded-2xl p-3.5 space-y-3 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-extrabold text-amber-900"><i class="fa-solid fa-pen-to-square mr-1.5"></i>Nhập / Sửa dữ liệu Cabin + Cao tốc</span>
+                        <span id="scab-source-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-800">Chưa có</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="bg-white rounded-xl border border-amber-200 p-2.5 space-y-2">
+                            <div class="text-[11px] font-extrabold text-indigo-800">Mô phỏng Cabin</div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500">Giờ Cabin (VD 2h05p)</label>
+                                    <input type="text" id="scab-m-cab-gio" placeholder="0h00p" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500">Ngưỡng giờ</label>
+                                    <input type="text" id="scab-m-cab-thr" placeholder="2h00p" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-mono">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500">Số buổi</label>
+                                    <input type="number" min="0" id="scab-m-cab-sessions" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500">Trạng thái Đạt</label>
+                                    <select id="scab-m-cab-dat" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold">
+                                        <option value="auto">Tự tính</option>
+                                        <option value="true">Đạt</option>
+                                        <option value="false">Chưa đạt</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">8 bài mô phỏng đã hoàn thành</label>
+                                <div id="scab-m-lessons" class="grid grid-cols-4 gap-1"></div>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500">Ghi chú Cabin</label>
+                                <input type="text" id="scab-m-cab-note" placeholder="Ghi chú thêm..." class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs">
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl border border-amber-200 p-2.5 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-extrabold text-teal-800">Đường Cao Tốc</span>
+                                <label class="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 cursor-pointer">
+                                    <input type="checkbox" id="scab-m-ct-exempt" class="rounded text-teal-600">
+                                    <span>Miễn CT</span>
+                                </label>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500">Giờ CT (VD 1h10p)</label>
+                                    <input type="text" id="scab-m-ct-gio" placeholder="0h00p" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500">Quãng đường (km)</label>
+                                    <input type="number" step="0.01" min="0" id="scab-m-ct-km" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-mono">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500">Vận tốc TB (km/h)</label>
+                                    <input type="number" step="0.1" min="0" id="scab-m-ct-vt" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500">Số phiên CT</label>
+                                    <input type="number" min="0" id="scab-m-ct-sessions" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-mono">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500">Trạng thái Đạt CT</label>
+                                <select id="scab-m-ct-dat" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold">
+                                    <option value="auto">Tự tính</option>
+                                    <option value="true">Đạt</option>
+                                    <option value="false">Chưa đạt</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500">Ghi chú Cao tốc</label>
+                                <input type="text" id="scab-m-ct-note" placeholder="Ghi chú thêm..." class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-end gap-2">
+                        <button type="button" onclick="toggleStudentCabinManualForm(false)" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-600 font-bold text-xs">Hủy</button>
+                        <button type="button" id="btn-scab-save-manual" onclick="saveStudentCabinManual()" class="px-4 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-floppy-disk"></i>Lưu Cabin + Cao tốc
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Danh sách buổi tập Cabin -->
                 <div class="border border-slate-200 rounded-2xl overflow-hidden">
                     <div class="bg-slate-100 px-3 py-2 text-[11px] font-extrabold text-slate-700 flex items-center justify-between">
@@ -2886,7 +3211,12 @@
             </div>
 
             <div class="flex items-center justify-between gap-2 flex-wrap pt-3 border-t border-slate-100 shrink-0">
-                <button type="button" onclick="closeModal('student-cabin-modal')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">Đóng</button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeModal('student-cabin-modal')" class="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">Đóng</button>
+                    <button type="button" onclick="toggleStudentCabinManualForm()" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-xs px-3 py-2 rounded-xl transition inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-pen-to-square"></i>Nhập / Sửa tay
+                    </button>
+                </div>
                 <div class="flex items-center gap-2 flex-wrap">
                     <button type="button" id="btn-scab-cached" onclick="runSingleCabinPull('cached')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-xs px-3.5 py-2 rounded-xl transition flex items-center space-x-1.5">
                         <i class="fa-solid fa-rotate text-indigo-600"></i>
@@ -8297,6 +8627,144 @@ function toggleCabinExemptRule() {
                     if (toggleBtn) toggleBtn.classList.add('hidden');
                 }
             }
+
+            // Đồng bộ nhãn trạng thái TK dùng chung ở cả 3 cửa sổ (Cabin+CT, Km Đoạn Lỗi, Hình thẻ & CCCD)
+            let sharedBadgeCls = 'lxtb-shared-badge px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800 border border-amber-300';
+            let sharedBadgeTxt = 'Chưa cấu hình';
+            let sharedInfoTxt = 'Dùng chung tài khoản laixetrungbo.net';
+            if (_lxtbCfgState.connected) {
+                sharedBadgeCls = 'lxtb-shared-badge px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
+                sharedBadgeTxt = 'Đã kết nối';
+                sharedInfoTxt = `${_lxtbCfgState.display_name || _lxtbCfgState.user} (dùng chung 3 mục)`;
+            } else if (_lxtbCfgState.configured) {
+                sharedBadgeCls = 'lxtb-shared-badge px-2 py-0.5 rounded-full font-bold bg-sky-100 text-sky-800 border border-sky-300';
+                sharedBadgeTxt = 'Đã lưu TK';
+                sharedInfoTxt = `${_lxtbCfgState.user} (tự đăng nhập dùng chung 3 mục)`;
+            }
+            document.querySelectorAll('.lxtb-shared-badge').forEach(el => {
+                el.className = sharedBadgeCls;
+                el.innerText = sharedBadgeTxt;
+            });
+            document.querySelectorAll('.lxtb-shared-info').forEach(el => {
+                el.innerText = sharedInfoTxt;
+            });
+
+            // Render danh sách nhiều tài khoản giáo viên đã lưu + đồng bộ dropdown chuyển nhanh
+            const accounts = Array.isArray(_lxtbCfgState.accounts) ? _lxtbCfgState.accounts : [];
+            const activeUser = String(_lxtbCfgState.active_user || _lxtbCfgState.user || '').trim();
+            const accListEl = document.getElementById('lxtb-accounts-list');
+            if (accListEl) {
+                if (accounts.length > 0) {
+                    accListEl.classList.remove('hidden');
+                    accListEl.innerHTML = accounts.map(a => {
+                        const isAct = !!a.is_active || (activeUser && a.user.toLowerCase() === activeUser.toLowerCase());
+                        const escU = escHtml(String(a.user || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+                        const label = escHtml(a.display_name || a.user);
+                        const noteTxt = a.note ? ` · ${escHtml(a.note)}` : '';
+                        return `<div class="flex items-center justify-between gap-2 flex-wrap px-2.5 py-1.5 rounded-xl border ${isAct ? 'bg-emerald-50/80 border-emerald-300' : 'bg-white border-slate-200'} text-[11px]">
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-800 flex items-center gap-1.5 flex-wrap">
+                                    <span>${label}</span>
+                                    ${isAct ? '<span class="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-black">Đang dùng</span>' : ''}
+                                </div>
+                                <div class="text-[10px] text-slate-500 font-mono truncate">${escHtml(a.user)}${a.role ? ' · ' + escHtml(a.role) : ''}${noteTxt}</div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                ${isAct ? '' : `<button type="button" onclick="switchLaixeTrungBoAccount('${escU}')" class="px-2 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold text-[10px]">⚡ Dùng TK này</button>`}
+                                <button type="button" onclick="importStudentsFromLxtbAccount('${escU}')" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-[10px]" title="Kéo danh sách học viên của giáo viên này về App">👥 Kéo DS HV</button>
+                                <button type="button" onclick="deleteLaixeTrungBoAccount('${escU}')" class="px-1.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[10px]" title="Xóa tài khoản này khỏi danh sách">🗑️</button>
+                            </div>
+                        </div>`;
+                    }).join('');
+                } else {
+                    accListEl.classList.add('hidden');
+                    accListEl.innerHTML = '';
+                }
+            }
+
+            document.querySelectorAll('.lxtb-shared-switcher').forEach(sel => {
+                if (accounts.length > 0) {
+                    sel.classList.remove('hidden');
+                    sel.innerHTML = accounts.map(a => {
+                        const isAct = !!a.is_active || (activeUser && a.user.toLowerCase() === activeUser.toLowerCase());
+                        const lbl = `${a.display_name || a.user}${a.note ? ' (' + a.note + ')' : ''}`;
+                        return `<option value="${escHtml(a.user)}" ${isAct ? 'selected' : ''}>${escHtml(lbl)}</option>`;
+                    }).join('');
+                } else {
+                    sel.classList.add('hidden');
+                }
+            });
+        }
+
+        function openAddLxtbAccountForm() {
+            const form = document.getElementById('lxtb-cfg-form');
+            if (form) form.classList.remove('hidden');
+            const u = document.getElementById('lxtb-input-user');
+            const p = document.getElementById('lxtb-input-pass');
+            const n = document.getElementById('lxtb-input-note');
+            if (u) { u.value = ''; u.focus(); }
+            if (p) p.value = '';
+            if (n) n.value = '';
+        }
+
+        async function switchLaixeTrungBoAccount(user, contextModal) {
+            if (!user) return;
+            try {
+                showToast(`Đang chuyển sang tài khoản ${user}...`);
+                const res = await fetch('/api/laixetrungbo/accounts/switch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user }),
+                });
+                const d = await safeJson(res);
+                if (!d || !d.success) throw new Error((d && d.error) || 'Không chuyển được tài khoản.');
+                _updateLxtbConnUi(d);
+                showToast(d.message || `Đã chuyển sang tài khoản ${d.display_name || user}!`);
+                if (contextModal === 'segment') loadRejectedSessionsList();
+                else if (contextModal === 'media') openLxtbMediaModal();
+            } catch (err) {
+                showToast(err.message, false);
+                loadLaixeTrungBoStatus();
+            }
+        }
+
+        async function deleteLaixeTrungBoAccount(user) {
+            if (!user) return;
+            if (!confirm(`Xóa tài khoản giáo viên "${user}" khỏi danh sách đã lưu?`)) return;
+            try {
+                const res = await fetch('/api/laixetrungbo/accounts/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user }),
+                });
+                const d = await safeJson(res);
+                if (!d || !d.success) throw new Error((d && d.error) || 'Không xóa được tài khoản.');
+                _updateLxtbConnUi(d);
+                showToast(d.message || 'Đã xóa tài khoản!');
+            } catch (err) {
+                showToast(err.message, false);
+            }
+        }
+
+        async function importStudentsFromLxtbAccount(user) {
+            try {
+                showToast(`Đang kéo danh sách học viên từ TK ${user}...`);
+                const res = await fetch('/api/laixetrungbo/accounts/import_students', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user }),
+                });
+                const d = await safeJson(res);
+                if (!d || !d.success) throw new Error((d && d.error) || 'Không kéo được danh sách học viên.');
+                showToast(d.message || 'Đã kéo danh sách học viên thành công!');
+                await loadLaixeTrungBoStatus();
+                if (typeof loadStudents === 'function') await loadStudents();
+                if (typeof loadStats === 'function') await loadStats();
+                _populateCabinSyncCourses();
+                renderCabinSyncStudentList();
+            } catch (err) {
+                showToast(err.message, false);
+            }
         }
 
         function toggleLxtbConfigForm() {
@@ -8320,6 +8788,7 @@ function toggleCabinExemptRule() {
         async function saveLaixeTrungBoConfig() {
             const user = (document.getElementById('lxtb-input-user')?.value || '').trim();
             const password = document.getElementById('lxtb-input-pass')?.value || '';
+            const note = (document.getElementById('lxtb-input-note')?.value || '').trim();
             const btn = document.getElementById('btn-lxtb-save-cfg');
             const msgEl = document.getElementById('lxtb-cfg-msg');
             if (!user) {
@@ -8334,15 +8803,17 @@ function toggleCabinExemptRule() {
                 const res = await fetch('/api/laixetrungbo/config', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ user, password })
+                    body: JSON.stringify({ user, password, note })
                 });
                 const d = await safeJson(res);
                 if (d && d.success) {
                     _updateLxtbConnUi(d);
                     const passInp = document.getElementById('lxtb-input-pass');
                     if (passInp) passInp.value = '';
+                    const noteInp = document.getElementById('lxtb-input-note');
+                    if (noteInp) noteInp.value = '';
                     if (msgEl) msgEl.innerText = d.message || 'Kết nối thành công!';
-                    showToast(d.message || 'Đã kết nối laixetrungbo.net thành công!');
+                    showToast(d.message || 'Đã lưu & kết nối laixetrungbo.net thành công!');
                 } else {
                     const err = (d && d.error) || 'Không kết nối được laixetrungbo.net.';
                     if (msgEl) msgEl.innerText = '❌ ' + err;
@@ -8729,14 +9200,113 @@ function toggleCabinExemptRule() {
             }
         }
 
+        function _populateStudentCabinManualForm(st) {
+            if (!st) return;
+            const srcMap = { web: 'Từ Web', manual: 'Nhập tay', import: 'Từ file', peer_sync: 'Đồng bộ App' };
+            const srcPill = document.getElementById('scab-source-pill');
+            if (srcPill) {
+                srcPill.innerText = st.cabin_web_synced ? (srcMap[st.cabin_source] || 'Từ Web') : 'Chưa có';
+            }
+            const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = (v === undefined || v === null) ? '' : v; };
+            const thrMin = Math.round(Number(st.cabin_threshold_seconds || 7200) / 60);
+            setVal('scab-m-cab-gio', st.cabin_gio_str || '0h00p');
+            setVal('scab-m-cab-thr', `${Math.floor(thrMin / 60)}h${String(thrMin % 60).padStart(2, '0')}p`);
+            setVal('scab-m-cab-sessions', st.cabin_sessions_count || 0);
+            setVal('scab-m-cab-dat', st.cabin_web_synced ? (st.cabin_dat ? 'true' : 'false') : 'auto');
+            setVal('scab-m-cab-note', st.cabin_ghi_chu || '');
+
+            const doneSet = new Set(
+                String(st.cabin_bai_hoan_thanh || '').split(/[,;\s]+/).map(x => parseInt(x.trim(), 10)).filter(n => !isNaN(n) && n > 0)
+            );
+            const lBox = document.getElementById('scab-m-lessons');
+            if (lBox) {
+                let html = '';
+                for (let i = 1; i <= 8; i++) {
+                    html += `<label class="flex items-center justify-center gap-1 py-1 rounded border border-slate-200 bg-slate-50 text-[10px] font-bold cursor-pointer hover:bg-emerald-50">
+                        <input type="checkbox" class="scab-m-lesson-cb rounded text-emerald-600" value="${i}" ${doneSet.has(i) ? 'checked' : ''}>
+                        <span>B${i}</span>
+                    </label>`;
+                }
+                lBox.innerHTML = html;
+            }
+
+            const exEl = document.getElementById('scab-m-ct-exempt');
+            if (exEl) exEl.checked = (st.caotoc_applies === false);
+            setVal('scab-m-ct-gio', st.caotoc_gio_str || '0h00p');
+            setVal('scab-m-ct-km', Number(st.caotoc_km || 0));
+            setVal('scab-m-ct-vt', Number(st.caotoc_van_toc_tb || 0));
+            setVal('scab-m-ct-sessions', st.caotoc_sessions_count || 0);
+            setVal('scab-m-ct-dat', st.cabin_web_synced ? (st.caotoc_dat ? 'true' : 'false') : 'auto');
+            setVal('scab-m-ct-note', st.caotoc_ghi_chu || '');
+        }
+
+        function toggleStudentCabinManualForm(forceState) {
+            const box = document.getElementById('scab-manual-form');
+            if (!box) return;
+            const show = typeof forceState === 'boolean' ? forceState : box.classList.contains('hidden');
+            box.classList.toggle('hidden', !show);
+            if (show) {
+                const st = _findLocalStudentByKey(_lxtbCurrentStudentKey);
+                if (st) _populateStudentCabinManualForm(st);
+            }
+        }
+
+        async function saveStudentCabinManual() {
+            if (!_lxtbCurrentStudentKey) return;
+            const st = _findLocalStudentByKey(_lxtbCurrentStudentKey);
+            const btn = document.getElementById('btn-scab-save-manual');
+            const lessons = Array.from(document.querySelectorAll('.scab-m-lesson-cb:checked')).map(cb => parseInt(cb.value, 10));
+            const payload = {
+                student_key: _lxtbCurrentStudentKey,
+                cccd: st ? (st.cccd || '') : '',
+                cabin_gio_str: (document.getElementById('scab-m-cab-gio')?.value || '').trim(),
+                cabin_threshold_str: (document.getElementById('scab-m-cab-thr')?.value || '').trim(),
+                cabin_sessions_count: document.getElementById('scab-m-cab-sessions')?.value || 0,
+                cabin_dat: document.getElementById('scab-m-cab-dat')?.value || 'auto',
+                cabin_bai_hoan_thanh: lessons,
+                cabin_ghi_chu: (document.getElementById('scab-m-cab-note')?.value || '').trim(),
+                caotoc_applies: !(document.getElementById('scab-m-ct-exempt')?.checked),
+                caotoc_gio_str: (document.getElementById('scab-m-ct-gio')?.value || '').trim(),
+                caotoc_km: document.getElementById('scab-m-ct-km')?.value || 0,
+                caotoc_van_toc_tb: document.getElementById('scab-m-ct-vt')?.value || 0,
+                caotoc_sessions_count: document.getElementById('scab-m-ct-sessions')?.value || 0,
+                caotoc_dat: document.getElementById('scab-m-ct-dat')?.value || 'auto',
+                caotoc_ghi_chu: (document.getElementById('scab-m-ct-note')?.value || '').trim(),
+            };
+            if (btn) btn.disabled = true;
+            try {
+                const res = await fetch('/api/laixetrungbo/cabin_manual_save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                const d = await safeJson(res);
+                if (!d || !d.success) throw new Error((d && d.error) || 'Không lưu được dữ liệu.');
+                if (d.student) {
+                    _renderStudentCabinModalData(d.student, null, null);
+                    _populateStudentCabinManualForm(d.student);
+                }
+                toggleStudentCabinManualForm(false);
+                showToast(d.message || 'Đã lưu Cabin + Cao tốc!');
+                loadStudents();
+                loadStats();
+            } catch (err) {
+                showToast(err.message, false);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
         function openStudentCabinModal(studentKey) {
             _lxtbCurrentStudentKey = studentKey;
             const st = _findLocalStudentByKey(studentKey);
             const pBox = document.getElementById('scab-progress-box');
             if (pBox) pBox.classList.add('hidden');
+            toggleStudentCabinManualForm(false);
             openModal('student-cabin-modal');
             if (st) {
                 _renderStudentCabinModalData(st, null, null);
+                _populateStudentCabinManualForm(st);
             } else {
                 const nameEl = document.getElementById('scab-student-name');
                 const subEl = document.getElementById('scab-student-sub');
@@ -8804,6 +9374,512 @@ function toggleCabinExemptRule() {
                 if (pBox) pBox.classList.add('hidden');
                 if (btnPull) btnPull.disabled = false;
                 if (btnCached) btnCached.disabled = false;
+            }
+        }
+
+        // ================= LAIXETRUNGBO.NET: TÍNH KM & TỐC ĐỘ ĐOẠN LỖI GPS =================
+
+        let _esegRejectedSessions = [];
+        let _esegCurrentPlate = '';
+        let _esegCurrentAccountUser = '';
+        let _esegLastScope = 'all';
+        let _esegSelectedIdxs = new Set();
+        let _esegResultsByKey = {};
+        let _esegLastBatchRows = [];
+
+        function _esegSessionKey(s) {
+            return `${s.ma_dk || ''}|${s.plate || ''}|${s.login_at || ''}`;
+        }
+
+        function _esegVisibleItems() {
+            const q = (document.getElementById('eseg-search')?.value || '').trim().toLowerCase();
+            return _esegRejectedSessions.map((s, idx) => ({ s, idx })).filter(({ s }) => {
+                if (!q) return true;
+                return [s.hoten, s.khoa, s.plate, s.ma_dk, s.cccd, s.ten_gv, s.reasons].some(v => String(v || '').toLowerCase().includes(q));
+            });
+        }
+
+        function _updateEsegSelectedCount() {
+            const el = document.getElementById('eseg-selected-count');
+            if (el) el.innerText = `Đã chọn: ${_esegSelectedIdxs.size} phiên`;
+        }
+
+        function toggleEsegSelect(idx, checked) {
+            if (checked) _esegSelectedIdxs.add(idx);
+            else _esegSelectedIdxs.delete(idx);
+            _updateEsegSelectedCount();
+        }
+
+        function esegSelectVisible(selectAll) {
+            if (!selectAll) {
+                _esegSelectedIdxs.clear();
+            } else {
+                _esegVisibleItems().forEach(({ idx }) => _esegSelectedIdxs.add(idx));
+            }
+            renderRejectedSessionsList();
+        }
+
+        function openErrorSegmentModal() {
+            openModal('lxtb-error-segment-modal');
+            loadRejectedSessionsList('all');
+        }
+
+        function renderRejectedSessionsList() {
+            const box = document.getElementById('eseg-rejected-list');
+            if (!box) return;
+            const items = _esegVisibleItems();
+            _updateEsegSelectedCount();
+            if (!items.length) {
+                box.innerHTML = `<div class="p-4 text-center text-slate-400">${_esegRejectedSessions.length ? 'Không tìm thấy phiên phù hợp từ khóa lọc.' : 'Không có phiên cảnh báo nào.'}</div>`;
+                return;
+            }
+            box.innerHTML = items.map(({ s, idx }) => {
+                const durMin = Math.round((s.tong_giay || 0) / 60);
+                const checked = _esegSelectedIdxs.has(idx) ? 'checked' : '';
+                const calcRes = _esegResultsByKey[_esegSessionKey(s)];
+                let calcBadge = '';
+                if (calcRes && calcRes.has_gps) {
+                    calcBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 font-mono whitespace-nowrap">${escHtml(calcRes.start_time)} · ${Number(calcRes.start_km || 0).toFixed(2)}km (+${Number(calcRes.segment_km || 0).toFixed(2)}km)</span>`;
+                } else if (calcRes && calcRes.error) {
+                    calcBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 whitespace-nowrap">Lỗi GPS</span>`;
+                }
+                return `<div class="px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                        <input type="checkbox" ${checked} onchange="toggleEsegSelect(${idx}, this.checked)" class="mt-1 rounded text-rose-600 cursor-pointer shrink-0">
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-800 truncate flex items-center gap-1.5 flex-wrap">${escHtml(s.hoten || s.ma_dk)}${s.khoa ? ` <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">${escHtml(s.khoa)}</span>` : ''} <span class="font-mono text-[10px] text-slate-500">· ${escHtml(s.plate || '')}</span> ${calcBadge}</div>
+                            <div class="text-[10px] text-slate-500 font-mono truncate">${escHtml(s.ngay)} · ${escHtml((s.login_at || '').slice(11, 16))}–${escHtml((s.logout_at || '').slice(11, 16))} · ${Number(s.tong_km || 0).toFixed(2)} km (${durMin}p)${s.ten_gv ? ` · GV: ${escHtml(s.ten_gv)}` : ''}</div>
+                            ${s.reasons ? `<div class="text-[10px] text-rose-600 font-semibold truncate">${escHtml(s.reasons)}</div>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="pickRejectedSession(${idx})" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[11px]">Tính</button>
+                        <button type="button" onclick="hideSingleErrorSession(${idx})" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 border border-slate-200 font-bold text-[11px]" title="Xóa phiên lỗi này (chỉ ẩn trong App)">✕</button>
+                        <button type="button" onclick="hideErrorStudent(${idx})" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-600 text-slate-600 hover:text-white border border-slate-200 font-bold text-[11px]" title="Xóa toàn bộ các phiên lỗi của học viên này (chỉ ẩn trong App)">👤✕</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function _renderEsegBatchSummary(rows, titleMsg) {
+            const box = document.getElementById('eseg-batch-summary-box');
+            const title = document.getElementById('eseg-batch-summary-title');
+            const tbody = document.getElementById('eseg-batch-summary-tbody');
+            if (!box || !tbody) return;
+            if (title) title.innerText = titleMsg || `Tổng hợp ${rows.length} phiên cảnh báo`;
+            tbody.innerHTML = rows.map((r, i) => {
+                if (!r.has_gps) {
+                    return `<tr class="bg-amber-50/40">
+                        <td class="py-1.5 px-2 text-center font-mono text-slate-400">${i + 1}</td>
+                        <td class="py-1.5 px-2 font-bold text-slate-800">${escHtml(r.hoten || r.ma_dk)}</td>
+                        <td class="py-1.5 px-2 font-mono text-[10px] text-slate-600">${escHtml(r.khoa || '')} · ${escHtml(r.plate || '')}</td>
+                        <td colspan="6" class="py-1.5 px-2 text-amber-800">${escHtml(r.error || 'Chưa có GPS')}</td>
+                    </tr>`;
+                }
+                const stBadge = r.is_moving
+                    ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">Đang chạy</span>'
+                    : '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">Đứng yên</span>';
+                return `<tr class="hover:bg-slate-50">
+                    <td class="py-1.5 px-2 text-center font-mono text-slate-400">${i + 1}</td>
+                    <td class="py-1.5 px-2 font-bold text-slate-800">${escHtml(r.hoten || r.ma_dk)}</td>
+                    <td class="py-1.5 px-2 font-mono text-[10px] text-slate-600">${escHtml(r.khoa || '')} · ${escHtml(r.plate || '')}</td>
+                    <td class="py-1.5 px-2 text-center font-mono bg-rose-50/60 font-bold text-rose-800">${escHtml(r.start_time || '')}</td>
+                    <td class="py-1.5 px-2 text-right font-mono bg-rose-50/60 font-bold text-rose-900">${Number(r.start_km || 0).toFixed(2)}</td>
+                    <td class="py-1.5 px-2 text-right font-mono">${Number(r.end_km || 0).toFixed(2)}</td>
+                    <td class="py-1.5 px-2 text-right font-mono bg-rose-50 font-black text-rose-700">${Number(r.segment_km || 0).toFixed(2)} km</td>
+                    <td class="py-1.5 px-2 text-right font-mono text-amber-800">${Number(r.avg_speed_kmh || 0).toFixed(1)}</td>
+                    <td class="py-1.5 px-2 text-center">${stBadge}</td>
+                </tr>`;
+            }).join('');
+            box.classList.remove('hidden');
+        }
+
+        async function calculateBatchErrorSegments(scope) {
+            let targets = [];
+            if (scope === 'all') {
+                targets = _esegVisibleItems().map(({ s }) => s);
+            } else {
+                targets = Array.from(_esegSelectedIdxs).sort((a, b) => a - b).map(i => _esegRejectedSessions[i]).filter(Boolean);
+            }
+            if (!targets.length) {
+                showToast(scope === 'all' ? 'Chưa có phiên cảnh báo nào để tính!' : 'Vui lòng tích chọn ít nhất 1 phiên học!', false);
+                return;
+            }
+            const btnSel = document.getElementById('btn-eseg-calc-selected');
+            const btnAll = document.getElementById('btn-eseg-calc-all');
+            const pBox = document.getElementById('eseg-batch-progress');
+            const pText = document.getElementById('eseg-bprog-text');
+            const pPct = document.getElementById('eseg-bprog-pct');
+            const pBar = document.getElementById('eseg-bprog-bar');
+            const pSub = document.getElementById('eseg-bprog-sub');
+
+            if (btnSel) btnSel.disabled = true;
+            if (btnAll) btnAll.disabled = true;
+            if (pBox) pBox.classList.remove('hidden');
+            if (pText) pText.innerText = `Đang tính ${targets.length} phiên cảnh báo...`;
+            if (pPct) pPct.innerText = '0%';
+            if (pBar) pBar.style.width = '2%';
+            if (pSub) pSub.innerText = '';
+
+            try {
+                const res = await fetch('/api/laixetrungbo/session_segment_km_batch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sessions: targets }),
+                });
+                const d = await safeJson(res);
+                if (!d || !d.success) {
+                    if (d && d.need_config) {
+                        closeModal('lxtb-error-segment-modal');
+                        openCabinSyncModal();
+                    }
+                    throw new Error((d && d.error) || 'Không bắt đầu được tính hàng loạt.');
+                }
+
+                const result = await pollBackgroundJob(d.job_id, (job) => {
+                    const total = job.total || 1;
+                    const done = job.done || 0;
+                    const pct = Math.min(100, Math.round((done / total) * 100));
+                    if (pText) pText.innerText = `${done}/${total} phiên`;
+                    if (pPct) pPct.innerText = `${pct}%`;
+                    if (pBar) pBar.style.width = `${pct}%`;
+                    if (pSub) pSub.innerText = job.message || '';
+                }, 600000);
+
+                const rows = Array.isArray(result.rows) ? result.rows : [];
+                _esegLastBatchRows = rows;
+                rows.forEach(r => { _esegResultsByKey[_esegSessionKey(r)] = r; });
+                if (pPct) pPct.innerText = '100%';
+                if (pBar) pBar.style.width = '100%';
+                if (pText) pText.innerText = result.message || 'Hoàn tất!';
+                _renderEsegBatchSummary(rows, result.message);
+                renderRejectedSessionsList();
+                showToast(result.message || 'Đã tính xong hàng loạt!');
+            } catch (err) {
+                if (pText) pText.innerText = 'Lỗi: ' + err.message;
+                showToast(err.message, false);
+            } finally {
+                if (btnSel) btnSel.disabled = false;
+                if (btnAll) btnAll.disabled = false;
+            }
+        }
+
+        async function exportErrorSegmentsExcel(mode = 'full') {
+            let rows = _esegLastBatchRows.length ? _esegLastBatchRows : Object.values(_esegResultsByKey);
+            if (!rows.length) {
+                showToast('Chưa có kết quả tính nào! Hãy bấm "Tính đã chọn" hoặc "Tính tất cả" trước khi xuất Excel.', false);
+                return;
+            }
+            const isBasic = mode === 'basic';
+            const btns = isBasic
+                ? [document.getElementById('btn-eseg-export-basic'), document.getElementById('btn-eseg-export-basic-sum')]
+                : [document.getElementById('btn-eseg-export-excel'), document.getElementById('btn-eseg-export-excel-sum')];
+            btns.forEach(b => { if (b) b.disabled = true; });
+            try {
+                const res = await fetch('/api/laixetrungbo/export_error_segments_excel', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ rows, mode: isBasic ? 'basic' : 'full' }),
+                });
+                if (!res.ok) {
+                    const errData = await safeJson(res);
+                    throw new Error((errData && errData.error) || 'Lỗi xuất file Excel.');
+                }
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = isBasic ? 'Bao_Cao_Co_Ban_Km_ThoiGian_Loi.xlsx' : 'Bao_Cao_Km_Doan_Loi_GPS.xlsx';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+                showToast(`Đã xuất ${isBasic ? 'Excel cơ bản' : 'Excel chi tiết'} thành công (${rows.length} phiên)!`);
+            } catch (err) {
+                showToast(err.message, false);
+            } finally {
+                btns.forEach(b => { if (b) b.disabled = false; });
+            }
+        }
+
+        function _updateEsegHiddenBtn(hiddenSaved, hiddenInList) {
+            const btn = document.getElementById('btn-eseg-unhide-all');
+            if (!btn) return;
+            const totalSaved = hiddenSaved ? (Number(hiddenSaved.sessions || 0) + Number(hiddenSaved.students || 0)) : Number(hiddenInList || 0);
+            if (totalSaved > 0) {
+                btn.classList.remove('hidden');
+                btn.innerText = `↩️ Khôi phục (${totalSaved})`;
+            } else {
+                btn.classList.add('hidden');
+            }
+        }
+
+        function _pruneRemovedFromEsegUi(removedSessionKeys, removedStudentKeys) {
+            const skSet = new Set(removedSessionKeys || []);
+            const stSet = new Set(removedStudentKeys || []);
+            const isRemoved = (item) => {
+                if (!item) return false;
+                if (skSet.has(_esegSessionKey(item))) return true;
+                const mk = String(item.ma_dk || '').trim();
+                const nm = String(item.hoten || '').trim().toUpperCase();
+                return (mk && stSet.has(mk)) || (nm && stSet.has(nm));
+            };
+            _esegRejectedSessions = _esegRejectedSessions.filter(s => !isRemoved(s));
+            _esegSelectedIdxs.clear();
+            _esegLastBatchRows = _esegLastBatchRows.filter(r => !isRemoved(r));
+            Object.keys(_esegResultsByKey).forEach(k => {
+                if (isRemoved(_esegResultsByKey[k])) delete _esegResultsByKey[k];
+            });
+            const stuCnt = new Set(_esegRejectedSessions.map(s => s.ma_dk || s.hoten).filter(Boolean)).size;
+            const cnt = document.getElementById('eseg-list-count');
+            if (cnt) cnt.innerText = `${stuCnt} HV · ${_esegRejectedSessions.length} phiên`;
+            const sumBox = document.getElementById('eseg-batch-summary-box');
+            if (sumBox && !sumBox.classList.contains('hidden')) {
+                if (_esegLastBatchRows.length) _renderEsegBatchSummary(_esegLastBatchRows, `Tổng hợp ${_esegLastBatchRows.length} phiên cảnh báo`);
+                else sumBox.classList.add('hidden');
+            }
+            renderRejectedSessionsList();
+        }
+
+        async function hideSingleErrorSession(idx) {
+            const s = _esegRejectedSessions[idx];
+            if (!s) return;
+            const key = _esegSessionKey(s);
+            try {
+                const res = await fetch('/api/laixetrungbo/rejected_sessions/hide', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_keys: [key] }),
+                });
+                const d = await safeJson(res);
+                if (!d || !d.success) throw new Error((d && d.error) || 'Không xóa được phiên lỗi.');
+                _pruneRemovedFromEsegUi([key], []);
+                _updateEsegHiddenBtn(d.hidden_saved, 0);
+                showToast(`Đã xóa phiên lỗi của ${s.hoten || s.ma_dk} (${s.ngay || ''})!`);
+            } catch (err) {
+                showToast(err.message, false);
+            }
+        }
+
+        async function hideErrorStudent(idx) {
+            const s = _esegRejectedSessions[idx];
+            if (!s) return;
+            const stuKey = String(s.ma_dk || '').trim() || String(s.hoten || '').trim().toUpperCase();
+            if (!stuKey) return;
+            const stuName = s.hoten || s.ma_dk;
+            const count = _esegRejectedSessions.filter(x => (String(x.ma_dk || '').trim() || String(x.hoten || '').trim().toUpperCase()) === stuKey).length;
+            if (!confirm(`Xóa toàn bộ ${count} phiên lỗi của học viên "${stuName}" khỏi danh sách? (Chỉ ẩn trong App, có thể khôi phục lại bất cứ lúc nào)`)) return;
+            try {
+                const res = await fetch('/api/laixetrungbo/rejected_sessions/hide', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ student_keys: [stuKey] }),
+                });
+                const d = await safeJson(res);
+                if (!d || !d.success) throw new Error((d && d.error) || 'Không xóa được học viên.');
+                _pruneRemovedFromEsegUi([], [stuKey]);
+                _updateEsegHiddenBtn(d.hidden_saved, 0);
+                showToast(`Đã xóa toàn bộ phiên lỗi của ${stuName}!`);
+            } catch (err) {
+                showToast(err.message, false);
+            }
+        }
+
+        async function hideSelectedErrorSessions() {
+            const targets = Array.from(_esegSelectedIdxs).map(i => _esegRejectedSessions[i]).filter(Boolean);
+            if (!targets.length) {
+                showToast('Hãy tick chọn ít nhất 1 phiên lỗi để xóa!', false);
+                return;
+            }
+            if (!confirm(`Xóa ${targets.length} phiên lỗi đã chọn khỏi danh sách? (Chỉ ẩn trong App, có thể khôi phục lại)`)) return;
+            const keys = targets.map(s => _esegSessionKey(s));
+            try {
+                const res = await fetch('/api/laixetrungbo/rejected_sessions/hide', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_keys: keys }),
+                });
+                const d = await safeJson(res);
+                if (!d || !d.success) throw new Error((d && d.error) || 'Không xóa được các phiên đã chọn.');
+                _pruneRemovedFromEsegUi(keys, []);
+                _updateEsegHiddenBtn(d.hidden_saved, 0);
+                showToast(d.message || `Đã xóa ${keys.length} phiên lỗi!`);
+            } catch (err) {
+                showToast(err.message, false);
+            }
+        }
+
+        async function restoreHiddenErrorItems() {
+            if (!confirm('Khôi phục lại tất cả phiên lỗi & học viên lỗi đã xóa/ẩn trước đó?')) return;
+            try {
+                const res = await fetch('/api/laixetrungbo/rejected_sessions/unhide', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ clear_all: true }),
+                });
+                const d = await safeJson(res);
+                if (!d || !d.success) throw new Error((d && d.error) || 'Không khôi phục được.');
+                _updateEsegHiddenBtn({ sessions: 0, students: 0 }, 0);
+                showToast(d.message || 'Đã khôi phục tất cả!');
+                await loadRejectedSessionsList(_esegLastScope || 'all');
+            } catch (err) {
+                showToast(err.message, false);
+            }
+        }
+
+        async function loadRejectedSessionsList(scope = 'active') {
+            const box = document.getElementById('eseg-rejected-list');
+            const cnt = document.getElementById('eseg-list-count');
+            _esegLastScope = scope === 'all' ? 'all' : 'active';
+            const isAll = _esegLastScope === 'all';
+            if (box) box.innerHTML = `<div class="p-4 text-center text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tải danh sách phiên cảnh báo${isAll ? ' từ tất cả TK giáo viên' : ''}...</div>`;
+            try {
+                const url = isAll ? '/api/laixetrungbo/rejected_sessions?scope=all' : '/api/laixetrungbo/rejected_sessions';
+                const res = await fetch(url);
+                const d = await safeJson(res);
+                if (!d || !d.success) {
+                    if (d && d.need_config) {
+                        if (box) box.innerHTML = '<div class="p-4 text-center text-amber-700 font-semibold">Chưa đăng nhập tài khoản laixetrungbo.net. Bấm <button type="button" onclick="closeModal(\'lxtb-error-segment-modal\'); openCabinSyncModal();" class="underline font-extrabold">Kéo Cabin + Cao Tốc</button> để đăng nhập 1 lần.</div>';
+                        if (cnt) cnt.innerText = 'Chưa ĐN';
+                        return;
+                    }
+                    if (box) box.innerHTML = `<div class="p-4 text-center text-rose-600">${escHtml((d && d.error) || 'Không tải được danh sách.')}</div>`;
+                    return;
+                }
+                _esegRejectedSessions = Array.isArray(d.sessions) ? d.sessions : [];
+                _esegSelectedIdxs.clear();
+                _updateEsegHiddenBtn(d.hidden_saved, d.hidden_count);
+                const stCnt = d.student_count || 0;
+                const accNote = (isAll && Array.isArray(d.accounts_checked)) ? ` · ${d.accounts_checked.length} TK GV` : '';
+                if (cnt) cnt.innerText = stCnt ? `${stCnt} HV · ${_esegRejectedSessions.length} phiên${accNote}` : `${_esegRejectedSessions.length} phiên${accNote}`;
+                renderRejectedSessionsList();
+            } catch (e) {
+                if (box) box.innerHTML = `<div class="p-4 text-center text-rose-600">Lỗi kết nối: ${escHtml(e.message)}</div>`;
+            }
+        }
+
+        function pickRejectedSession(idx) {
+            const s = _esegRejectedSessions[idx];
+            if (!s) return;
+            _esegCurrentPlate = s.plate || '';
+            _esegCurrentAccountUser = s.account_user || '';
+            const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+            setVal('eseg-ma-dk', s.ma_dk);
+            setVal('eseg-cccd', s.cccd);
+            setVal('eseg-ngay', s.ngay);
+            setVal('eseg-login', String(s.login_at || '').replace(' ', 'T'));
+            setVal('eseg-logout', String(s.logout_at || '').replace(' ', 'T'));
+            setVal('eseg-start', '');
+            setVal('eseg-end', '');
+            calculateErrorSegmentKm();
+        }
+
+        async function calculateErrorSegmentKm() {
+            const btn = document.getElementById('btn-eseg-calc');
+            const resBox = document.getElementById('eseg-result-box');
+            const payload = {
+                ma_dk: (document.getElementById('eseg-ma-dk')?.value || '').trim(),
+                cccd: (document.getElementById('eseg-cccd')?.value || '').trim(),
+                plate: _esegCurrentPlate,
+                account_user: _esegCurrentAccountUser,
+                ngay: (document.getElementById('eseg-ngay')?.value || '').trim(),
+                login_at: (document.getElementById('eseg-login')?.value || '').trim(),
+                logout_at: (document.getElementById('eseg-logout')?.value || '').trim(),
+                err_start: (document.getElementById('eseg-start')?.value || '').trim(),
+                err_end: (document.getElementById('eseg-end')?.value || '').trim(),
+            };
+            if (!payload.ma_dk || !payload.login_at || !payload.logout_at) {
+                showToast('Vui lòng nhập đầy đủ Mã ĐK, giờ đăng nhập và giờ đăng xuất phiên!', false);
+                return;
+            }
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang tính GPS...</span>';
+            }
+            try {
+                const res = await fetch('/api/laixetrungbo/session_segment_km', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                const d = await safeJson(res);
+                if (!d || !d.success) {
+                    if (d && d.need_config) {
+                        closeModal('lxtb-error-segment-modal');
+                        openCabinSyncModal();
+                    }
+                    throw new Error((d && d.error) || 'Không tính được km đoạn lỗi.');
+                }
+                const a = d.analysis || {};
+                if (!a.has_gps) {
+                    throw new Error(a.error || 'Không tìm thấy tọa độ GPS trong phiên này.');
+                }
+                if (a.start_time && !payload.err_start) {
+                    const sEl = document.getElementById('eseg-start');
+                    if (sEl) sEl.value = a.requested_start || a.start_time;
+                }
+                if (a.end_time && !payload.err_end) {
+                    const eEl = document.getElementById('eseg-end');
+                    if (eEl) eEl.value = a.requested_end || a.end_time;
+                }
+                if (resBox) resBox.classList.remove('hidden');
+                const matchedMeta = _esegRejectedSessions.find(s =>
+                    s.ma_dk === payload.ma_dk && (s.login_at || '').replace(' ', 'T') === payload.login_at.replace(' ', 'T')
+                ) || {};
+                const singleKey = _esegSessionKey({ ma_dk: payload.ma_dk, plate: payload.plate || matchedMeta.plate || '', login_at: payload.login_at.replace('T', ' ') });
+                _esegResultsByKey[singleKey] = {
+                    ...matchedMeta,
+                    ma_dk: payload.ma_dk,
+                    cccd: payload.cccd,
+                    plate: payload.plate || matchedMeta.plate || '',
+                    ngay: payload.ngay,
+                    login_at: payload.login_at.replace('T', ' '),
+                    logout_at: payload.logout_at.replace('T', ' '),
+                    has_gps: true,
+                    start_time: a.start_time,
+                    end_time: a.end_time,
+                    start_km: a.start_km,
+                    end_km: a.end_km,
+                    segment_km: a.segment_km,
+                    total_gps_km: a.total_gps_km,
+                    total_points: a.total_points,
+                    duration_seconds: a.duration_seconds,
+                    avg_speed_kmh: a.avg_speed_kmh,
+                    max_speed_kmh: a.max_speed_kmh,
+                    is_moving: a.is_moving,
+                };
+                renderRejectedSessionsList();
+                const setText = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+                setText('eseg-val-km', `${Number(a.segment_km || 0).toFixed(2)} km`);
+                const mins = Math.floor((a.duration_seconds || 0) / 60);
+                const secs = (a.duration_seconds || 0) % 60;
+                setText('eseg-val-dur', `Thời lượng: ${mins}p ${secs}s`);
+                setText('eseg-val-range', `${Number(a.start_km || 0).toFixed(2)} → ${Number(a.end_km || 0).toFixed(2)} km`);
+                setText('eseg-val-times', `${a.start_time || ''} → ${a.end_time || ''}`);
+                setText('eseg-val-speed', `TB ${Number(a.avg_speed_kmh || 0).toFixed(1)} · Max ${Number(a.max_speed_kmh || 0).toFixed(1)} km/h`);
+                setText('eseg-val-minspeed', `Min ${Number(a.min_speed_kmh || 0).toFixed(1)} · Dừng ${Number(a.stationary_pct || 0).toFixed(0)}%`);
+                setText('eseg-val-state', a.is_moving ? '🚗 Đang chạy' : '🛑 Đứng yên');
+                setText('eseg-val-totalgps', `Cả phiên GPS: ${Number(a.total_gps_km || 0).toFixed(2)} km (${a.total_points || 0} điểm)`);
+                setText('eseg-pts-count', `${a.segment_points_count || 0} điểm trong đoạn lỗi`);
+
+                const tbody = document.getElementById('eseg-checkpoints-tbody');
+                const cps = Array.isArray(a.checkpoints) ? a.checkpoints : [];
+                if (tbody) {
+                    tbody.innerHTML = cps.map(c => `<tr>
+                        <td class="py-1.5 px-2.5 text-slate-700">${escHtml(c.time)}</td>
+                        <td class="py-1.5 px-2.5 text-right font-bold text-slate-900">${Number(c.cum_km || 0).toFixed(2)} km</td>
+                        <td class="py-1.5 px-2.5 text-right text-amber-700 font-bold">${Number(c.speed_kmh || 0).toFixed(1)} km/h</td>
+                        <td class="py-1.5 px-2.5 text-right text-slate-500">${Number(c.lat || 0).toFixed(5)}, ${Number(c.lng || 0).toFixed(5)}</td>
+                    </tr>`).join('');
+                }
+                showToast(`Đoạn lỗi chạy ${Number(a.segment_km || 0).toFixed(2)} km (TB ${Number(a.avg_speed_kmh || 0).toFixed(1)} km/h)!`);
+            } catch (err) {
+                showToast(err.message, false);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-calculator"></i><span>Tính Km đoạn lỗi ngay</span>';
+                }
             }
         }
 

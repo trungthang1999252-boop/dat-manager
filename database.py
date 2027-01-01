@@ -383,9 +383,18 @@ class StudentDatabase:
                         u_sync = str(u.get('cabin_web_sync_at') or '')
                         s_phien_len = len(s.get('cabin_phien') or [])
                         u_phien_len = len(u.get('cabin_phien') or [])
-                        if (not u.get('cabin_web_synced')) or (s_sec > u_sec) or (s_sec == u_sec and (s_phien_len > u_phien_len or s_sync > u_sync)):
+                        def _ts_key(val):
+                            try:
+                                if '/' in val:
+                                    return datetime.strptime(val[:19], '%d/%m/%Y %H:%M:%S').timestamp()
+                                return datetime.strptime(val[:19], '%Y-%m-%d %H:%M:%S').timestamp()
+                            except Exception:
+                                return 0.0
+                        s_ts = _ts_key(s_sync)
+                        u_ts = _ts_key(u_sync)
+                        if (not u.get('cabin_web_synced')) or (s_ts > u_ts) or (s_ts == u_ts and (s_sec > u_sec or (s_sec == u_sec and s_phien_len > u_phien_len))):
                             for cf in (
-                                'cabin_web_synced', 'cabin_web_sync_at', 'cabin_gio_str', 'cabin_seconds',
+                                'cabin_web_synced', 'cabin_web_sync_at', 'cabin_source', 'cabin_gio_str', 'cabin_seconds',
                                 'cabin_threshold_seconds', 'cabin_hours', 'cabin_bai_hoan_thanh', 'cabin_bai_count',
                                 'cabin_sessions_count', 'cabin_dat', 'cabin_last_session_end', 'cabin_ghi_chu',
                                 'cabin_phien', 'caotoc_applies', 'caotoc_gio_str', 'caotoc_seconds', 'caotoc_hours',
@@ -870,7 +879,7 @@ class StudentDatabase:
                         # Bảo vệ dữ liệu Cabin & Cao tốc đã đồng bộ từ laixetrungbo.net
                         # khỏi bị các lệnh /dat hoặc /lythuyet ghi đè rỗng/0/False
                         if k in (
-                            'cabin_web_synced', 'cabin_web_sync_at', 'cabin_gio_str', 'cabin_seconds',
+                            'cabin_web_synced', 'cabin_web_sync_at', 'cabin_source', 'cabin_gio_str', 'cabin_seconds',
                             'cabin_threshold_seconds', 'cabin_hours', 'cabin_bai_hoan_thanh', 'cabin_bai_count',
                             'cabin_sessions_count', 'cabin_dat', 'cabin_last_session_end', 'cabin_ghi_chu',
                             'cabin_phien', 'caotoc_applies', 'caotoc_gio_str', 'caotoc_seconds', 'caotoc_hours',

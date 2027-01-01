@@ -4404,14 +4404,18 @@ def save_laixetrungbo_config_api():
     data = request.get_json(silent=True) or {}
     user = str(data.get('user') or data.get('userEmail') or '').strip()
     password = str(data.get('password') or '')
+    note = data.get('note')
+    if note is not None:
+        note = str(note).strip()
     base_url = str(data.get('base_url') or laixetrungbo_service.DEFAULT_BASE_URL).strip()
 
     if not user:
         return jsonify({'success': False, 'error': 'Vui lòng nhập CCCD hoặc Email đăng nhập laixetrungbo.net!'}), 400
     if not password:
-        existing_cfg = laixetrungbo_service.load_laixetrungbo_config()
-        if existing_cfg.get('user') == user and existing_cfg.get('password'):
-            password = existing_cfg['password']
+        saved_accs = laixetrungbo_service.list_laixetrungbo_accounts(include_passwords=True)
+        matched_acc = next((a for a in saved_accs if a['user'].lower() == user.lower() and a.get('password')), None)
+        if matched_acc:
+            password = matched_acc['password']
         else:
             return jsonify({'success': False, 'error': 'Vui lòng nhập mật khẩu đăng nhập laixetrungbo.net!'}), 400
 
@@ -4430,6 +4434,8 @@ def save_laixetrungbo_config_api():
         base_url=login_res.get('base_url', base_url),
         display_name=login_res.get('display_name', ''),
         role=login_res.get('role', ''),
+        note=note,
+        set_active=True,
     )
     os.environ['LAIXETRUNGBO_USER'] = saved.get('user', '')
     os.environ['LAIXETRUNGBO_PASS'] = password
@@ -4489,10 +4495,123 @@ def save_laixetrungbo_config_api():
         'connected': True,
         'configured': True,
         'user': saved.get('user', ''),
+        'active_user': saved.get('user', ''),
         'base_url': saved.get('base_url', ''),
         'display_name': saved.get('display_name', ''),
         'role': saved.get('role', ''),
-        'message': f"Đã kết nối thành công tới laixetrungbo.net ({saved.get('display_name') or saved.get('user')})!",
+        'accounts': laixetrungbo_service.list_laixetrungbo_accounts(include_passwords=False),
+        'message': f"Đã lưu & kết nối thành công tới laixetrungbo.net ({saved.get('display_name') or saved.get('user')})!",
+    })
+
+
+@app.route('/api/laixetrungbo/accounts', methods=['GET'])
+def laixetrungbo_accounts_list_api():
+    status = laixetrungbo_service.get_public_config_status()
+    return jsonify({
+        'success': True,
+        'active_user': status.get('active_user', ''),
+        'accounts': status.get('accounts', []),
+    })
+
+
+@app.route('/api/laixetrungbo/accounts/switch', methods=['POST'])
+def laixetrungbo_accounts_switch_api():
+    data = request.get_json(silent=True) or {}
+    user = str(data.get('user') or '').strip()
+    if not user:
+        return jsonify({'success': False, 'error': 'Thiếu tài khoản giáo viên cần chuyển.'}), 400
+    res = laixetrungbo_service.switch_laixetrungbo_account(user)
+    if not res.get('success'):
+        return jsonify(res), 404 if res.get('not_found') else 400
+    db.log_audit(
+        'laixetrungbo_switch',
+        target=res.get('user', user),
+        detail=f"Chuyển sang TK {res.get('display_name') or res.get('user')}",
+        ip=_get_client_ip(),
+    )
+    return jsonify(res)
+
+
+@app.route('/api/laixetrungbo/accounts/delete', methods=['POST'])
+def laixetrungbo_accounts_delete_api():
+    data = request.get_json(silent=True) or {}
+    user = str(data.get('user') or '').strip()
+    if not user:
+        return jsonify({'success': False, 'error': 'Thiếu tài khoản giáo viên cần xóa.'}), 400
+    res = laixetrungbo_service.delete_laixetrungbo_account(user)
+    if not res.get('success'):
+        return jsonify(res), 404 if res.get('not_found') else 400
+    db.log_audit('laixetrungbo_delete_acc', target=user, detail='Xóa TK giáo viên khỏi danh sách đã lưu', ip=_get_client_ip())
+    return jsonify(res)
+
+
+@app.route('/api/laixetrungbo/accounts/import_students', methods=['POST'])
+def laixetrungbo_accounts_import_students_api():
+    data = request.get_json(silent=True) or {}
+    target_user = str(data.get('user') or '').strip()
+    cur_cfg = laixetrungbo_service.load_laixetrungbo_config()
+    if target_user and target_user.lower() != (cur_cfg.get('user') or '').lower():
+        sw = laixetrungbo_service.switch_laixetrungbo_account(target_user)
+        if not sw.get('success'):
+            return jsonify(sw), 404 if sw.get('not_found') else 400
+        cur_cfg = laixetrungbo_service.load_laixetrungbo_config()
+
+    if not (cur_cfg.get('user') and cur_cfg.get('password')):
+        return jsonify({'success': False, 'need_config': True, 'error': 'Chưa cấu hình tài khoản laixetrungbo.net.'}), 400
+
+    svc = laixetrungbo_service.get_service()
+    res = svc.list_my_students()
+    if not res.get('success'):
+        return jsonify({'success': False, 'error': res.get('error') or 'Không tải được danh sách học viên.'}), 502
+
+    remote_students = res.get('students') or []
+    teacher_name = cur_cfg.get('display_name') or cur_cfg.get('user')
+    added = 0
+    updated = 0
+    for rs in remote_students:
+        if not isinstance(rs, dict):
+            continue
+        hoten = str(rs.get('hoten') or '').strip()
+        cccd = laixetrungbo_service.clean_cccd(rs.get('cccd'))
+        mahv = str(rs.get('mahv') or '').strip()
+        if not (hoten or cccd or mahv):
+            continue
+        existing = (db.find_student(cccd) if cccd else None) or (db.get_by_id(mahv) if mahv else None) or (db.find_student(hoten) if hoten else None)
+        payload = {
+            'mahv': mahv or (existing.get('mahv') if existing else ''),
+            'cccd': cccd or (existing.get('cccd') if existing else ''),
+            'hoten': hoten or (existing.get('hoten') if existing else ''),
+            'khoa': str(rs.get('khoa') or '').strip(),
+            'hang': str(rs.get('hang') or '').strip(),
+            'ngaysinh': str(rs.get('ngaysinh') or '').strip(),
+        }
+        if not existing:
+            payload['giaovien'] = teacher_name
+            added += 1
+        else:
+            if teacher_name and not existing.get('giaovien'):
+                payload['giaovien'] = teacher_name
+            updated += 1
+        db.upsert_student(payload, auto_save=False)
+
+    if added or updated:
+        try:
+            db._save()
+        except Exception:
+            pass
+        on_database_change()
+        broadcast_live_event('students_bulk_updated', {'count': added + updated})
+
+    msg = f"Đã kéo {len(remote_students)} HV từ TK {teacher_name} (thêm mới {added}, cập nhật {updated})."
+    db.log_audit('lxtb_import_students', target=teacher_name, detail=msg, ip=_get_client_ip())
+    return jsonify({
+        'success': True,
+        'teacher': teacher_name,
+        'active_user': cur_cfg.get('user', ''),
+        'total_remote': len(remote_students),
+        'added': added,
+        'updated': updated,
+        'message': msg,
     })
 
 
@@ -4891,6 +5010,495 @@ def laixetrungbo_download_zip_api(course_slug):
     if not target or not os.path.isfile(target):
         return jsonify({'success': False, 'error': 'Chưa có gói ZIP cho khóa này.'}), 404
     return send_file(target, as_attachment=True, download_name=zip_name)
+
+
+def _parse_rejected_sessions_dt(dt, account_user='', account_name=''):
+    def _fmt_reasons(raw_reasons, fallback_rules=''):
+        if isinstance(raw_reasons, list):
+            parts = []
+            for r in raw_reasons:
+                if isinstance(r, dict):
+                    txt = str(r.get('text') or r.get('reason') or r.get('rule') or '').strip()
+                    if txt:
+                        parts.append(txt)
+                elif r:
+                    parts.append(str(r).strip())
+            if parts:
+                return '; '.join(parts)
+        if isinstance(raw_reasons, str) and raw_reasons.strip():
+            return raw_reasons.strip()
+        if isinstance(fallback_rules, list):
+            return ', '.join(str(x) for x in fallback_rules if x)
+        return str(fallback_rules or '').strip()
+
+    totals = dt.get('totals') if isinstance(dt, dict) and isinstance(dt.get('totals'), dict) else {}
+    sessions = []
+    student_count = 0
+
+    if isinstance(dt, dict) and isinstance(dt.get('students'), list):
+        student_count = len(dt['students'])
+        for st in dt['students']:
+            if not isinstance(st, dict):
+                continue
+            ma_dk = str(st.get('maDK') or st.get('ma_dk') or '').strip()
+            hoten = str(st.get('hoTen') or st.get('hoten') or st.get('studentName') or '').strip()
+            khoa = str(st.get('khoa') or st.get('courseName') or '').strip()
+            st_cccd = laixetrungbo_service.clean_cccd(st.get('cccd') or '')
+            if not st_cccd and ma_dk:
+                local_st = db.get_by_id(ma_dk)
+                if local_st:
+                    st_cccd = laixetrungbo_service.clean_cccd(local_st.get('cccd') or '')
+            st_sessions = st.get('sessions') if isinstance(st.get('sessions'), list) else []
+            for it in st_sessions:
+                if not isinstance(it, dict):
+                    continue
+                login_at = str(it.get('loginAt') or it.get('thoiDiemDangNhap') or '').strip()
+                logout_at = str(it.get('ra') or it.get('logoutAt') or it.get('thoiDiemDangXuat') or '').strip()
+                ngay = str(it.get('ngay') or '').strip()[:10] or (login_at[:10] if len(login_at) >= 10 else '')
+                sessions.append({
+                    'hoten': hoten,
+                    'cccd': st_cccd,
+                    'ma_dk': ma_dk,
+                    'khoa': khoa,
+                    'plate': str(it.get('bienSo') or it.get('plate') or '').strip(),
+                    'ten_gv': str(it.get('tenGv') or it.get('tenGiaoVien') or account_name or '').strip(),
+                    'account_user': account_user,
+                    'account_name': account_name,
+                    'ngay': ngay,
+                    'login_at': login_at,
+                    'logout_at': logout_at,
+                    'tong_km': round(laixetrungbo_service.parse_float_safe(it.get('tongKm') or it.get('tong_km'), 0.0), 2),
+                    'tong_giay': int(round(laixetrungbo_service.parse_float_safe(it.get('tongGiay') or it.get('tong_giay'), 0))),
+                    'dup_frames': int(round(laixetrungbo_service.parse_float_safe(it.get('dupFrames') or it.get('dup_frames'), 0))),
+                    'total_frames': int(round(laixetrungbo_service.parse_float_safe(it.get('totalFrames') or it.get('total_frames'), 0))),
+                    'reasons': _fmt_reasons(it.get('reasons'), it.get('rules')),
+                })
+    else:
+        raw_items = []
+        if isinstance(dt, list):
+            raw_items = dt
+        elif isinstance(dt, dict):
+            for k in ('sessions', 'rows', 'items', 'list', 'data'):
+                if isinstance(dt.get(k), list):
+                    raw_items = dt[k]
+                    break
+        seen_students = set()
+        for it in raw_items:
+            if not isinstance(it, dict):
+                continue
+            login_at = str(it.get('loginAt') or it.get('thoiDiemDangNhap') or '').strip()
+            logout_at = str(it.get('ra') or it.get('logoutAt') or it.get('thoiDiemDangXuat') or '').strip()
+            ngay = str(it.get('ngay') or '').strip()[:10] or (login_at[:10] if len(login_at) >= 10 else '')
+            ma_dk = str(it.get('maDK') or it.get('ma_dk') or '').strip()
+            hoten = str(it.get('hoTen') or it.get('hoten') or it.get('studentName') or '').strip()
+            if ma_dk or hoten:
+                seen_students.add(ma_dk or hoten)
+            sessions.append({
+                'hoten': hoten,
+                'cccd': laixetrungbo_service.clean_cccd(it.get('cccd') or ''),
+                'ma_dk': ma_dk,
+                'khoa': str(it.get('khoa') or '').strip(),
+                'plate': str(it.get('bienSo') or it.get('plate') or '').strip(),
+                'ten_gv': str(it.get('tenGv') or account_name or '').strip(),
+                'account_user': account_user,
+                'account_name': account_name,
+                'ngay': ngay,
+                'login_at': login_at,
+                'logout_at': logout_at,
+                'tong_km': round(laixetrungbo_service.parse_float_safe(it.get('tongKm') or it.get('tong_km'), 0.0), 2),
+                'tong_giay': int(round(laixetrungbo_service.parse_float_safe(it.get('tongGiay') or it.get('tong_giay'), 0))),
+                'dup_frames': int(round(laixetrungbo_service.parse_float_safe(it.get('dupFrames') or it.get('dup_frames'), 0))),
+                'total_frames': int(round(laixetrungbo_service.parse_float_safe(it.get('totalFrames') or it.get('total_frames'), 0))),
+                'reasons': _fmt_reasons(it.get('reasons'), it.get('rules')),
+            })
+        student_count = len(seen_students)
+
+    return sessions, student_count, totals
+
+
+@app.route('/api/laixetrungbo/rejected_sessions', methods=['GET'])
+def laixetrungbo_rejected_sessions_api():
+    scope = str(request.args.get('scope') or 'active').strip().lower()
+    include_hidden = str(request.args.get('include_hidden') or '0').strip().lower() in ('1', 'true', 'yes')
+    hidden_items = laixetrungbo_service.load_hidden_error_items()
+
+    def _filter_hidden(raw_sessions):
+        if include_hidden:
+            return raw_sessions, 0
+        kept = []
+        hidden_cnt = 0
+        for s in raw_sessions:
+            if laixetrungbo_service.is_error_session_hidden(s, hidden_items):
+                hidden_cnt += 1
+            else:
+                kept.append(s)
+        return kept, hidden_cnt
+
+    if scope == 'all':
+        saved_accs = laixetrungbo_service.list_laixetrungbo_accounts(include_passwords=True)
+        if not saved_accs:
+            return jsonify({
+                'success': False,
+                'need_config': True,
+                'error': 'Chưa cấu hình tài khoản đăng nhập laixetrungbo.net.',
+            }), 400
+        merged_sessions = []
+        seen_sess = set()
+        accounts_checked = []
+        accounts_failed = []
+        for acc in saved_accs:
+            au = acc.get('user', '')
+            an = acc.get('display_name') or au
+            cli = laixetrungbo_service.get_service_for_account(au)
+            if cli is None:
+                accounts_failed.append({'user': au, 'error': 'Thiếu mật khẩu'})
+                continue
+            r = cli.get_rejected_sessions()
+            if not r.get('success'):
+                accounts_failed.append({'user': au, 'name': an, 'error': r.get('error') or 'Lỗi tải'})
+                continue
+            sess_list, st_cnt, _ = _parse_rejected_sessions_dt(r.get('DT'), account_user=au, account_name=an)
+            accounts_checked.append({'user': au, 'name': an, 'student_count': st_cnt, 'session_count': len(sess_list)})
+            for s in sess_list:
+                dk = (s.get('ma_dk') or '', s.get('plate') or '', s.get('login_at') or '')
+                if dk in seen_sess:
+                    continue
+                seen_sess.add(dk)
+                merged_sessions.append(s)
+        filtered_sessions, hidden_cnt = _filter_hidden(merged_sessions)
+        seen_students = {s.get('ma_dk') or s.get('hoten') for s in filtered_sessions if s.get('ma_dk') or s.get('hoten')}
+        filtered_sessions.sort(key=lambda x: (x.get('login_at') or ''), reverse=True)
+        return jsonify({
+            'success': bool(accounts_checked),
+            'error': None if accounts_checked else 'Không tải được phiên cảnh báo từ tài khoản nào.',
+            'scope': 'all',
+            'total': len(filtered_sessions),
+            'student_count': len(seen_students),
+            'hidden_count': hidden_cnt,
+            'hidden_saved': {'sessions': len(hidden_items['sessions']), 'students': len(hidden_items['students'])},
+            'accounts_checked': accounts_checked,
+            'accounts_failed': accounts_failed,
+            'sessions': filtered_sessions,
+        })
+
+    cfg = laixetrungbo_service.load_laixetrungbo_config()
+    if not (cfg.get('user') and cfg.get('password')):
+        return jsonify({
+            'success': False,
+            'need_config': True,
+            'error': 'Chưa cấu hình tài khoản đăng nhập laixetrungbo.net.',
+        }), 400
+    svc = laixetrungbo_service.get_service()
+    res = svc.get_rejected_sessions()
+    if not res.get('success'):
+        return jsonify({'success': False, 'error': res.get('error') or 'Không tải được danh sách phiên cảnh báo.'}), 502
+
+    sessions, _, totals = _parse_rejected_sessions_dt(
+        res.get('DT'),
+        account_user=cfg.get('user', ''),
+        account_name=cfg.get('display_name') or cfg.get('user', ''),
+    )
+    filtered_sessions, hidden_cnt = _filter_hidden(sessions)
+    seen_students = {s.get('ma_dk') or s.get('hoten') for s in filtered_sessions if s.get('ma_dk') or s.get('hoten')}
+    filtered_sessions.sort(key=lambda x: (x.get('login_at') or ''), reverse=True)
+    return jsonify({
+        'success': True,
+        'scope': 'active',
+        'total': len(filtered_sessions),
+        'student_count': len(seen_students),
+        'hidden_count': hidden_cnt,
+        'hidden_saved': {'sessions': len(hidden_items['sessions']), 'students': len(hidden_items['students'])},
+        'totals': totals,
+        'sessions': filtered_sessions,
+    })
+
+
+@app.route('/api/laixetrungbo/rejected_sessions/hide', methods=['POST'])
+def laixetrungbo_rejected_sessions_hide_api():
+    data = request.get_json(silent=True) or {}
+    session_keys = data.get('session_keys') or []
+    student_keys = data.get('student_keys') or []
+    if not isinstance(session_keys, list):
+        session_keys = []
+    if not isinstance(student_keys, list):
+        student_keys = []
+    if not session_keys and not student_keys:
+        return jsonify({'success': False, 'error': 'Chưa chọn phiên hoặc học viên cần xóa.'}), 400
+    saved = laixetrungbo_service.add_hidden_error_items(session_keys=session_keys, student_keys=student_keys)
+    db.log_audit(
+        'lxtb_hide_error_items',
+        target=f"{len(session_keys)} phiên / {len(student_keys)} HV",
+        detail='Ẩn phiên/học viên lỗi không thuộc giáo viên trong App',
+        ip=_get_client_ip(),
+    )
+    return jsonify({
+        'success': True,
+        'hidden_saved': {'sessions': len(saved['sessions']), 'students': len(saved['students'])},
+        'message': f"Đã xóa {len(session_keys)} phiên"
+                   + (f" và {len(student_keys)} học viên" if student_keys else "")
+                   + " khỏi danh sách (chỉ ẩn trong App).",
+    })
+
+
+@app.route('/api/laixetrungbo/rejected_sessions/unhide', methods=['POST'])
+def laixetrungbo_rejected_sessions_unhide_api():
+    data = request.get_json(silent=True) or {}
+    clear_all = bool(data.get('clear_all'))
+    session_keys = data.get('session_keys') or []
+    student_keys = data.get('student_keys') or []
+    saved = laixetrungbo_service.clear_hidden_error_items(
+        session_keys=session_keys if isinstance(session_keys, list) else [],
+        student_keys=student_keys if isinstance(student_keys, list) else [],
+        clear_all=clear_all,
+    )
+    db.log_audit(
+        'lxtb_unhide_error_items',
+        target='all' if clear_all else f"{len(session_keys)} phiên / {len(student_keys)} HV",
+        detail='Khôi phục phiên/học viên lỗi đã ẩn',
+        ip=_get_client_ip(),
+    )
+    return jsonify({
+        'success': True,
+        'hidden_saved': {'sessions': len(saved['sessions']), 'students': len(saved['students'])},
+        'message': 'Đã khôi phục toàn bộ phiên & học viên lỗi đã ẩn!' if clear_all else 'Đã khôi phục mục đã chọn!',
+    })
+
+
+@app.route('/api/laixetrungbo/session_segment_km', methods=['POST'])
+def laixetrungbo_session_segment_km_api():
+    cfg = laixetrungbo_service.load_laixetrungbo_config()
+    if not (cfg.get('user') and cfg.get('password')):
+        return jsonify({
+            'success': False,
+            'need_config': True,
+            'error': 'Chưa cấu hình tài khoản đăng nhập laixetrungbo.net.',
+        }), 400
+    data = request.get_json(silent=True) or {}
+    ma_dk = str(data.get('ma_dk') or data.get('maDK') or '').strip()
+    ngay = str(data.get('ngay') or '').strip()
+    login_at = str(data.get('login_at') or data.get('loginAt') or '').strip()
+    logout_at = str(data.get('logout_at') or data.get('logoutAt') or '').strip()
+    err_start = str(data.get('err_start') or '').strip()
+    err_end = str(data.get('err_end') or '').strip()
+    cccd = laixetrungbo_service.clean_cccd(data.get('cccd') or '')
+    plate = str(data.get('plate') or data.get('bienSo') or '').strip()
+
+    if not ma_dk or not login_at or not logout_at:
+        return jsonify({
+            'success': False,
+            'error': 'Thiếu thông tin phiên học (ma_dk, login_at, logout_at).',
+        }), 400
+
+    account_user = str(data.get('account_user') or '').strip()
+    svc = (laixetrungbo_service.get_service_for_account(account_user) if account_user else None) or laixetrungbo_service.get_service()
+    res = svc.analyze_error_segment(
+        ma_dk=ma_dk,
+        ngay=ngay,
+        login_at=login_at,
+        logout_at=logout_at,
+        err_start=err_start,
+        err_end=err_end,
+        cccd=cccd,
+        plate=plate,
+    )
+    if not res.get('success'):
+        return jsonify({'success': False, 'error': res.get('error') or 'Không phân tích được đoạn GPS lỗi.'}), 502
+    return jsonify(res)
+
+
+@app.route('/api/laixetrungbo/session_segment_km_batch', methods=['POST'])
+def laixetrungbo_session_segment_km_batch_api():
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    cfg = laixetrungbo_service.load_laixetrungbo_config()
+    if not (cfg.get('user') and cfg.get('password')):
+        return jsonify({
+            'success': False,
+            'need_config': True,
+            'error': 'Chưa cấu hình tài khoản đăng nhập laixetrungbo.net.',
+        }), 400
+
+    data = request.get_json(silent=True) or {}
+    sessions_in = data.get('sessions') or []
+    if not isinstance(sessions_in, list) or not sessions_in:
+        return jsonify({'success': False, 'error': 'Vui lòng chọn ít nhất 1 phiên học để tính!'}), 400
+
+    svc = laixetrungbo_service.get_service()
+    total = len(sessions_in)
+
+    def _run_batch(progress_cb):
+        results_map = {}
+        done_count = 0
+        ok_count = 0
+        fail_count = 0
+        total_seg_km = 0.0
+        lock = threading.Lock()
+
+        def _work(idx, s):
+            nonlocal done_count, ok_count, fail_count, total_seg_km
+            ma_dk = str(s.get('ma_dk') or s.get('maDK') or '').strip()
+            cccd = laixetrungbo_service.clean_cccd(s.get('cccd') or '')
+            plate = str(s.get('plate') or s.get('bienSo') or '').strip()
+            ngay = str(s.get('ngay') or '').strip()
+            login_at = str(s.get('login_at') or s.get('loginAt') or '').strip()
+            logout_at = str(s.get('logout_at') or s.get('logoutAt') or '').strip()
+            err_start = str(s.get('err_start') or '').strip()
+            err_end = str(s.get('err_end') or '').strip()
+            hoten = str(s.get('hoten') or s.get('hoTen') or ma_dk).strip()
+
+            base_row = {
+                'hoten': hoten,
+                'khoa': str(s.get('khoa') or '').strip(),
+                'cccd': cccd,
+                'ma_dk': ma_dk,
+                'plate': plate,
+                'ten_gv': str(s.get('ten_gv') or '').strip(),
+                'ngay': ngay,
+                'login_at': login_at,
+                'logout_at': logout_at,
+                'tong_km': round(laixetrungbo_service.parse_float_safe(s.get('tong_km'), 0.0), 2),
+                'tong_giay': int(round(laixetrungbo_service.parse_float_safe(s.get('tong_giay'), 0))),
+                'reasons': str(s.get('reasons') or '').strip(),
+                'has_gps': False,
+                'error': '',
+            }
+            try:
+                acc_u = str(s.get('account_user') or '').strip()
+                row_svc = (laixetrungbo_service.get_service_for_account(acc_u) if acc_u else None) or svc
+                r = row_svc.analyze_error_segment(
+                    ma_dk=ma_dk,
+                    ngay=ngay,
+                    login_at=login_at,
+                    logout_at=logout_at,
+                    err_start=err_start,
+                    err_end=err_end,
+                    cccd=cccd,
+                    plate=plate,
+                )
+                if r.get('success') and isinstance(r.get('analysis'), dict) and r['analysis'].get('has_gps'):
+                    a = r['analysis']
+                    base_row.update({
+                        'has_gps': True,
+                        'start_time': a.get('start_time', ''),
+                        'end_time': a.get('end_time', ''),
+                        'requested_start': a.get('requested_start', ''),
+                        'requested_end': a.get('requested_end', ''),
+                        'start_km': a.get('start_km', 0.0),
+                        'end_km': a.get('end_km', 0.0),
+                        'segment_km': a.get('segment_km', 0.0),
+                        'total_gps_km': a.get('total_gps_km', 0.0),
+                        'total_points': a.get('total_points', 0),
+                        'segment_points_count': a.get('segment_points_count', 0),
+                        'duration_seconds': a.get('duration_seconds', 0),
+                        'avg_speed_kmh': a.get('avg_speed_kmh', 0.0),
+                        'min_speed_kmh': a.get('min_speed_kmh', 0.0),
+                        'max_speed_kmh': a.get('max_speed_kmh', 0.0),
+                        'stationary_pct': a.get('stationary_pct', 0.0),
+                        'is_moving': bool(a.get('is_moving')),
+                    })
+                else:
+                    base_row['error'] = (r.get('error') or (r.get('analysis') or {}).get('error') or 'Không có dữ liệu GPS')
+            except Exception as ex:
+                base_row['error'] = str(ex)
+
+            with lock:
+                done_count += 1
+                if base_row['has_gps']:
+                    ok_count += 1
+                    total_seg_km += float(base_row.get('segment_km') or 0.0)
+                else:
+                    fail_count += 1
+                cur_d = done_count
+            progress_cb(
+                done=cur_d,
+                total=total,
+                current=hoten,
+                message=f"[{cur_d}/{total}] {hoten} ({plate}) — {'OK ' + str(base_row.get('segment_km', 0)) + ' km' if base_row['has_gps'] else 'Lỗi GPS'}",
+            )
+            return idx, base_row
+
+        with ThreadPoolExecutor(max_workers=3) as ex:
+            futs = [ex.submit(_work, i, s) for i, s in enumerate(sessions_in)]
+            for fut in as_completed(futs):
+                i, row = fut.result()
+                results_map[i] = row
+
+        rows = [results_map[i] for i in range(total)]
+        total_seg_km = round(total_seg_km, 2)
+        db.log_audit(
+            'lxtb_segment_batch',
+            target=f"{total} phiên cảnh báo",
+            detail=f"Thành công {ok_count}/{total}, lỗi {fail_count}, tổng km đoạn lỗi: {total_seg_km:.2f} km",
+        )
+        return {
+            'success': ok_count > 0,
+            'error': None if ok_count > 0 else 'Không lấy được tọa độ GPS cho bất kỳ phiên nào đã chọn.',
+            'total': total,
+            'ok_count': ok_count,
+            'fail_count': fail_count,
+            'total_segment_km': total_seg_km,
+            'rows': rows,
+            'message': f"Đã tính {ok_count}/{total} phiên — Tổng Km đoạn lỗi: {total_seg_km:.2f} km"
+                       + (f" ({fail_count} phiên lỗi GPS)" if fail_count else ""),
+        }
+
+    job_id = jobs.start_job('lxtb_segment_batch', _run_batch, total=total, meta={'total': total})
+    return jsonify({'success': True, 'async': True, 'job_id': job_id, 'total': total})
+
+
+@app.route('/api/laixetrungbo/export_error_segments_excel', methods=['POST'])
+def laixetrungbo_export_error_segments_excel_api():
+    data = request.get_json(silent=True) or {}
+    rows = data.get('rows')
+    job_id = str(data.get('job_id') or '').strip()
+    if (not isinstance(rows, list) or not rows) and job_id:
+        j = jobs.get_job(job_id)
+        if j and isinstance(j.get('result'), dict):
+            rows = j['result'].get('rows') or []
+    if not isinstance(rows, list) or not rows:
+        return jsonify({'success': False, 'error': 'Chưa có dữ liệu đoạn lỗi để xuất Excel. Hãy bấm Tính trước!'}), 400
+
+    mode = str(data.get('mode') or 'full').strip().lower()
+    if mode == 'basic':
+        filename = 'Bao_Cao_Co_Ban_Km_ThoiGian_Loi.xlsx'
+        out_path = os.path.join(DOWNLOADS_DIR, filename)
+        laixetrungbo_service.export_error_segments_basic_excel(rows, out_path)
+        db.log_audit('export_error_segments_excel', target=f"{len(rows)} phiên", detail='Xuất Excel cơ bản Km & thời gian lỗi theo học viên', ip=_get_client_ip())
+    else:
+        filename = 'Bao_Cao_Km_Doan_Loi_GPS.xlsx'
+        out_path = os.path.join(DOWNLOADS_DIR, filename)
+        laixetrungbo_service.export_error_segments_excel(rows, out_path)
+        db.log_audit('export_error_segments_excel', target=f"{len(rows)} phiên", detail='Xuất Excel báo cáo Km đoạn lỗi GPS', ip=_get_client_ip())
+    return send_file(
+        out_path,
+        as_attachment=True,
+        download_name=filename,
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    )
+
+
+@app.route('/api/laixetrungbo/cabin_manual_save', methods=['POST'])
+def laixetrungbo_cabin_manual_save_api():
+    data = request.get_json(silent=True) or {}
+    student_key = str(data.get('student_key') or '').strip()
+    raw_cccd = str(data.get('cccd') or '').strip()
+    st, cccd = _resolve_lxtb_target(student_key, raw_cccd)
+    if not st:
+        return jsonify({'success': False, 'error': 'Không tìm thấy học viên để lưu dữ liệu Cabin + Cao tốc!'}), 404
+
+    normalized = laixetrungbo_service.build_manual_cabin_caotoc_payload(data, existing=st, source='manual')
+    updated_st = _apply_lxtb_normalized_to_db(st, cccd or st.get('cccd', ''), normalized, auto_save=True)
+    db.log_audit(
+        'cabin_manual_save',
+        target=updated_st.get('hoten') or student_key,
+        detail=f"Lưu tay Cabin {updated_st.get('cabin_gio_str')} ({updated_st.get('cabin_bai_count')}/8), CT {updated_st.get('caotoc_km')} km",
+        ip=_get_client_ip(),
+    )
+    return jsonify({
+        'success': True,
+        'student': updated_st,
+        'message': f"Đã lưu dữ liệu Cabin + Cao tốc cho {updated_st.get('hoten', 'học viên')}!",
+    })
 
 
 if __name__ == '__main__':

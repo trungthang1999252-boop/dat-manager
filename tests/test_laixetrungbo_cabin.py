@@ -144,6 +144,10 @@ class TestLaixeTrungBoCabin(unittest.TestCase):
             json.dump({"discord_token": "keep-this-token", "app_pin": "keep-this-pin"}, f)
         self.orig_service = laixetrungbo_service._service_instance
         laixetrungbo_service._service_instance = None
+        self.orig_lxtb_env = {
+            k: os.environ.pop(k, None)
+            for k in ("LAIXETRUNGBO_USER", "LAIXETRUNGBO_PASS", "LAIXETRUNGBO_BASE_URL")
+        }
 
         self.orig_app_db = dat_app.db
         self.orig_app_dl = dat_app.DOWNLOADS_DIR
@@ -157,6 +161,11 @@ class TestLaixeTrungBoCabin(unittest.TestCase):
         dat_app.db = self.orig_app_db
         dat_app.DOWNLOADS_DIR = self.orig_app_dl
         laixetrungbo_service._service_instance = self.orig_service
+        for k, v in self.orig_lxtb_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
         (
             database.DATA_DIR,
             database.BACKUP_DIR,
@@ -581,6 +590,435 @@ class TestLaixeTrungBoCabin(unittest.TestCase):
             self.assertIn(r_trav2.status_code, (400, 404))
         finally:
             dat_app.LXTB_MEDIA_DIR = orig_media_dir
+
+    def test_gps_error_segment_analysis_and_routes(self):
+        # Known distance between two Quy Nhon points (~0.63 km)
+        d = laixetrungbo_service.haversine_km(13.806130, 109.208610, 13.807240, 109.214360)
+        self.assertGreater(d, 0.55)
+        self.assertLess(d, 0.72)
+
+        sample_detail_dt = {
+            "points": [
+                {"lat": 13.817290, "lng": 109.147100, "time": "2026-12-21T22:25:00", "speed": 30},
+                {"lat": 13.810000, "lng": 109.170000, "time": "2026-12-21T22:33:10", "speed": 28},
+                {"lat": 13.806130, "lng": 109.208610, "time": "2026-12-21T22:42:08", "speed": 26},
+                {"lat": 13.807240, "lng": 109.214360, "time": "2026-12-21T22:43:32", "speed": 27},
+            ]
+        }
+        res = laixetrungbo_service.analyze_session_gps_segment(
+            sample_detail_dt,
+            err_start="22:33:10",
+            err_end="22:43:39",
+            fallback_date="2026-12-21",
+        )
+        self.assertTrue(res["has_gps"])
+        self.assertEqual(res["total_points"], 4)
+        self.assertEqual(res["segment_points_count"], 3)
+        self.assertGreater(res["segment_km"], 4.0)
+        self.assertTrue(res["is_moving"])
+        self.assertGreater(res["avg_speed_kmh"], 20.0)
+        self.assertEqual(res["start_time"], "22:33:10")
+        self.assertEqual(res["end_time"], "22:43:32")
+        self.assertEqual(len(res["checkpoints"]), 3)
+
+        # Routes without config -> need_config=True
+        with self.client.session_transaction() as sess:
+            sess["dat_authed"] = True
+        r_nc = self.client.get("/api/laixetrungbo/rejected_sessions")
+        self.assertEqual(r_nc.status_code, 400)
+        self.assertTrue(r_nc.get_json().get("need_config"))
+
+        # Routes with config & mocked upstream APIs
+        laixetrungbo_service.save_laixetrungbo_config("052099001044", "pw123")
+        svc = laixetrungbo_service.LaixeTrungBoClient()
+        svc._set_token("tok-gps")
+        rej_resp = _mock_resp(200, {
+            "EC": 0,
+            "DT": {
+                "totals": {"students": 1, "sessions": 1, "rejected": 1},
+                "teachers": [{"id": 260, "name": "Trần Thái Trung Thắng", "kind": "me"}],
+                "students": [{
+                    "maDK": "52001-20261105-000096",
+                    "hoTen": "NGUYỄN TRUNG ĐẠT",
+                    "khoa": "CD_240B",
+                    "sessions": [{
+                        "plate": "76A40337",
+                        "bienSo": "76A40337",
+                        "tenGv": "Nguyễn Duy Trung",
+                        "loginAt": "2026-12-21 19:27:02",
+                        "ra": "2026-12-21 22:43:40",
+                        "tongKm": 108.141,
+                        "tongGiay": 11808,
+                        "dupFrames": 4,
+                        "totalFrames": 42,
+                        "reasons": [{"rule": "frame", "text": "4 ảnh giống hệt nhau / 42 ảnh"}],
+                    }],
+                }],
+            },
+        })
+        status_resp = _mock_resp(200, {
+            "EC": 0,
+            "DT": {"stretches": [{"from": "2026-12-21 22:33:10", "to": "2026-12-21 22:43:40"}]},
+        })
+        detail_resp = _mock_resp(200, {"EC": 0, "DT": sample_detail_dt})
+
+        with patch.object(laixetrungbo_service, "get_service", return_value=svc):
+            with patch.object(svc._session, "request", return_value=rej_resp):
+                r_rej = self.client.get("/api/laixetrungbo/rejected_sessions")
+            self.assertEqual(r_rej.status_code, 200)
+            rj = r_rej.get_json()
+            self.assertEqual(rj["total"], 1)
+            self.assertEqual(rj["student_count"], 1)
+            self.assertEqual(rj["sessions"][0]["ma_dk"], "52001-20261105-000096")
+            self.assertEqual(rj["sessions"][0]["khoa"], "CD_240B")
+            self.assertIn("4 ảnh giống hệt nhau", rj["sessions"][0]["reasons"])
+
+            with patch.object(svc._session, "request", side_effect=[status_resp, detail_resp]):
+                r_seg = self.client.post("/api/laixetrungbo/session_segment_km", json={
+                    "ma_dk": "52001-20261105-000096",
+                    "cccd": "038094008375",
+                    "ngay": "2026-12-21",
+                    "login_at": "2026-12-21T19:27:02",
+                    "logout_at": "2026-12-21T22:43:40",
+                })
+            self.assertEqual(r_seg.status_code, 200)
+            self.assertTrue(r_seg.get_json()["analysis"]["has_gps"])
+            self.assertGreater(r_seg.get_json()["analysis"]["segment_km"], 4.0)
+
+            # Batch endpoint (keep patch active while background thread runs)
+            grp_resp = _mock_resp(200, {
+                "EC": 0,
+                "DT": {"groups": [{"g": "A", "n": 4, "first": "2026-12-21 22:33:10.000", "last": "2026-12-21 22:43:39.000"}]},
+            })
+            with patch.object(svc._session, "request", side_effect=[grp_resp, detail_resp]):
+                r_batch = self.client.post("/api/laixetrungbo/session_segment_km_batch", json={
+                    "sessions": [{
+                        "hoten": "NGUYỄN TRUNG ĐẠT",
+                        "khoa": "CD_240B",
+                        "ma_dk": "52001-20261105-000096",
+                        "cccd": "038094008375",
+                        "plate": "76A40337",
+                        "ngay": "2026-12-21",
+                        "login_at": "2026-12-21 19:27:02",
+                        "logout_at": "2026-12-21 22:43:40",
+                        "tong_km": 108.14,
+                        "reasons": "4 ảnh giống hệt nhau / 42 ảnh",
+                    }],
+                })
+                self.assertEqual(r_batch.status_code, 200)
+                b_job_id = r_batch.get_json()["job_id"]
+                for _ in range(40):
+                    bj = self.client.get(f"/api/jobs/{b_job_id}").get_json()["job"]
+                    if bj["status"] in ("completed", "failed"):
+                        break
+                    time.sleep(0.05)
+            self.assertEqual(bj["status"], "completed")
+            self.assertEqual(bj["result"]["ok_count"], 1)
+            batch_rows = bj["result"]["rows"]
+            self.assertEqual(batch_rows[0]["start_time"], "22:33:10")
+
+            # Export Excel endpoint
+            orig_dl = dat_app.DOWNLOADS_DIR
+            dat_app.DOWNLOADS_DIR = self.tmp_dir
+            try:
+                r_xls = self.client.post("/api/laixetrungbo/export_error_segments_excel", json={"rows": batch_rows})
+                self.assertEqual(r_xls.status_code, 200)
+                xls_bytes = r_xls.data
+            finally:
+                dat_app.DOWNLOADS_DIR = orig_dl
+            xls_path = os.path.join(self.tmp_dir, "verify_seg.xlsx")
+            with open(xls_path, "wb") as wf:
+                wf.write(xls_bytes)
+            wb = openpyxl.load_workbook(xls_path)
+            ws = wb["Km_Doan_Loi_GPS"]
+            hdrs = [ws.cell(row=4, column=c).value for c in range(1, 21)]
+            self.assertIn("Bắt đầu lỗi", hdrs)
+            self.assertIn("Km bắt đầu lỗi", hdrs)
+            self.assertIn("Km chạy đoạn lỗi", hdrs)
+            self.assertEqual(ws.cell(row=5, column=11).value, "22:33:10")
+            self.assertIn("TỔNG CỘNG", str(ws.cell(row=6, column=2).value))
+            wb.close()
+
+            # Export basic Excel (unsorted input to verify student sorting + unique plates)
+            basic_rows = [
+                {
+                    "hoten": "TRẦN VĂN B",
+                    "khoa": "CD_240B",
+                    "ngay": "2026-12-23",
+                    "plate": "76A12345",
+                    "has_gps": False,
+                },
+                dict(batch_rows[0], plate="76A99999", ngay="2026-12-22", duration_seconds=300, segment_km=3.81, start_time="10:00:00", end_time="10:05:00"),
+                dict(batch_rows[0], plate="76A40337", ngay="2026-12-21", duration_seconds=600, segment_km=6.19, start_time="22:33:10", end_time="22:43:10"),
+            ]
+            orig_dl = dat_app.DOWNLOADS_DIR
+            dat_app.DOWNLOADS_DIR = self.tmp_dir
+            try:
+                r_basic = self.client.post(
+                    "/api/laixetrungbo/export_error_segments_excel",
+                    json={"rows": basic_rows, "mode": "basic"},
+                )
+                self.assertEqual(r_basic.status_code, 200)
+                basic_bytes = r_basic.data
+            finally:
+                dat_app.DOWNLOADS_DIR = orig_dl
+            basic_path = os.path.join(self.tmp_dir, "verify_basic.xlsx")
+            with open(basic_path, "wb") as wf:
+                wf.write(basic_bytes)
+            wb_b = openpyxl.load_workbook(basic_path)
+            self.assertEqual(wb_b.sheetnames, ["Theo_Phien_Loi", "Tong_Hop_Theo_Hoc_Vien"])
+
+            ws_ph = wb_b["Theo_Phien_Loi"]
+            ph_hdrs = [ws_ph.cell(row=4, column=c).value for c in range(1, 9)]
+            self.assertEqual(ph_hdrs, [
+                "STT", "Họ và tên", "Khóa", "Ngày học",
+                "Biển số xe lỗi", "Khung giờ lỗi", "Tổng thời gian lỗi", "Số kilomet lỗi (km)",
+            ])
+            # Sorted by student name, then date/start_time; subtotal row added when student has > 1 session
+            self.assertEqual(ws_ph.cell(row=5, column=2).value, "NGUYỄN TRUNG ĐẠT")
+            self.assertEqual(ws_ph.cell(row=5, column=4).value, "2026-12-21")
+            self.assertEqual(ws_ph.cell(row=5, column=5).value, "76A40337")
+            self.assertEqual(ws_ph.cell(row=6, column=2).value, "NGUYỄN TRUNG ĐẠT")
+            self.assertEqual(ws_ph.cell(row=6, column=4).value, "2026-12-22")
+            self.assertEqual(ws_ph.cell(row=6, column=5).value, "76A99999")
+            # Subtotal row for NGUYỄN TRUNG ĐẠT (2 sessions)
+            self.assertEqual(ws_ph.cell(row=7, column=2).value, "Tổng học viên: NGUYỄN TRUNG ĐẠT (2 phiên)")
+            self.assertEqual(ws_ph.cell(row=7, column=7).value, "15p 00s")
+            self.assertAlmostEqual(ws_ph.cell(row=7, column=8).value, 10.0, places=2)
+            # Single session student (no subtotal row)
+            self.assertEqual(ws_ph.cell(row=8, column=2).value, "TRẦN VĂN B")
+            self.assertEqual(ws_ph.cell(row=8, column=7).value, "Chưa tính / Lỗi GPS")
+            # Grand total (not double-counted)
+            self.assertIn("TỔNG CỘNG", str(ws_ph.cell(row=9, column=2).value))
+            self.assertEqual(ws_ph.cell(row=9, column=7).value, "15p 00s")
+            self.assertAlmostEqual(ws_ph.cell(row=9, column=8).value, 10.0, places=2)
+
+            ws_sum = wb_b["Tong_Hop_Theo_Hoc_Vien"]
+            sum_hdrs = [ws_sum.cell(row=4, column=c).value for c in range(1, 8)]
+            self.assertEqual(sum_hdrs, [
+                "STT", "Họ và tên", "Khóa", "Số phiên lỗi",
+                "Biển số xe lỗi", "Tổng thời gian lỗi", "Số kilomet lỗi (km)",
+            ])
+            self.assertEqual(ws_sum.cell(row=5, column=2).value, "NGUYỄN TRUNG ĐẠT")
+            self.assertEqual(ws_sum.cell(row=5, column=4).value, 2)
+            self.assertEqual(ws_sum.cell(row=5, column=5).value, "76A40337, 76A99999")
+            self.assertEqual(ws_sum.cell(row=5, column=6).value, "15p 00s")
+            self.assertAlmostEqual(ws_sum.cell(row=5, column=7).value, 10.0, places=2)
+            self.assertIn("TỔNG CỘNG", str(ws_sum.cell(row=7, column=2).value))
+            self.assertAlmostEqual(ws_sum.cell(row=7, column=7).value, 10.0, places=2)
+            wb_b.close()
+
+
+    def test_manual_save_cabin_and_caotoc(self):
+        # Verify PIN auth guard blocks unauthenticated requests
+        self.assertEqual(self.client.post("/api/laixetrungbo/cabin_manual_save", json={}).status_code, 401)
+        with self.client.session_transaction() as sess:
+            sess["dat_authed"] = True
+
+        # Seed a student without Cabin data
+        dat_app.db.upsert_student({
+            "mahv": "52001-20261105-000888",
+            "cccd": "052200008888",
+            "hoten": "LÊ VĂN C",
+            "khoa": "CD_17C1",
+            "hang": "C1",
+        }, auto_save=True)
+
+        # 1. Manual save
+        r_save = self.client.post("/api/laixetrungbo/cabin_manual_save", json={
+            "student_key": "52001-20261105-000888",
+            "cabin_gio_str": "2h15p",
+            "cabin_threshold_str": "2h00p",
+            "cabin_sessions_count": 3,
+            "cabin_bai_hoan_thanh": [1, 2, 3, 4, 5, 6, 7, 8],
+            "cabin_dat": "auto",
+            "cabin_ghi_chu": "Nhập tay kiểm chứng",
+            "caotoc_applies": True,
+            "caotoc_gio_str": "1h05p",
+            "caotoc_km": 68.5,
+            "caotoc_van_toc_tb": 63.2,
+            "caotoc_sessions_count": 2,
+            "caotoc_dat": "auto",
+            "caotoc_ghi_chu": "Đủ cao tốc",
+        })
+        self.assertEqual(r_save.status_code, 200)
+        saved_st = r_save.get_json()["student"]
+        self.assertTrue(saved_st["cabin_web_synced"])
+        self.assertEqual(saved_st["cabin_source"], "manual")
+        self.assertEqual(saved_st["cabin_gio_str"], "2h15p")
+        self.assertEqual(saved_st["cabin_bai_count"], 8)
+        self.assertTrue(saved_st["cabin_dat"])
+        self.assertTrue(saved_st["caotoc_dat"])
+
+        # Subsequent /dat update must NOT wipe manual Cabin + Cao tốc
+        dat_app.db.upsert_student({
+            "mahv": "52001-20261105-000888",
+            "cccd": "052200008888",
+            "hoten": "LÊ VĂN C",
+            "quangduong": 500.0,
+            "cabin_web_synced": False,
+            "cabin_gio_str": "",
+            "cabin_seconds": 0,
+            "cabin_source": "",
+        }, auto_save=True)
+        after_dat = dat_app.db.get_by_id("52001-20261105-000888")
+        self.assertTrue(after_dat["cabin_web_synced"])
+        self.assertEqual(after_dat["cabin_source"], "manual")
+        self.assertEqual(after_dat["cabin_gio_str"], "2h15p")
+
+        # Verify removed Tab 3 routes return 404
+        self.assertEqual(self.client.get("/api/laixetrungbo/cabin_export?format=json").status_code, 404)
+        self.assertEqual(self.client.post("/api/laixetrungbo/cabin_import", json={}).status_code, 404)
+        self.assertEqual(self.client.get("/api/laixetrungbo/peer_sync_config").status_code, 404)
+        self.assertEqual(self.client.post("/api/laixetrungbo/peer_sync", json={}).status_code, 404)
+
+
+    def test_multi_teacher_accounts_switch_delete_and_import_students(self):
+        # Verify PIN auth guard blocks unauthenticated requests
+        self.assertEqual(self.client.get("/api/laixetrungbo/accounts").status_code, 401)
+        self.assertEqual(self.client.post("/api/laixetrungbo/accounts/switch", json={}).status_code, 401)
+        self.assertEqual(self.client.post("/api/laixetrungbo/accounts/delete", json={}).status_code, 401)
+        self.assertEqual(self.client.post("/api/laixetrungbo/accounts/import_students", json={}).status_code, 401)
+        with self.client.session_transaction() as sess:
+            sess["dat_authed"] = True
+
+        # Save 2 teacher accounts (mock login)
+        def _fake_login(user_email=None, password=None, base_url=None, timeout=25):
+            names = {"gv1": ("Thầy Một", "Teacher"), "gv2": ("Cô Hai", "SupperTeacher")}
+            dn, rl = names.get(user_email, (user_email, "Teacher"))
+            return {"success": True, "user": user_email, "base_url": laixetrungbo_service.DEFAULT_BASE_URL, "display_name": dn, "role": rl}
+
+        svc = laixetrungbo_service.get_service()
+        with patch.object(svc, "login", side_effect=_fake_login):
+            r1 = self.client.post("/api/laixetrungbo/config", json={"user": "gv1", "password": "secret-password-1", "note": "Xe 76A-11111"})
+            self.assertEqual(r1.status_code, 200)
+            r2 = self.client.post("/api/laixetrungbo/config", json={"user": "gv2", "password": "secret-password-2", "note": "Xe 76A-22222"})
+            self.assertEqual(r2.status_code, 200)
+
+        # List accounts — never leaks passwords
+        r_list = self.client.get("/api/laixetrungbo/accounts")
+        self.assertEqual(r_list.status_code, 200)
+        lj = r_list.get_json()
+        self.assertEqual(lj["active_user"], "gv2")
+        self.assertEqual(len(lj["accounts"]), 2)
+        self.assertNotIn("secret-password-1", str(lj))
+        self.assertNotIn("secret-password-2", str(lj))
+
+        # Switch back to gv1
+        with patch.object(svc, "login", side_effect=_fake_login):
+            r_sw = self.client.post("/api/laixetrungbo/accounts/switch", json={"user": "gv1"})
+        self.assertEqual(r_sw.status_code, 200)
+        self.assertEqual(r_sw.get_json()["active_user"], "gv1")
+
+        # Seed existing student with DAT + Cabin data to verify import_students does NOT wipe it
+        dat_app.db.upsert_student({
+            "mahv": "52001-20261105-000555",
+            "cccd": "052200005555",
+            "hoten": "NGUYỄN VĂN CŨ",
+            "khoa": "CD_17C1",
+            "quangduong": 710.0,
+            "cabin_web_synced": True,
+            "cabin_gio_str": "2h05p",
+            "cabin_seconds": 7500,
+        }, auto_save=True)
+
+        fake_students_res = {
+            "success": True,
+            "total_students": 2,
+            "courses": [{"khoa": "CD_17C1", "count": 2}],
+            "students": [
+                {"cccd": "052200005555", "hoten": "NGUYỄN VĂN CŨ", "mahv": "52001-20261105-000555", "khoa": "CD_17C1", "hang": "C1"},
+                {"cccd": "052200006666", "hoten": "PHẠM THỊ MỚI", "mahv": "52001-20261105-000666", "khoa": "CD_17C1", "hang": "C1"},
+            ],
+        }
+        with patch.object(svc, "login", side_effect=_fake_login), \
+             patch.object(svc, "list_my_students", return_value=fake_students_res):
+            r_imp = self.client.post("/api/laixetrungbo/accounts/import_students", json={"user": "gv2"})
+        self.assertEqual(r_imp.status_code, 200)
+        ij = r_imp.get_json()
+        self.assertEqual(ij["added"], 1)
+        self.assertEqual(ij["updated"], 1)
+        old_st = dat_app.db.get_by_id("52001-20261105-000555")
+        self.assertEqual(old_st["quangduong"], 710.0)
+        self.assertEqual(old_st["cabin_gio_str"], "2h05p")
+        new_st = dat_app.db.get_by_id("52001-20261105-000666")
+        self.assertIsNotNone(new_st)
+        self.assertEqual(new_st["giaovien"], "Cô Hai")
+
+        # Delete active account gv2 -> falls back to gv1
+        r_del = self.client.post("/api/laixetrungbo/accounts/delete", json={"user": "gv2"})
+        self.assertEqual(r_del.status_code, 200)
+        dj = r_del.get_json()
+        self.assertEqual(dj["active_user"], "gv1")
+        self.assertEqual(len(dj["accounts"]), 1)
+
+
+    def test_hide_and_unhide_rejected_sessions(self):
+        # Verify PIN auth guard blocks unauthenticated requests
+        self.assertEqual(self.client.post("/api/laixetrungbo/rejected_sessions/hide", json={}).status_code, 401)
+        self.assertEqual(self.client.post("/api/laixetrungbo/rejected_sessions/unhide", json={}).status_code, 401)
+        with self.client.session_transaction() as sess:
+            sess["dat_authed"] = True
+
+        laixetrungbo_service.save_laixetrungbo_config("gv_test", "pw_test", display_name="GV Test", role="SupperTeacher")
+        svc = laixetrungbo_service.get_service()
+        svc._access_token = "tok_test"
+        svc._connected = True
+        rej_resp = _mock_resp(200, {
+            "EC": 0,
+            "DT": {
+                "totals": {},
+                "students": [
+                    {
+                        "maDK": "MDK-1",
+                        "hoTen": "HỌC VIÊN A",
+                        "khoa": "K1",
+                        "sessions": [
+                            {"plate": "76A11111", "loginAt": "2026-12-21 10:00:00", "ra": "2026-12-21 11:00:00", "tongKm": 20},
+                            {"plate": "76A11111", "loginAt": "2026-12-22 10:00:00", "ra": "2026-12-22 11:00:00", "tongKm": 25},
+                        ],
+                    },
+                    {
+                        "maDK": "MDK-2",
+                        "hoTen": "HỌC VIÊN B",
+                        "khoa": "K1",
+                        "sessions": [
+                            {"plate": "76A22222", "loginAt": "2026-12-23 10:00:00", "ra": "2026-12-23 11:00:00", "tongKm": 30},
+                        ],
+                    },
+                ],
+            },
+        })
+
+        with patch.object(laixetrungbo_service, "get_service", return_value=svc):
+            # Hide 1 session of MDK-1
+            r_h1 = self.client.post("/api/laixetrungbo/rejected_sessions/hide", json={
+                "session_keys": ["MDK-1|76A11111|2026-12-21 10:00:00"],
+            })
+            self.assertEqual(r_h1.status_code, 200)
+            with patch.object(svc._session, "request", return_value=rej_resp):
+                r_list1 = self.client.get("/api/laixetrungbo/rejected_sessions").get_json()
+            self.assertEqual(r_list1["total"], 2)
+            self.assertEqual(r_list1["student_count"], 2)
+            self.assertEqual(r_list1["hidden_count"], 1)
+
+            # Hide entire student MDK-2
+            r_h2 = self.client.post("/api/laixetrungbo/rejected_sessions/hide", json={"student_keys": ["MDK-2"]})
+            self.assertEqual(r_h2.status_code, 200)
+            with patch.object(svc._session, "request", return_value=rej_resp):
+                r_list2 = self.client.get("/api/laixetrungbo/rejected_sessions").get_json()
+            self.assertEqual(r_list2["total"], 1)
+            self.assertEqual(r_list2["student_count"], 1)
+            self.assertEqual(r_list2["hidden_count"], 2)
+
+            # Restore all
+            r_un = self.client.post("/api/laixetrungbo/rejected_sessions/unhide", json={"clear_all": True})
+            self.assertEqual(r_un.status_code, 200)
+            with patch.object(svc._session, "request", return_value=rej_resp):
+                r_list3 = self.client.get("/api/laixetrungbo/rejected_sessions").get_json()
+            self.assertEqual(r_list3["total"], 3)
+            self.assertEqual(r_list3["student_count"], 2)
+            self.assertEqual(r_list3["hidden_count"], 0)
 
 
 if __name__ == "__main__":
