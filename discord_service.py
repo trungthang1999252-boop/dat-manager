@@ -713,6 +713,10 @@ class DiscordDATService:
                                                 last_seq = pkt.get('s')
                                             if pkt.get('op') == 1:
                                                 await ws.send(json.dumps({'op': 1, 'd': last_seq}))
+                                            elif pkt.get('op') in (7, 9):
+                                                self._gw_session_id = None
+                                                self._gw_ready_ev.clear()
+                                                break
                                             elif pkt.get('t') == 'READY':
                                                 sid = (pkt.get('d') or {}).get('session_id')
                                                 if sid:
@@ -749,6 +753,8 @@ class DiscordDATService:
                                             continue
                             except Exception as gw_ex:
                                 self._gw_last_err = str(gw_ex)
+                                self._gw_session_id = None
+                                self._gw_ready_ev.clear()
                                 if self._gw_token != target_tok or self._gw_pid != target_pid:
                                     break
                                 await asyncio.sleep(2.5)
@@ -769,6 +775,16 @@ class DiscordDATService:
         """Lấy danh sách tin nhắn mới hơn after_id đã nhận realtime qua Gateway WebSocket."""
         with self._gw_msg_cond:
             return [m for mid, m in self._gw_msgs.items() if self._is_newer_msg(mid, after_id)]
+
+    def get_gateway_diagnostics(self):
+        """Trả về thông tin chẩn đoán trạng thái kết nối Discord Gateway WebSocket."""
+        return {
+            'alive': bool(self._gw_thread and self._gw_thread.is_alive()),
+            'has_session': bool(self._gw_session_id),
+            'last_err': self._gw_last_err,
+            'cached_msgs': len(self._gw_msgs),
+            'failed_nonces': len(self._gw_failed_nonces),
+        }
 
     def build_interaction_payload(self, cmd_name, options, extra_data=None):
         """
@@ -1954,7 +1970,7 @@ class DiscordDATService:
 
         return {'success': False, 'error': 'Bot phản hồi quá lâu hoặc không tìm thấy dữ liệu học viên này.'}
 
-    def sync_course(self, course_name, timeout_sec=35):
+    def sync_course(self, course_name, timeout_sec=60):
         """
         Gửi lệnh /capnhatkhoa khoa: <course_name> tới Discord Bot để cập nhật
         dữ liệu thời lượng học lý thuyết, môn học TT14, cabin mới nhất từ Google Sheet/LMS của trường.
@@ -1974,20 +1990,53 @@ class DiscordDATService:
                 pass
         if not latest_id:
             latest_id = self._get_anchor_msg_id(max_age_sec=15.0)
+        if not latest_id:
+            latest_id = str(int((time.time() - 3.0) * 1000 - 1420070400000) << 22)
 
         options = [{'type': 3, 'name': 'khoa', 'value': c_name}]
         payload = self.build_interaction_payload('capnhatkhoa', options)
 
         t_start = time.time()
+        send_status = None
+        last_fail_rc = None
+        gw_has_session_at_send = bool(self._gw_session_id)
         try:
             resp = self.send_interaction(payload, timeout=(3.5, 10.5))
+            if resp.status_code == 400 and not self._is_session_mocked('post') and not self._is_session_mocked('get'):
+                if self.refresh_command_index():
+                    payload = self.build_interaction_payload('capnhatkhoa', options)
+                    resp = self.send_interaction(payload, timeout=(3.5, 10.5))
 
+            send_status = resp.status_code
             if resp.status_code not in (200, 204):
-                if resp.status_code == 401 or '401' in resp.text or 'Unauthorized' in resp.text:
+                resp_txt = str(getattr(resp, 'text', '') or '')
+                self._last_query_trace = {
+                    'cmd': 'capnhatkhoa',
+                    'course': c_name,
+                    'gw_has_session': gw_has_session_at_send,
+                    'gw_last_err': self._gw_last_err,
+                    'send_status': send_status,
+                    'fail_rc': None,
+                    'elapsed_sec': round(time.time() - t_start, 2),
+                }
+                if resp.status_code == 401 or '401' in resp_txt or 'Unauthorized' in resp_txt:
                     return {'success': False, 'is_auth_error': True, 'error': 'Mã Token Discord đã hết hạn! Vui lòng cập nhật Token mới.'}
-                return {'success': False, 'error': f'Lỗi Discord: {resp.status_code}'}
+                if resp.status_code == 429:
+                    return {'success': False, 'error': 'Discord đang giới hạn tốc độ (429). Vui lòng chờ vài giây rồi thử lại lệnh /capnhatkhoa!'}
+                clean_snip = re.sub(r'<[^>]+>', ' ', resp_txt)
+                clean_snip = re.sub(r'\s+', ' ', clean_snip).strip()[:160]
+                return {'success': False, 'error': f'Lỗi Discord: {resp.status_code}' + (f' ({clean_snip})' if clean_snip else '')}
         except Exception as e:
             print(f"[Discord Send Error] {e}", flush=True)
+            self._last_query_trace = {
+                'cmd': 'capnhatkhoa',
+                'course': c_name,
+                'gw_has_session': gw_has_session_at_send,
+                'gw_last_err': self._gw_last_err,
+                'send_status': send_status,
+                'fail_rc': None,
+                'elapsed_sec': round(time.time() - t_start, 2),
+            }
             return {'success': False, 'error': f'Không thể gửi lệnh: {self._format_send_error(e)}'}
 
         my_uid = str((self.get_user_info(allow_network=False) or {}).get('id') or '')
@@ -2003,14 +2052,16 @@ class DiscordDATService:
             if gw_active and not self._is_session_mocked('get'):
                 with self._gw_msg_cond:
                     fail_rc = self._gw_failed_nonces.get(sent_nonce)
-                if fail_rc is not None and not gw_retry_sent and (poll_deadline - time.time()) >= 8.0:
-                    gw_retry_sent = True
-                    try:
-                        retry_payload = self.build_interaction_payload('capnhatkhoa', options)
-                        sent_nonce = str(retry_payload.get('nonce') or '')
-                        self.send_interaction(retry_payload, timeout=(3.5, 10.5), max_retry_wait=3.0)
-                    except Exception:
-                        pass
+                if fail_rc is not None:
+                    last_fail_rc = fail_rc
+                    if not gw_retry_sent and (poll_deadline - time.time()) >= 8.0:
+                        gw_retry_sent = True
+                        try:
+                            retry_payload = self.build_interaction_payload('capnhatkhoa', options)
+                            sent_nonce = str(retry_payload.get('nonce') or '')
+                            self.send_interaction(retry_payload, timeout=(3.5, 10.5), max_retry_wait=3.0)
+                        except Exception:
+                            pass
                 raw_msgs = self._get_gw_messages_since(latest_id)
                 now_loop = time.time()
                 if now_loop - last_http_poll_ts >= 3.5:
@@ -2020,50 +2071,126 @@ class DiscordDATService:
                         r_poll = self._http_request('GET', poll_url, timeout=(2.5, 6.5), wall_timeout=8.5)
                         if r_poll.status_code == 200:
                             http_msgs = r_poll.json() or []
-                            by_id = {str(m.get('id')): m for m in raw_msgs if m.get('id')}
-                            for hm in http_msgs:
-                                if hm.get('id') and (latest_id is None or self._is_newer_msg(hm.get('id'), latest_id)):
-                                    by_id[str(hm.get('id'))] = hm
-                            raw_msgs = list(by_id.values())
+                            if isinstance(http_msgs, list):
+                                by_id = {str(m.get('id')): m for m in raw_msgs if isinstance(m, dict) and m.get('id')}
+                                for hm in http_msgs:
+                                    if isinstance(hm, dict) and hm.get('id') and (latest_id is None or self._is_newer_msg(hm.get('id'), latest_id)):
+                                        by_id[str(hm.get('id'))] = hm
+                                raw_msgs = list(by_id.values())
+                        elif r_poll.status_code == 429:
+                            self._record_429(r_poll, bucket='messages')
                     except Exception:
                         pass
             else:
                 poll_url = self._build_poll_url(poll_after_id, limit=10, fallback_limit=5)
                 try:
                     r_poll = self._http_request('GET', poll_url, timeout=(2.5, 6.5), wall_timeout=8.5)
-                    raw_msgs = r_poll.json() if r_poll.status_code == 200 else []
+                    if r_poll.status_code == 200:
+                        parsed = r_poll.json()
+                        raw_msgs = parsed if isinstance(parsed, list) else []
+                    elif r_poll.status_code == 429:
+                        self._record_429(r_poll, bucket='messages')
+                        raw_msgs = []
+                    else:
+                        raw_msgs = []
                 except Exception:
                     raw_msgs = []
                 poll_after_id = self._advance_poll_cursor(raw_msgs, poll_after_id, 10)
 
-            for m in raw_msgs:
+            def _msg_sort_key(item):
+                mid_s = str(item.get('id') or '')
+                return int(mid_s) if mid_s.isdigit() else 0
+
+            for m in sorted([x for x in raw_msgs if isinstance(x, dict)], key=_msg_sort_key, reverse=True):
                 mid = m.get('id')
                 if latest_id is None or self._is_newer_msg(mid, latest_id):
-                    author_id = m.get('author', {}).get('id')
-                    author_name = m.get('author', {}).get('username', '')
+                    author_id = str((m.get('author') or {}).get('id') or '')
+                    author_name = (m.get('author') or {}).get('username', '')
                     if (author_id == APP_ID or author_name == 'NLTB_Bot') and not self._is_other_user_interaction(m, my_uid):
+                        inter = m.get('interaction') or m.get('interaction_metadata') or {}
+                        iname = str(inter.get('name') or '').strip().lower()
+                        if iname and iname != 'capnhatkhoa':
+                            continue
                         content = m.get('content', '') or ''
                         embeds = m.get('embeds', []) or []
-                        title = embeds[0].get('title', '') if embeds else ''
-                        desc = embeds[0].get('description', '') if embeds else ''
-                        full_text = f"{content} {title} {desc}".strip()
-                        if 'cập nhật khóa' in full_text.lower() or 'thành công' in full_text.lower() or '✅' in full_text:
+                        e0 = embeds[0] if embeds else {}
+                        title = e0.get('title', '') or ''
+                        desc = e0.get('description', '') or ''
+                        fields_txt = " ".join(
+                            f"{f.get('name', '')} {f.get('value', '')}"
+                            for f in (e0.get('fields') or [])
+                            if isinstance(f, dict)
+                        ).strip()
+                        full_text = " ".join(p for p in (content, title, desc, fields_txt) if p).strip()
+                        if not full_text:
+                            continue
+                        f_low = full_text.lower()
+                        is_pending = (
+                            ('⏳' in full_text or 'đang xử lý' in f_low or 'đang cập nhật' in f_low or 'vui lòng chờ' in f_low)
+                            and not any(k in f_low for k in ('✅', 'thành công', '❌', 'thất bại', 'lỗi'))
+                        )
+                        if is_pending:
+                            continue
+                        has_err_word = ('lỗi' in f_low) and not re.search(r'(?:0|không)\s*(?:phiên\s*)?lỗi', f_low)
+                        is_error = (
+                            '❌' in full_text
+                            or '⚠️' in full_text
+                            or 'không tìm thấy' in f_low
+                            or 'thất bại' in f_low
+                            or has_err_word
+                            or 'chỉ dành cho admin' in f_low
+                            or 'không có quyền' in f_low
+                        )
+                        if is_error:
                             self.latest_msg_id = mid
                             self._latest_msg_ts = time.time()
-                            return {'success': True, 'message': full_text or f'Đã cập nhật khóa {c_name} thành công!'}
-                        elif '❌' in full_text or 'không tìm thấy' in full_text.lower():
-                            self.latest_msg_id = mid
-                            self._latest_msg_ts = time.time()
+                            self._last_query_trace = {
+                                'cmd': 'capnhatkhoa',
+                                'course': c_name,
+                                'gw_has_session': gw_has_session_at_send,
+                                'gw_last_err': self._gw_last_err,
+                                'send_status': send_status,
+                                'fail_rc': last_fail_rc,
+                                'elapsed_sec': round(time.time() - t_start, 2),
+                            }
                             return {'success': False, 'error': full_text}
+                        if '✅' in full_text or 'thành công' in f_low or 'đã cập nhật' in f_low:
+                            self.latest_msg_id = mid
+                            self._latest_msg_ts = time.time()
+                            self._last_query_trace = {
+                                'cmd': 'capnhatkhoa',
+                                'course': c_name,
+                                'gw_has_session': gw_has_session_at_send,
+                                'gw_last_err': self._gw_last_err,
+                                'send_status': send_status,
+                                'fail_rc': last_fail_rc,
+                                'elapsed_sec': round(time.time() - t_start, 2),
+                            }
+                            return {'success': True, 'message': full_text or f'Đã cập nhật khóa {c_name} thành công!'}
 
+            rem_time = poll_deadline - time.time()
+            if rem_time <= 0:
+                break
             if gw_active:
-                wait_slice = min(0.8 if raw_msgs else 1.2, max(0.08, poll_deadline - time.time()))
+                wait_slice = min(0.8 if raw_msgs else 1.2, max(0.08, rem_time))
                 with self._gw_msg_cond:
                     self._gw_msg_cond.wait(timeout=wait_slice)
             else:
                 self._adaptive_poll_sleep(time.time() - t_start)
 
-        return {'success': False, 'error': f'Bot chưa phản hồi lệnh /capnhatkhoa cho khóa {c_name} trong {timeout_sec}s.'}
+        self._last_query_trace = {
+            'cmd': 'capnhatkhoa',
+            'course': c_name,
+            'gw_has_session': gw_has_session_at_send,
+            'gw_last_err': self._gw_last_err,
+            'send_status': send_status,
+            'fail_rc': last_fail_rc,
+            'elapsed_sec': round(time.time() - t_start, 2),
+        }
+        err_msg = f'Bot chưa phản hồi lệnh /capnhatkhoa cho khóa {c_name} trong {timeout_sec}s.'
+        if last_fail_rc is not None:
+            err_msg += f' (Discord INTERACTION_FAILURE code={last_fail_rc})'
+        return {'success': False, 'error': err_msg}
 
     def send_daykhoa(self, course_name, biensoxe, timeout_sec=28):
         """

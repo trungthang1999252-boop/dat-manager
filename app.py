@@ -457,6 +457,7 @@ def health_check_api():
         'over_1mb_blob_mode': students_kb >= 1000.0,
         'disk_free_mb': free_mb,
         'discord_connected': ds.is_connected(),
+        'discord_gateway': ds.get_gateway_diagnostics() if hasattr(ds, 'get_gateway_diagnostics') else None,
         'discord_relay_active': bool(ds._get_custom_api_base()) if hasattr(ds, '_get_custom_api_base') else False,
         'discord_active_host': ds._get_active_api_base() if hasattr(ds, '_get_active_api_base') else 'https://discord.com/api/v9',
         'discord_429_detail': getattr(ds, '_last_429_detail', None),
@@ -2977,7 +2978,7 @@ def sync_course():
         for idx, course in enumerate(courses):
             if progress_cb:
                 progress_cb(done=idx, total=len(courses), current=course, message=f'Đang gửi /capnhatkhoa cho {course}...')
-            res = ds.sync_course(course, timeout_sec=35)
+            res = ds.sync_course(course, timeout_sec=60)
             is_ok = res.get('success', False)
             if is_ok:
                 success_count += 1

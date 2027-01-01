@@ -448,6 +448,59 @@ class TestDiscordAndFlask(unittest.TestCase):
             r_cab = svc.upload_cabin("52001-1", b"fakeimg", timeout_sec=0.1)
             self.assertFalse(r_cab["success"])
 
+    def test_sync_course_ignores_pending_and_detects_error_text(self):
+        import time as _time
+        svc = discord_service.DiscordDATService(token="fake_token_12345678901234567890")
+        ok_resp = MagicMock(status_code=204, text="")
+        base_id = int((_time.time() + 10.0) * 1000 - 1420070400000) << 22
+        svc.latest_msg_id = str(base_id - 1000)
+        svc._latest_msg_ts = _time.time()
+
+        # 1) Pending message ignored, final success message accepted
+        poll_pending_then_ok = [
+            MagicMock(status_code=200, json=lambda: [
+                {
+                    "id": str(base_id + 1),
+                    "author": {"id": discord_service.APP_ID, "username": "NLTB_Bot"},
+                    "interaction": {"name": "capnhatkhoa"},
+                    "content": "⏳ Đang cập nhật khóa CD_113B.01...",
+                    "embeds": [],
+                }
+            ]),
+            MagicMock(status_code=200, json=lambda: [
+                {
+                    "id": str(base_id + 2),
+                    "author": {"id": discord_service.APP_ID, "username": "NLTB_Bot"},
+                    "interaction": {"name": "capnhatkhoa"},
+                    "content": "✅ Cập nhật khóa CD_113B.01 thành công",
+                    "embeds": [],
+                }
+            ]),
+        ]
+        with patch.object(svc, "send_interaction", return_value=ok_resp), \
+             patch.object(svc.session, "get", side_effect=poll_pending_then_ok):
+            r_ok = svc.sync_course("CD_113B.01", timeout_sec=2.0)
+            self.assertTrue(r_ok["success"])
+            self.assertIn("thành công", r_ok["message"].lower())
+
+        # 2) Error text containing 'cập nhật khóa' must NOT be treated as success
+        svc.latest_msg_id = str(base_id + 2)
+        poll_err = MagicMock(status_code=200)
+        poll_err.json.return_value = [
+            {
+                "id": str(base_id + 3),
+                "author": {"id": discord_service.APP_ID, "username": "NLTB_Bot"},
+                "interaction": {"name": "capnhatkhoa"},
+                "content": "Lỗi cập nhật khóa CD_113B.01: Không tìm thấy dữ liệu",
+                "embeds": [],
+            }
+        ]
+        with patch.object(svc, "send_interaction", return_value=ok_resp), \
+             patch.object(svc.session, "get", return_value=poll_err):
+            r_err = svc.sync_course("CD_113B.01", timeout_sec=1.0)
+            self.assertFalse(r_err["success"])
+            self.assertIn("Không tìm thấy dữ liệu", r_err["error"])
+
     def test_http_request_wall_timeout_unblocks_and_resets_session(self):
         import time as _time
         import requests
@@ -617,6 +670,7 @@ class TestDiscordAndFlask(unittest.TestCase):
             self.assertEqual(hd["status"], "ok")
             self.assertIn("over_1mb_blob_mode", hd)
             self.assertIn("cloud_sync", hd)
+            self.assertIn("discord_gateway", hd)
 
             # Test async /api/sync_course returns job_id immediately
             with patch.object(dat_app.ds, "sync_course", return_value={"success": True, "message": "OK"}):
