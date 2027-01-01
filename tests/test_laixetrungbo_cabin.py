@@ -976,12 +976,13 @@ class TestLaixeTrungBoCabin(unittest.TestCase):
             self.assertEqual(accs[1]["display_name"], "GV Hai")
 
 
-    def test_hide_and_unhide_rejected_sessions(self):
+    def test_delete_rejected_sessions_permanently(self):
         # Verify PIN auth guard blocks unauthenticated requests
         self.assertEqual(self.client.post("/api/laixetrungbo/rejected_sessions/hide", json={}).status_code, 401)
-        self.assertEqual(self.client.post("/api/laixetrungbo/rejected_sessions/unhide", json={}).status_code, 401)
+        # Verify removed unhide route returns 404
         with self.client.session_transaction() as sess:
             sess["dat_authed"] = True
+        self.assertEqual(self.client.post("/api/laixetrungbo/rejected_sessions/unhide", json={"clear_all": True}).status_code, 404)
 
         laixetrungbo_service.save_laixetrungbo_config("gv_test", "pw_test", display_name="GV Test", role="SupperTeacher")
         svc = laixetrungbo_service.get_service()
@@ -1014,18 +1015,21 @@ class TestLaixeTrungBoCabin(unittest.TestCase):
         })
 
         with patch.object(laixetrungbo_service, "get_service", return_value=svc):
-            # Hide 1 session of MDK-1
+            # Delete 1 session of MDK-1
             r_h1 = self.client.post("/api/laixetrungbo/rejected_sessions/hide", json={
                 "session_keys": ["MDK-1|76A11111|2026-12-21 10:00:00"],
             })
             self.assertEqual(r_h1.status_code, 200)
+            self.assertNotIn("ẩn trong App", r_h1.get_json()["message"])
+            self.assertNotIn("hidden_saved", r_h1.get_json())
             with patch.object(svc._session, "request", return_value=rej_resp):
                 r_list1 = self.client.get("/api/laixetrungbo/rejected_sessions").get_json()
             self.assertEqual(r_list1["total"], 2)
             self.assertEqual(r_list1["student_count"], 2)
             self.assertEqual(r_list1["hidden_count"], 1)
+            self.assertNotIn("hidden_saved", r_list1)
 
-            # Hide entire student MDK-2
+            # Delete entire student MDK-2
             r_h2 = self.client.post("/api/laixetrungbo/rejected_sessions/hide", json={"student_keys": ["MDK-2"]})
             self.assertEqual(r_h2.status_code, 200)
             with patch.object(svc._session, "request", return_value=rej_resp):
@@ -1033,15 +1037,6 @@ class TestLaixeTrungBoCabin(unittest.TestCase):
             self.assertEqual(r_list2["total"], 1)
             self.assertEqual(r_list2["student_count"], 1)
             self.assertEqual(r_list2["hidden_count"], 2)
-
-            # Restore all
-            r_un = self.client.post("/api/laixetrungbo/rejected_sessions/unhide", json={"clear_all": True})
-            self.assertEqual(r_un.status_code, 200)
-            with patch.object(svc._session, "request", return_value=rej_resp):
-                r_list3 = self.client.get("/api/laixetrungbo/rejected_sessions").get_json()
-            self.assertEqual(r_list3["total"], 3)
-            self.assertEqual(r_list3["student_count"], 2)
-            self.assertEqual(r_list3["hidden_count"], 0)
 
 
 if __name__ == "__main__":

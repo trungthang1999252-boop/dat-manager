@@ -5119,20 +5119,17 @@ def _parse_rejected_sessions_dt(dt, account_user='', account_name=''):
 @app.route('/api/laixetrungbo/rejected_sessions', methods=['GET'])
 def laixetrungbo_rejected_sessions_api():
     scope = str(request.args.get('scope') or 'active').strip().lower()
-    include_hidden = str(request.args.get('include_hidden') or '0').strip().lower() in ('1', 'true', 'yes')
     hidden_items = laixetrungbo_service.load_hidden_error_items()
 
     def _filter_hidden(raw_sessions):
-        if include_hidden:
-            return raw_sessions, 0
         kept = []
-        hidden_cnt = 0
+        removed_cnt = 0
         for s in raw_sessions:
             if laixetrungbo_service.is_error_session_hidden(s, hidden_items):
-                hidden_cnt += 1
+                removed_cnt += 1
             else:
                 kept.append(s)
-        return kept, hidden_cnt
+        return kept, removed_cnt
 
     if scope == 'all':
         saved_accs = laixetrungbo_service.list_laixetrungbo_accounts(include_passwords=True)
@@ -5175,7 +5172,6 @@ def laixetrungbo_rejected_sessions_api():
             'total': len(filtered_sessions),
             'student_count': len(seen_students),
             'hidden_count': hidden_cnt,
-            'hidden_saved': {'sessions': len(hidden_items['sessions']), 'students': len(hidden_items['students'])},
             'accounts_checked': accounts_checked,
             'accounts_failed': accounts_failed,
             'sessions': filtered_sessions,
@@ -5207,7 +5203,6 @@ def laixetrungbo_rejected_sessions_api():
         'total': len(filtered_sessions),
         'student_count': len(seen_students),
         'hidden_count': hidden_cnt,
-        'hidden_saved': {'sessions': len(hidden_items['sessions']), 'students': len(hidden_items['students'])},
         'totals': totals,
         'sessions': filtered_sessions,
     })
@@ -5224,43 +5219,18 @@ def laixetrungbo_rejected_sessions_hide_api():
         student_keys = []
     if not session_keys and not student_keys:
         return jsonify({'success': False, 'error': 'Chưa chọn phiên hoặc học viên cần xóa.'}), 400
-    saved = laixetrungbo_service.add_hidden_error_items(session_keys=session_keys, student_keys=student_keys)
+    laixetrungbo_service.add_hidden_error_items(session_keys=session_keys, student_keys=student_keys)
     db.log_audit(
-        'lxtb_hide_error_items',
+        'lxtb_delete_error_items',
         target=f"{len(session_keys)} phiên / {len(student_keys)} HV",
-        detail='Ẩn phiên/học viên lỗi không thuộc giáo viên trong App',
+        detail='Xóa vĩnh viễn phiên/học viên lỗi khỏi danh sách trong App',
         ip=_get_client_ip(),
     )
     return jsonify({
         'success': True,
-        'hidden_saved': {'sessions': len(saved['sessions']), 'students': len(saved['students'])},
         'message': f"Đã xóa {len(session_keys)} phiên"
                    + (f" và {len(student_keys)} học viên" if student_keys else "")
-                   + " khỏi danh sách (chỉ ẩn trong App).",
-    })
-
-
-@app.route('/api/laixetrungbo/rejected_sessions/unhide', methods=['POST'])
-def laixetrungbo_rejected_sessions_unhide_api():
-    data = request.get_json(silent=True) or {}
-    clear_all = bool(data.get('clear_all'))
-    session_keys = data.get('session_keys') or []
-    student_keys = data.get('student_keys') or []
-    saved = laixetrungbo_service.clear_hidden_error_items(
-        session_keys=session_keys if isinstance(session_keys, list) else [],
-        student_keys=student_keys if isinstance(student_keys, list) else [],
-        clear_all=clear_all,
-    )
-    db.log_audit(
-        'lxtb_unhide_error_items',
-        target='all' if clear_all else f"{len(session_keys)} phiên / {len(student_keys)} HV",
-        detail='Khôi phục phiên/học viên lỗi đã ẩn',
-        ip=_get_client_ip(),
-    )
-    return jsonify({
-        'success': True,
-        'hidden_saved': {'sessions': len(saved['sessions']), 'students': len(saved['students'])},
-        'message': 'Đã khôi phục toàn bộ phiên & học viên lỗi đã ẩn!' if clear_all else 'Đã khôi phục mục đã chọn!',
+                   + " khỏi danh sách!",
     })
 
 

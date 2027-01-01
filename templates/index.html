@@ -2748,8 +2748,7 @@
                             <button type="button" onclick="esegSelectVisible(true)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Chọn tất cả</button>
                             <button type="button" onclick="esegSelectVisible(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold">Bỏ chọn</button>
                             <span id="eseg-selected-count" class="font-bold text-rose-700 px-1">Đã chọn: 0 phiên</span>
-                            <button type="button" id="btn-eseg-hide-selected" onclick="hideSelectedErrorSessions()" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold transition" title="Xóa (ẩn trong App) các phiên đã tick chọn">🗑️ Xóa đã chọn</button>
-                            <button type="button" id="btn-eseg-unhide-all" onclick="restoreHiddenErrorItems()" class="hidden px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-800 text-white font-bold transition" title="Khôi phục lại các phiên & học viên đã xóa/ẩn">↩️ Khôi phục (0)</button>
+                            <button type="button" id="btn-eseg-hide-selected" onclick="hideSelectedErrorSessions()" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold transition" title="Xóa vĩnh viễn các phiên đã tick chọn khỏi danh sách">🗑️ Xóa đã chọn</button>
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <button type="button" id="btn-eseg-calc-selected" onclick="calculateBatchErrorSegments('selected')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold transition shadow-2xs">⚡ Tính đã chọn</button>
@@ -2770,9 +2769,6 @@
                     </div>
                     <div id="eseg-rejected-list" class="max-h-64 overflow-y-auto divide-y divide-slate-100 bg-white text-xs">
                         <div class="p-4 text-center text-slate-400">Bấm "Tải lại danh sách phiên cảnh báo" hoặc tính trực tiếp phiên phía trên.</div>
-                    </div>
-                    <div class="bg-slate-50 border-t border-slate-100 px-3 py-1 text-[10px] text-slate-500">
-                        <i class="fa-solid fa-circle-info mr-1 text-slate-400"></i>Nút <b>Xóa</b> chỉ ẩn phiên/học viên khỏi danh sách làm việc &amp; báo cáo Excel trong App — <b>không xóa dữ liệu gốc trên laixetrungbo.net</b>.
                     </div>
                 </div>
 
@@ -9454,8 +9450,8 @@ function toggleCabinExemptRule() {
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
                         <button type="button" onclick="pickRejectedSession(${idx})" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[11px]">Tính</button>
-                        <button type="button" onclick="hideSingleErrorSession(${idx})" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 border border-slate-200 font-bold text-[11px]" title="Xóa phiên lỗi này (chỉ ẩn trong App)">✕</button>
-                        <button type="button" onclick="hideErrorStudent(${idx})" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-600 text-slate-600 hover:text-white border border-slate-200 font-bold text-[11px]" title="Xóa toàn bộ các phiên lỗi của học viên này (chỉ ẩn trong App)">👤✕</button>
+                        <button type="button" onclick="hideSingleErrorSession(${idx})" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 border border-slate-200 font-bold text-[11px]" title="Xóa phiên lỗi này khỏi danh sách">✕</button>
+                        <button type="button" onclick="hideErrorStudent(${idx})" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-600 text-slate-600 hover:text-white border border-slate-200 font-bold text-[11px]" title="Xóa toàn bộ các phiên lỗi của học viên này khỏi danh sách">👤✕</button>
                     </div>
                 </div>`;
             }).join('');
@@ -9602,18 +9598,6 @@ function toggleCabinExemptRule() {
             }
         }
 
-        function _updateEsegHiddenBtn(hiddenSaved, hiddenInList) {
-            const btn = document.getElementById('btn-eseg-unhide-all');
-            if (!btn) return;
-            const totalSaved = hiddenSaved ? (Number(hiddenSaved.sessions || 0) + Number(hiddenSaved.students || 0)) : Number(hiddenInList || 0);
-            if (totalSaved > 0) {
-                btn.classList.remove('hidden');
-                btn.innerText = `↩️ Khôi phục (${totalSaved})`;
-            } else {
-                btn.classList.add('hidden');
-            }
-        }
-
         function _pruneRemovedFromEsegUi(removedSessionKeys, removedStudentKeys) {
             const skSet = new Set(removedSessionKeys || []);
             const stSet = new Set(removedStudentKeys || []);
@@ -9654,7 +9638,6 @@ function toggleCabinExemptRule() {
                 const d = await safeJson(res);
                 if (!d || !d.success) throw new Error((d && d.error) || 'Không xóa được phiên lỗi.');
                 _pruneRemovedFromEsegUi([key], []);
-                _updateEsegHiddenBtn(d.hidden_saved, 0);
                 showToast(`Đã xóa phiên lỗi của ${s.hoten || s.ma_dk} (${s.ngay || ''})!`);
             } catch (err) {
                 showToast(err.message, false);
@@ -9668,7 +9651,7 @@ function toggleCabinExemptRule() {
             if (!stuKey) return;
             const stuName = s.hoten || s.ma_dk;
             const count = _esegRejectedSessions.filter(x => (String(x.ma_dk || '').trim() || String(x.hoten || '').trim().toUpperCase()) === stuKey).length;
-            if (!confirm(`Xóa toàn bộ ${count} phiên lỗi của học viên "${stuName}" khỏi danh sách? (Chỉ ẩn trong App, có thể khôi phục lại bất cứ lúc nào)`)) return;
+            if (!confirm(`Xóa vĩnh viễn toàn bộ ${count} phiên lỗi của học viên "${stuName}" khỏi danh sách?`)) return;
             try {
                 const res = await fetch('/api/laixetrungbo/rejected_sessions/hide', {
                     method: 'POST',
@@ -9678,7 +9661,6 @@ function toggleCabinExemptRule() {
                 const d = await safeJson(res);
                 if (!d || !d.success) throw new Error((d && d.error) || 'Không xóa được học viên.');
                 _pruneRemovedFromEsegUi([], [stuKey]);
-                _updateEsegHiddenBtn(d.hidden_saved, 0);
                 showToast(`Đã xóa toàn bộ phiên lỗi của ${stuName}!`);
             } catch (err) {
                 showToast(err.message, false);
@@ -9691,7 +9673,7 @@ function toggleCabinExemptRule() {
                 showToast('Hãy tick chọn ít nhất 1 phiên lỗi để xóa!', false);
                 return;
             }
-            if (!confirm(`Xóa ${targets.length} phiên lỗi đã chọn khỏi danh sách? (Chỉ ẩn trong App, có thể khôi phục lại)`)) return;
+            if (!confirm(`Xóa vĩnh viễn ${targets.length} phiên lỗi đã chọn khỏi danh sách?`)) return;
             const keys = targets.map(s => _esegSessionKey(s));
             try {
                 const res = await fetch('/api/laixetrungbo/rejected_sessions/hide', {
@@ -9702,26 +9684,7 @@ function toggleCabinExemptRule() {
                 const d = await safeJson(res);
                 if (!d || !d.success) throw new Error((d && d.error) || 'Không xóa được các phiên đã chọn.');
                 _pruneRemovedFromEsegUi(keys, []);
-                _updateEsegHiddenBtn(d.hidden_saved, 0);
                 showToast(d.message || `Đã xóa ${keys.length} phiên lỗi!`);
-            } catch (err) {
-                showToast(err.message, false);
-            }
-        }
-
-        async function restoreHiddenErrorItems() {
-            if (!confirm('Khôi phục lại tất cả phiên lỗi & học viên lỗi đã xóa/ẩn trước đó?')) return;
-            try {
-                const res = await fetch('/api/laixetrungbo/rejected_sessions/unhide', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ clear_all: true }),
-                });
-                const d = await safeJson(res);
-                if (!d || !d.success) throw new Error((d && d.error) || 'Không khôi phục được.');
-                _updateEsegHiddenBtn({ sessions: 0, students: 0 }, 0);
-                showToast(d.message || 'Đã khôi phục tất cả!');
-                await loadRejectedSessionsList(_esegLastScope || 'all');
             } catch (err) {
                 showToast(err.message, false);
             }
@@ -9748,7 +9711,6 @@ function toggleCabinExemptRule() {
                 }
                 _esegRejectedSessions = Array.isArray(d.sessions) ? d.sessions : [];
                 _esegSelectedIdxs.clear();
-                _updateEsegHiddenBtn(d.hidden_saved, d.hidden_count);
                 const stCnt = d.student_count || 0;
                 const accNote = (isAll && Array.isArray(d.accounts_checked)) ? ` · ${d.accounts_checked.length} TK GV` : '';
                 if (cnt) cnt.innerText = stCnt ? `${stCnt} HV · ${_esegRejectedSessions.length} phiên${accNote}` : `${_esegRejectedSessions.length} phiên${accNote}`;
