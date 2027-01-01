@@ -2635,60 +2635,51 @@
                         <button type="button" onclick="closeModal('lxtb-error-segment-modal'); openCabinSyncModal();" class="text-teal-700 hover:text-teal-900 font-bold underline">Quản lý TK dùng chung</button>
                     </div>
                 </div>
-                <!-- Bộ lọc khung giờ tùy chỉnh -->
-                <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-3.5 space-y-2.5">
-                    <div class="flex items-center justify-between flex-wrap gap-2">
-                        <span class="text-[11px] font-extrabold text-rose-900 uppercase"><i class="fa-solid fa-sliders mr-1"></i>Phiên đang phân tích &amp; Khung giờ lỗi</span>
-                        <div class="flex items-center gap-3 flex-wrap">
+                <!-- Danh sách phiên bị cảnh báo từ web -->
+                <div class="border border-slate-200 rounded-2xl overflow-hidden">
+                    <div class="bg-slate-100 px-3 py-2 text-[11px] font-extrabold text-slate-700 flex items-center justify-between gap-2 flex-wrap">
+                        <span><i class="fa-solid fa-triangle-exclamation text-rose-500 mr-1.5"></i>Danh sách phiên cảnh báo trên laixetrungbo.net</span>
+                        <div class="flex items-center gap-2 flex-wrap">
                             <button type="button" onclick="loadRejectedSessionsList('all')" class="text-[11px] font-bold text-teal-700 hover:text-teal-900 underline">
                                 <i class="fa-solid fa-layer-group mr-1"></i>Gộp tất cả TK GV
                             </button>
                             <button type="button" onclick="loadRejectedSessionsList('active')" class="text-[11px] font-bold text-rose-700 hover:text-rose-900 underline">
                                 <i class="fa-solid fa-rotate mr-1"></i>Tải lại TK đang dùng
                             </button>
+                            <input type="text" id="eseg-search" oninput="renderRejectedSessionsList()" placeholder="Lọc tên, khóa, biển số..." class="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-[11px] font-normal focus:outline-none focus:ring-1 focus:ring-rose-400">
+                            <span id="eseg-list-count" class="font-mono text-slate-500 whitespace-nowrap">Chưa tải</span>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
-                        <div>
-                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Mã ĐK học viên</label>
-                            <input type="text" id="eseg-ma-dk" value="52001-20261105-000096" class="w-full px-2.5 py-1.5 bg-white border border-rose-200 rounded-xl font-mono text-[11px]">
+                    <div class="bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 flex-wrap text-[11px]">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" onclick="esegSelectVisible(true)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Chọn tất cả</button>
+                            <button type="button" onclick="esegSelectVisible(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold">Bỏ chọn</button>
+                            <span id="eseg-selected-count" class="font-bold text-rose-700 px-1">Đã chọn: 0 phiên</span>
+                            <button type="button" id="btn-eseg-hide-selected" onclick="hideSelectedErrorSessions()" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold transition" title="Xóa vĩnh viễn các phiên đã tick chọn khỏi danh sách">🗑️ Xóa đã chọn</button>
                         </div>
-                        <div>
-                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">CCCD (tự dò khung lỗi)</label>
-                            <input type="text" id="eseg-cccd" value="038094008375" class="w-full px-2.5 py-1.5 bg-white border border-rose-200 rounded-xl font-mono text-[11px]">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Từ giờ lỗi</label>
-                            <input type="text" id="eseg-start" value="22:33:10" placeholder="VD: 22:33:10" class="w-full px-2.5 py-1.5 bg-white border border-rose-200 rounded-xl font-mono text-[11px] font-bold">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Đến giờ lỗi</label>
-                            <input type="text" id="eseg-end" value="22:43:39" placeholder="VD: 22:43:39" class="w-full px-2.5 py-1.5 bg-white border border-rose-200 rounded-xl font-mono text-[11px] font-bold">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" id="btn-eseg-calc-selected" onclick="calculateBatchErrorSegments('selected')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold transition shadow-2xs">⚡ Tính đã chọn</button>
+                            <button type="button" id="btn-eseg-calc-all" onclick="calculateBatchErrorSegments('all')" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-700 hover:to-orange-700 text-white font-bold transition shadow-2xs">🚀 Tính tất cả</button>
+                            <button type="button" id="btn-eseg-export-basic" onclick="exportErrorSegmentsExcel('basic')" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold transition shadow-2xs">📄 Excel cơ bản</button>
+                            <button type="button" id="btn-eseg-export-excel" onclick="exportErrorSegmentsExcel('full')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition shadow-2xs">📊 Excel chi tiết</button>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                        <div>
-                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Ngày đào tạo</label>
-                            <input type="text" id="eseg-ngay" value="2026-12-21" placeholder="YYYY-MM-DD" class="w-full px-2.5 py-1.5 bg-white border border-rose-200 rounded-xl font-mono text-[11px]">
+                    <div id="eseg-batch-progress" class="hidden bg-orange-50 border-b border-orange-200 px-3 py-2.5 space-y-1.5">
+                        <div class="flex items-center justify-between text-[11px] font-bold text-orange-900">
+                            <span id="eseg-bprog-text">Đang tính hàng loạt...</span>
+                            <span id="eseg-bprog-pct" class="font-mono">0%</span>
                         </div>
-                        <div>
-                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Đăng nhập phiên</label>
-                            <input type="text" id="eseg-login" value="2026-12-21T19:27:02" class="w-full px-2.5 py-1.5 bg-white border border-rose-200 rounded-xl font-mono text-[11px]">
+                        <div class="w-full bg-orange-200 rounded-full h-2 overflow-hidden">
+                            <div id="eseg-bprog-bar" class="bg-gradient-to-r from-rose-600 to-orange-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
                         </div>
-                        <div>
-                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Đăng xuất phiên</label>
-                            <input type="text" id="eseg-logout" value="2026-12-21T22:43:40" class="w-full px-2.5 py-1.5 bg-white border border-rose-200 rounded-xl font-mono text-[11px]">
-                        </div>
+                        <p id="eseg-bprog-sub" class="text-[10px] text-slate-600 truncate"></p>
                     </div>
-                    <div class="flex justify-end">
-                        <button type="button" id="btn-eseg-calc" onclick="calculateErrorSegmentKm()" class="bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-700 hover:to-orange-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition flex items-center space-x-1.5 shadow-sm">
-                            <i class="fa-solid fa-calculator"></i>
-                            <span>Tính Km đoạn lỗi ngay</span>
-                        </button>
+                    <div id="eseg-rejected-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100 bg-white text-xs">
+                        <div class="p-4 text-center text-slate-400">Đang tải danh sách phiên cảnh báo...</div>
                     </div>
                 </div>
 
-                <!-- Kết quả 4 thẻ -->
+                <!-- Kết quả 4 thẻ (hiện khi bấm Tính trên 1 phiên) -->
                 <div id="eseg-result-box" class="hidden space-y-3">
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3">
@@ -2731,44 +2722,6 @@
                                 <tbody id="eseg-checkpoints-tbody" class="divide-y divide-slate-100 bg-white font-mono"></tbody>
                             </table>
                         </div>
-                    </div>
-                </div>
-
-                <!-- Danh sách phiên bị cảnh báo từ web -->
-                <div class="border border-slate-200 rounded-2xl overflow-hidden">
-                    <div class="bg-slate-100 px-3 py-2 text-[11px] font-extrabold text-slate-700 flex items-center justify-between gap-2 flex-wrap">
-                        <span><i class="fa-solid fa-triangle-exclamation text-rose-500 mr-1.5"></i>Danh sách phiên cảnh báo trên laixetrungbo.net</span>
-                        <div class="flex items-center gap-2">
-                            <input type="text" id="eseg-search" oninput="renderRejectedSessionsList()" placeholder="Lọc tên, khóa, biển số..." class="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-[11px] font-normal focus:outline-none focus:ring-1 focus:ring-rose-400">
-                            <span id="eseg-list-count" class="font-mono text-slate-500 whitespace-nowrap">Chưa tải</span>
-                        </div>
-                    </div>
-                    <div class="bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 flex-wrap text-[11px]">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <button type="button" onclick="esegSelectVisible(true)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Chọn tất cả</button>
-                            <button type="button" onclick="esegSelectVisible(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold">Bỏ chọn</button>
-                            <span id="eseg-selected-count" class="font-bold text-rose-700 px-1">Đã chọn: 0 phiên</span>
-                            <button type="button" id="btn-eseg-hide-selected" onclick="hideSelectedErrorSessions()" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold transition" title="Xóa vĩnh viễn các phiên đã tick chọn khỏi danh sách">🗑️ Xóa đã chọn</button>
-                        </div>
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <button type="button" id="btn-eseg-calc-selected" onclick="calculateBatchErrorSegments('selected')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold transition shadow-2xs">⚡ Tính đã chọn</button>
-                            <button type="button" id="btn-eseg-calc-all" onclick="calculateBatchErrorSegments('all')" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-700 hover:to-orange-700 text-white font-bold transition shadow-2xs">🚀 Tính tất cả</button>
-                            <button type="button" id="btn-eseg-export-basic" onclick="exportErrorSegmentsExcel('basic')" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold transition shadow-2xs">📄 Excel cơ bản</button>
-                            <button type="button" id="btn-eseg-export-excel" onclick="exportErrorSegmentsExcel('full')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition shadow-2xs">📊 Excel chi tiết</button>
-                        </div>
-                    </div>
-                    <div id="eseg-batch-progress" class="hidden bg-orange-50 border-b border-orange-200 px-3 py-2.5 space-y-1.5">
-                        <div class="flex items-center justify-between text-[11px] font-bold text-orange-900">
-                            <span id="eseg-bprog-text">Đang tính hàng loạt...</span>
-                            <span id="eseg-bprog-pct" class="font-mono">0%</span>
-                        </div>
-                        <div class="w-full bg-orange-200 rounded-full h-2 overflow-hidden">
-                            <div id="eseg-bprog-bar" class="bg-gradient-to-r from-rose-600 to-orange-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
-                        </div>
-                        <p id="eseg-bprog-sub" class="text-[10px] text-slate-600 truncate"></p>
-                    </div>
-                    <div id="eseg-rejected-list" class="max-h-64 overflow-y-auto divide-y divide-slate-100 bg-white text-xs">
-                        <div class="p-4 text-center text-slate-400">Bấm "Tải lại danh sách phiên cảnh báo" hoặc tính trực tiếp phiên phía trên.</div>
                     </div>
                 </div>
 
@@ -9725,39 +9678,29 @@ function toggleCabinExemptRule() {
             if (!s) return;
             _esegCurrentPlate = s.plate || '';
             _esegCurrentAccountUser = s.account_user || '';
-            const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
-            setVal('eseg-ma-dk', s.ma_dk);
-            setVal('eseg-cccd', s.cccd);
-            setVal('eseg-ngay', s.ngay);
-            setVal('eseg-login', String(s.login_at || '').replace(' ', 'T'));
-            setVal('eseg-logout', String(s.logout_at || '').replace(' ', 'T'));
-            setVal('eseg-start', '');
-            setVal('eseg-end', '');
-            calculateErrorSegmentKm();
+            calculateErrorSegmentKm(s);
         }
 
-        async function calculateErrorSegmentKm() {
-            const btn = document.getElementById('btn-eseg-calc');
+        async function calculateErrorSegmentKm(sessionObj) {
+            const s = sessionObj || null;
+            if (!s) return;
             const resBox = document.getElementById('eseg-result-box');
             const payload = {
-                ma_dk: (document.getElementById('eseg-ma-dk')?.value || '').trim(),
-                cccd: (document.getElementById('eseg-cccd')?.value || '').trim(),
-                plate: _esegCurrentPlate,
-                account_user: _esegCurrentAccountUser,
-                ngay: (document.getElementById('eseg-ngay')?.value || '').trim(),
-                login_at: (document.getElementById('eseg-login')?.value || '').trim(),
-                logout_at: (document.getElementById('eseg-logout')?.value || '').trim(),
-                err_start: (document.getElementById('eseg-start')?.value || '').trim(),
-                err_end: (document.getElementById('eseg-end')?.value || '').trim(),
+                ma_dk: String(s.ma_dk || '').trim(),
+                cccd: String(s.cccd || '').trim(),
+                plate: String(s.plate || _esegCurrentPlate || '').trim(),
+                account_user: String(s.account_user || _esegCurrentAccountUser || '').trim(),
+                ngay: String(s.ngay || '').trim(),
+                login_at: String(s.login_at || '').replace(' ', 'T').trim(),
+                logout_at: String(s.logout_at || '').replace(' ', 'T').trim(),
+                err_start: '',
+                err_end: '',
             };
             if (!payload.ma_dk || !payload.login_at || !payload.logout_at) {
-                showToast('Vui lòng nhập đầy đủ Mã ĐK, giờ đăng nhập và giờ đăng xuất phiên!', false);
+                showToast('Phiên học thiếu thông tin Mã ĐK hoặc giờ vào/ra!', false);
                 return;
             }
-            if (btn) {
-                btn.disabled = true;
-                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang tính GPS...</span>';
-            }
+            showToast(`Đang tính GPS cho ${s.hoten || payload.ma_dk}...`);
             try {
                 const res = await fetch('/api/laixetrungbo/session_segment_km', {
                     method: 'POST',
@@ -9775,14 +9718,6 @@ function toggleCabinExemptRule() {
                 const a = d.analysis || {};
                 if (!a.has_gps) {
                     throw new Error(a.error || 'Không tìm thấy tọa độ GPS trong phiên này.');
-                }
-                if (a.start_time && !payload.err_start) {
-                    const sEl = document.getElementById('eseg-start');
-                    if (sEl) sEl.value = a.requested_start || a.start_time;
-                }
-                if (a.end_time && !payload.err_end) {
-                    const eEl = document.getElementById('eseg-end');
-                    if (eEl) eEl.value = a.requested_end || a.end_time;
                 }
                 if (resBox) resBox.classList.remove('hidden');
                 const matchedMeta = _esegRejectedSessions.find(s =>
@@ -9837,11 +9772,6 @@ function toggleCabinExemptRule() {
                 showToast(`Đoạn lỗi chạy ${Number(a.segment_km || 0).toFixed(2)} km (TB ${Number(a.avg_speed_kmh || 0).toFixed(1)} km/h)!`);
             } catch (err) {
                 showToast(err.message, false);
-            } finally {
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="fa-solid fa-calculator"></i><span>Tính Km đoạn lỗi ngay</span>';
-                }
             }
         }
 
