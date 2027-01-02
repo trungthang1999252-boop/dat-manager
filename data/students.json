@@ -7450,7 +7450,7 @@
     "dat_msg_time": "2026-12-30T13:05:11.439000+00:00"
   },
   "52001-20261007-000023": {
-    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587796582672244948/avatar.jpg?ex=6b363e4d&is=6b34eccd&hm=3d5a0e1d4f02b1048a3006b15ffa858dab5bfe1a163455d0ca39476654390823&",
+    "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1588861381011312680/avatar.jpg?ex=6b3a1df8&is=6b38cc78&hm=bb19e6fac347c75789778cc9378e84ba0a3dcf8a881b3e6cc2dc29b9cf24fa09&",
     "cccd": "052203001768",
     "created_at": "23/11/2026 05:21:08",
     "dieukien_totnghiep": "Không",
@@ -7500,8 +7500,8 @@
     "lythuyet_reason": "Chưa tra cứu lý thuyết (/lythuyet)",
     "lythuyet_status": "Chưa tra",
     "mahv": "52001-20261007-000023",
-    "msg_id": "1587796574522576896",
-    "msg_time": "2026-12-30T11:36:43.200000+00:00",
+    "msg_id": "1588861372371042384",
+    "msg_time": "2027-01-02T10:07:50.790000+00:00",
     "ngaysinh": "19/03/2003",
     "note": "",
     "overall_pct": 71.1,
@@ -7671,11 +7671,11 @@
     ],
     "totnghiep_has_pdf": false,
     "totnghiep_reason": "Chưa đạt: Số Km DAT (605.7/825 km), Thời gian DAT (thiếu 7.8h), Chưa tra cứu lý thuyết (/lythuyet)",
-    "updated_at": "30/12/2026 12:06:58",
+    "updated_at": "02/01/2027 10:07:55",
     "xe_phan": "",
     "xe_phan_source": "",
-    "dat_msg_id": "1587796574522576896",
-    "dat_msg_time": "2026-12-30T11:36:43.200000+00:00"
+    "dat_msg_id": "1588861372371042384",
+    "dat_msg_time": "2027-01-02T10:07:50.790000+00:00"
   },
   "52001-20261016-000041": {
     "avatar_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1576090502871388271/avatar.jpg?ex=6b0ba82a&is=6b0a56aa&hm=a2cddc0aa32983d239f421a388523219b2f6398ac3d6202be615d7c1eb9ab6d3&",
