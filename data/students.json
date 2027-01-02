@@ -18943,7 +18943,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "22/12/2026 15:35:13",
-    "updated_at": "01/01/2027 04:13:46",
+    "updated_at": "02/01/2027 05:31:02",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 710.0,
     "target_gio": 12.0,
@@ -19109,7 +19109,7 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/710 km), Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h)), Số ngày đường (0/5 ngày), Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
     "cabin_web_synced": true,
-    "cabin_web_sync_at": "01/01/2027 04:13:46",
+    "cabin_web_sync_at": "02/01/2027 05:31:02",
     "cabin_gio_str": "2h4p",
     "cabin_seconds": 7440,
     "cabin_threshold_seconds": 7200,
@@ -19196,34 +19196,34 @@
     "caotoc_dat": false,
     "caotoc_ghi_chu": "",
     "cabin_pull_last_result": {
-      "at": "01/01/2027 04:13:46",
-      "outcome": "none",
-      "message": "0/3 máy con đang hoạt động. Máy con 02 không hoạt động (máy tắt hoặc mất mạng); Máy con 03 không hoạt động (máy tắt hoặc mất mạng); Máy con 04 không hoạt động (máy tắt hoặc mất mạng). Kéo dữ liệu: 1/1 học viên.",
-      "elapsed_seconds": 7,
+      "at": "02/01/2027 05:31:02",
+      "outcome": "success",
+      "message": "3/3 máy con đang hoạt động. Kéo dữ liệu: 1/1 học viên.",
+      "elapsed_seconds": 12,
       "machines": [
         {
           "id": 2,
           "name": "02",
-          "status": "offline_machine",
-          "responded": null,
-          "recordsOnCabin": null,
-          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 0,
+          "note": null
         },
         {
           "id": 3,
           "name": "03",
-          "status": "offline_machine",
-          "responded": null,
-          "recordsOnCabin": null,
-          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 0,
+          "note": null
         },
         {
           "id": 24,
           "name": "04",
-          "status": "offline_machine",
-          "responded": null,
-          "recordsOnCabin": null,
-          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 8,
+          "note": null
         }
       ],
       "before": {
@@ -19263,8 +19263,8 @@
       "changes": {
         "cabinSecondsAdded": 0,
         "cabinSessionsAdded": 0,
-        "cabinRecordsAdded": 0,
-        "cabinRecordsRemoved": 0,
+        "cabinRecordsAdded": 8,
+        "cabinRecordsRemoved": 8,
         "highwaySecondsAdded": 0,
         "highwaySessionsAdded": 0,
         "highwayKmAdded": 0.0
@@ -19276,7 +19276,8 @@
     "msg_time": "2026-12-30T11:27:50.623000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
-    "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587794355970773124/52001-20261127-000003_lythuyet.pdf"
+    "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587794355970773124/52001-20261127-000003_lythuyet.pdf",
+    "cabin_source": "web"
   },
   "52001-20261127-000083": {
     "hoten": "HUỲNH THỊ BÍCH SA",
@@ -19311,7 +19312,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "22/12/2026 15:35:13",
-    "updated_at": "01/01/2027 04:13:56",
+    "updated_at": "02/01/2027 05:31:15",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 710.0,
     "target_gio": 12.0,
@@ -19433,9 +19434,9 @@
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "0h09p (1 phiên)",
+        "value": "0h9p (1 phiên)",
         "source": "laixetrungbo.net",
-        "detail": "0h09p (1 phiên) — Chưa đủ 1h cao tốc (laixetrungbo.net)"
+        "detail": "0h9p (1 phiên) — Chưa đủ 1h cao tốc (laixetrungbo.net)"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
@@ -19477,7 +19478,7 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/710 km), Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h)), Số ngày đường (0/5 ngày), Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
     "cabin_web_synced": true,
-    "cabin_web_sync_at": "01/01/2027 04:13:56",
+    "cabin_web_sync_at": "02/01/2027 05:31:15",
     "cabin_gio_str": "2h3p",
     "cabin_seconds": 7380,
     "cabin_threshold_seconds": 7200,
@@ -19555,7 +19556,7 @@
       }
     ],
     "caotoc_applies": true,
-    "caotoc_gio_str": "0h09p",
+    "caotoc_gio_str": "0h9p",
     "caotoc_seconds": 541,
     "caotoc_hours": 0.15,
     "caotoc_km": 0.0,
@@ -19564,34 +19565,34 @@
     "caotoc_dat": false,
     "caotoc_ghi_chu": "",
     "cabin_pull_last_result": {
-      "at": "01/01/2027 04:13:56",
-      "outcome": "none",
-      "message": "0/3 máy con đang hoạt động. Máy con 02 không hoạt động (máy tắt hoặc mất mạng); Máy con 03 không hoạt động (máy tắt hoặc mất mạng); Máy con 04 không hoạt động (máy tắt hoặc mất mạng). Kéo dữ liệu: 1/1 học viên.",
-      "elapsed_seconds": 7,
+      "at": "02/01/2027 05:31:15",
+      "outcome": "success",
+      "message": "3/3 máy con đang hoạt động. Kéo dữ liệu: 1/1 học viên.",
+      "elapsed_seconds": 12,
       "machines": [
         {
           "id": 2,
           "name": "02",
-          "status": "offline_machine",
-          "responded": null,
-          "recordsOnCabin": null,
-          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 0,
+          "note": null
         },
         {
           "id": 3,
           "name": "03",
-          "status": "offline_machine",
-          "responded": null,
-          "recordsOnCabin": null,
-          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 0,
+          "note": null
         },
         {
           "id": 24,
           "name": "04",
-          "status": "offline_machine",
-          "responded": null,
-          "recordsOnCabin": null,
-          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 9,
+          "note": null
         }
       ],
       "before": {
@@ -19631,8 +19632,8 @@
       "changes": {
         "cabinSecondsAdded": 0,
         "cabinSessionsAdded": 0,
-        "cabinRecordsAdded": 0,
-        "cabinRecordsRemoved": 0,
+        "cabinRecordsAdded": 8,
+        "cabinRecordsRemoved": 8,
         "highwaySecondsAdded": 0,
         "highwaySessionsAdded": 0,
         "highwayKmAdded": 0.0
@@ -19644,7 +19645,8 @@
     "msg_time": "2026-12-30T11:27:56.276000+00:00",
     "interaction_user_id": "1574670927948423262",
     "interaction_username": "tranthang0234",
-    "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587794381321273455/52001-20261127-000083_lythuyet.pdf"
+    "lythuyet_evaluated_url": "https://cdn.discordapp.com/attachments/1100763300180017185/1587794381321273455/52001-20261127-000083_lythuyet.pdf",
+    "cabin_source": "web"
   },
   "52001-20261127-000085": {
     "hoten": "BÙI THỊ LỆ HUYÊN",
@@ -19679,7 +19681,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "01/01/2027 04:12:07",
-    "updated_at": "01/01/2027 08:52:35",
+    "updated_at": "02/01/2027 05:31:27",
     "note": "GV: Cao Như Hùng",
     "target_km": 710.0,
     "target_gio": 12.0,
@@ -19805,31 +19807,31 @@
       "gio_cao_toc": {
         "name": "Giờ Cao Tốc",
         "group": "LY_THUYET",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "rule": "Bắt buộc đạt",
-        "detail": "0h00p — Chưa đủ 1h cao tốc (laixetrungbo.net)",
-        "value": "0h00p",
+        "detail": "1h2p (2 phiên) — Đạt (laixetrungbo.net)",
+        "value": "1h2p (2 phiên)",
         "source": "laixetrungbo.net"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
         "group": "LY_THUYET",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "rule": "Bắt buộc đạt",
-        "detail": "0.0 km — Chưa đủ 60 km cao tốc (laixetrungbo.net)",
-        "value": "0.0 km",
+        "detail": "69.3 km — Đạt (laixetrungbo.net)",
+        "value": "69.3 km",
         "source": "laixetrungbo.net"
       },
       "van_toc_tb": {
         "name": "Vận tốc TB",
         "group": "LY_THUYET",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "rule": "Bắt buộc đạt",
-        "detail": "0.0 km/h — Chưa đạt 60 km/h (laixetrungbo.net)",
-        "value": "0.0 km/h",
+        "detail": "66.0 km/h — Đạt (laixetrungbo.net)",
+        "value": "66.0 km/h",
         "source": "laixetrungbo.net"
       },
       "hinh_cabin": {
@@ -19845,16 +19847,13 @@
       "Số Km DAT (0.0/710 km)",
       "Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h))",
       "Số ngày đường (0/5 ngày)",
-      "Chưa tra cứu lý thuyết (/lythuyet)",
-      "Giờ Cao Tốc",
-      "Km Cao Tốc",
-      "Vận tốc TB"
+      "Chưa tra cứu lý thuyết (/lythuyet)"
     ],
     "totnghiep_has_pdf": false,
     "dieukien_totnghiep": "Không",
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/710 km), Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h)), Số ngày đường (0/5 ngày), Chưa tra cứu lý thuyết (/lythuyet), Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/710 km), Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h)), Số ngày đường (0/5 ngày), Chưa tra cứu lý thuyết (/lythuyet)",
     "cabin_web_synced": true,
-    "cabin_web_sync_at": "01/01/2027 08:52:35",
+    "cabin_web_sync_at": "02/01/2027 05:31:27",
     "cabin_source": "web",
     "cabin_gio_str": "2h4p",
     "cabin_seconds": 7440,
@@ -19957,43 +19956,43 @@
       }
     ],
     "caotoc_applies": true,
-    "caotoc_gio_str": "0h00p",
-    "caotoc_seconds": 0,
-    "caotoc_hours": 0.0,
-    "caotoc_km": 0.0,
-    "caotoc_van_toc_tb": 0.0,
-    "caotoc_sessions_count": 0,
-    "caotoc_dat": false,
+    "caotoc_gio_str": "1h2p",
+    "caotoc_seconds": 3779,
+    "caotoc_hours": 1.05,
+    "caotoc_km": 69.29,
+    "caotoc_van_toc_tb": 66.0,
+    "caotoc_sessions_count": 2,
+    "caotoc_dat": true,
     "caotoc_ghi_chu": "",
     "cabin_pull_last_result": {
-      "at": "01/01/2027 08:52:35",
-      "outcome": "none",
-      "message": "0/3 máy con đang hoạt động. Máy con 02 không hoạt động (máy tắt hoặc mất mạng); Máy con 03 không hoạt động (máy tắt hoặc mất mạng); Máy con 04 không hoạt động (máy tắt hoặc mất mạng). Kéo dữ liệu: 1/1 học viên.",
-      "elapsed_seconds": 25,
+      "at": "02/01/2027 05:31:27",
+      "outcome": "success",
+      "message": "3/3 máy con đang hoạt động. Kéo dữ liệu: 1/1 học viên.",
+      "elapsed_seconds": 12,
       "machines": [
         {
           "id": 2,
           "name": "02",
-          "status": "offline_machine",
-          "responded": null,
-          "recordsOnCabin": null,
-          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 0,
+          "note": null
         },
         {
           "id": 3,
           "name": "03",
-          "status": "offline_machine",
-          "responded": null,
-          "recordsOnCabin": null,
-          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 10,
+          "note": null
         },
         {
           "id": 24,
           "name": "04",
-          "status": "offline_machine",
-          "responded": null,
-          "recordsOnCabin": null,
-          "note": "Cabin chưa kết nối với phần mềm giáo viên (offline)"
+          "status": "online",
+          "responded": true,
+          "recordsOnCabin": 3,
+          "note": null
         }
       ],
       "before": {
@@ -20006,10 +20005,10 @@
         },
         "highway": {
           "hasData": true,
-          "seconds": 0,
-          "km": 0.0,
-          "sessions": 0,
-          "eligible": false
+          "seconds": 3779,
+          "km": 69.29,
+          "sessions": 2,
+          "eligible": true
         },
         "highwayApplies": true
       },
@@ -20023,18 +20022,18 @@
         },
         "highway": {
           "hasData": true,
-          "seconds": 0,
-          "km": 0.0,
-          "sessions": 0,
-          "eligible": false
+          "seconds": 3779,
+          "km": 69.29,
+          "sessions": 2,
+          "eligible": true
         },
         "highwayApplies": true
       },
       "changes": {
         "cabinSecondsAdded": 0,
         "cabinSessionsAdded": 0,
-        "cabinRecordsAdded": 0,
-        "cabinRecordsRemoved": 0,
+        "cabinRecordsAdded": 13,
+        "cabinRecordsRemoved": 11,
         "highwaySecondsAdded": 0,
         "highwaySessionsAdded": 0,
         "highwayKmAdded": 0.0
