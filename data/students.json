@@ -16692,7 +16692,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "22/12/2026 15:35:13",
-    "updated_at": "02/01/2027 05:29:32",
+    "updated_at": "02/01/2027 08:36:29",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 710.0,
     "target_gio": 12.0,
@@ -16708,9 +16708,9 @@
     "has_phien_pdf": false,
     "xe_phan": "77A46632",
     "xe_phan_source": "lythuyet_pdf",
-    "lythuyet_dat": false,
-    "lythuyet_status": "Không",
-    "lythuyet_reason": "Chưa đạt các môn: Note Cabin (Bài cabin), Giờ Cabin, Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
+    "lythuyet_dat": true,
+    "lythuyet_status": "Đạt",
+    "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
     "totnghiep_details": {
       "dat_quangduong": {
         "name": "Số Km thực hành DAT",
@@ -16776,23 +16776,23 @@
       },
       "note_cabin": {
         "name": "Note Cabin (Bài cabin)",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "7/8 bài (1,2,3,4,5,6,7)",
+        "value": "8/8 bài (1,2,3,4,5,6,7,8)",
         "source": "laixetrungbo.net",
-        "detail": "7/8 bài (1,2,3,4,5,6,7) — Chưa đủ 8 bài (laixetrungbo.net)"
+        "detail": "8/8 bài (1,2,3,4,5,6,7,8) — Đạt (laixetrungbo.net)"
       },
       "gio_cabin": {
         "name": "Giờ Cabin",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "1h28p / 2h00p (7 buổi)",
+        "value": "2h3p / 2h00p (8 buổi)",
         "source": "laixetrungbo.net",
-        "detail": "1h28p / 2h00p (7 buổi) — Chưa đủ giờ (laixetrungbo.net)"
+        "detail": "2h3p / 2h00p (8 buổi) — Đạt (laixetrungbo.net)"
       },
       "da_nop_sk": {
         "name": "Đã nộp SK",
@@ -16810,33 +16810,33 @@
       },
       "gio_cao_toc": {
         "name": "Giờ Cao Tốc",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "0h20p (1 phiên)",
+        "value": "1h2p (2 phiên)",
         "source": "laixetrungbo.net",
-        "detail": "0h20p (1 phiên) — Chưa đủ 1h cao tốc (laixetrungbo.net)"
+        "detail": "1h2p (2 phiên) — Đạt (laixetrungbo.net)"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "0.0 km",
+        "value": "69.2 km",
         "source": "laixetrungbo.net",
-        "detail": "0.0 km — Chưa đủ 60 km cao tốc (laixetrungbo.net)"
+        "detail": "69.2 km — Đạt (laixetrungbo.net)"
       },
       "van_toc_tb": {
         "name": "Vận tốc TB",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "0.0 km/h",
+        "value": "67.0 km/h",
         "source": "laixetrungbo.net",
-        "detail": "0.0 km/h — Chưa đạt 60 km/h (laixetrungbo.net)"
+        "detail": "67.0 km/h — Đạt (laixetrungbo.net)"
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
@@ -16849,27 +16849,22 @@
     "totnghiep_failing": [
       "Số Km DAT (0.0/710 km)",
       "Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h))",
-      "Số ngày đường (0/5 ngày)",
-      "Note Cabin (Bài cabin)",
-      "Giờ Cabin",
-      "Giờ Cao Tốc",
-      "Km Cao Tốc",
-      "Vận tốc TB"
+      "Số ngày đường (0/5 ngày)"
     ],
     "totnghiep_has_pdf": true,
     "dieukien_totnghiep": "Không",
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/710 km), Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h)), Số ngày đường (0/5 ngày), Note Cabin (Bài cabin), Giờ Cabin, Giờ Cao Tốc, Km Cao Tốc, Vận tốc TB",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/710 km), Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h)), Số ngày đường (0/5 ngày)",
     "cabin_web_synced": true,
-    "cabin_web_sync_at": "02/01/2027 05:29:32",
-    "cabin_gio_str": "1h28p",
-    "cabin_seconds": 5280,
+    "cabin_web_sync_at": "02/01/2027 08:36:29",
+    "cabin_gio_str": "2h3p",
+    "cabin_seconds": 7380,
     "cabin_threshold_seconds": 7200,
-    "cabin_hours": 1.47,
-    "cabin_bai_hoan_thanh": "1,2,3,4,5,6,7",
-    "cabin_bai_count": 7,
-    "cabin_sessions_count": 7,
-    "cabin_dat": false,
-    "cabin_last_session_end": "2027-01-02T12:27:00",
+    "cabin_hours": 2.05,
+    "cabin_bai_hoan_thanh": "1,2,3,4,5,6,7,8",
+    "cabin_bai_count": 8,
+    "cabin_sessions_count": 8,
+    "cabin_dat": true,
+    "cabin_last_session_end": "2027-01-02T13:02:00",
     "cabin_ghi_chu": "",
     "cabin_phien": [
       {
@@ -16925,21 +16920,29 @@
         "baiTap": "Bài lái xe trong điều kiện sương mù",
         "ngay": "02/01/2027",
         "gioVao": "12:23",
-        "gioRa": "12:27",
-        "giay": 240
+        "gioRa": "12:57",
+        "giay": 2040
+      },
+      {
+        "idBaiTap": 8,
+        "baiTap": "Lái xe qua đường ngập nước, lái xe qua ngầm",
+        "ngay": "02/01/2027",
+        "gioVao": "12:57",
+        "gioRa": "13:02",
+        "giay": 300
       }
     ],
     "caotoc_applies": true,
-    "caotoc_gio_str": "0h20p",
-    "caotoc_seconds": 1217,
-    "caotoc_hours": 0.34,
-    "caotoc_km": 0.0,
-    "caotoc_van_toc_tb": 0.0,
-    "caotoc_sessions_count": 1,
-    "caotoc_dat": false,
+    "caotoc_gio_str": "1h2p",
+    "caotoc_seconds": 3740,
+    "caotoc_hours": 1.04,
+    "caotoc_km": 69.21,
+    "caotoc_van_toc_tb": 67.0,
+    "caotoc_sessions_count": 2,
+    "caotoc_dat": true,
     "caotoc_ghi_chu": "",
     "cabin_pull_last_result": {
-      "at": "02/01/2027 05:29:32",
+      "at": "02/01/2027 08:36:29",
       "outcome": "success",
       "message": "3/3 máy con đang hoạt động. Kéo dữ liệu: 1/1 học viên.",
       "elapsed_seconds": 12,
@@ -16965,49 +16968,49 @@
           "name": "04",
           "status": "online",
           "responded": true,
-          "recordsOnCabin": 8,
+          "recordsOnCabin": 9,
           "note": null
         }
       ],
       "before": {
         "cabin": {
-          "seconds": 5160,
+          "seconds": 7380,
           "thresholdSeconds": 7200,
-          "sessions": 7,
-          "eligible": false,
-          "lastSessionEnd": "2027-01-02T12:25:00"
+          "sessions": 8,
+          "eligible": true,
+          "lastSessionEnd": "2027-01-02T13:02:00"
         },
         "highway": {
           "hasData": true,
-          "seconds": 1217,
-          "km": 0.0,
-          "sessions": 1,
-          "eligible": false
+          "seconds": 3740,
+          "km": 69.21,
+          "sessions": 2,
+          "eligible": true
         },
         "highwayApplies": true
       },
       "after": {
         "cabin": {
-          "seconds": 5280,
+          "seconds": 7380,
           "thresholdSeconds": 7200,
-          "sessions": 7,
-          "eligible": false,
-          "lastSessionEnd": "2027-01-02T12:27:00"
+          "sessions": 8,
+          "eligible": true,
+          "lastSessionEnd": "2027-01-02T13:02:00"
         },
         "highway": {
           "hasData": true,
-          "seconds": 1217,
-          "km": 0.0,
-          "sessions": 1,
-          "eligible": false
+          "seconds": 3740,
+          "km": 69.21,
+          "sessions": 2,
+          "eligible": true
         },
         "highwayApplies": true
       },
       "changes": {
-        "cabinSecondsAdded": 120,
+        "cabinSecondsAdded": 0,
         "cabinSessionsAdded": 0,
-        "cabinRecordsAdded": 8,
-        "cabinRecordsRemoved": 7,
+        "cabinRecordsAdded": 9,
+        "cabinRecordsRemoved": 8,
         "highwaySecondsAdded": 0,
         "highwaySessionsAdded": 0,
         "highwayKmAdded": 0.0
@@ -17055,7 +17058,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "22/12/2026 15:35:13",
-    "updated_at": "02/01/2027 05:29:45",
+    "updated_at": "02/01/2027 08:36:42",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 710.0,
     "target_gio": 12.0,
@@ -17218,7 +17221,7 @@
     "dieukien_totnghiep": "Không",
     "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/710 km), Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h)), Số ngày đường (0/5 ngày)",
     "cabin_web_synced": true,
-    "cabin_web_sync_at": "02/01/2027 05:29:45",
+    "cabin_web_sync_at": "02/01/2027 08:36:42",
     "cabin_gio_str": "2h2p",
     "cabin_seconds": 7320,
     "cabin_threshold_seconds": 7200,
@@ -17313,7 +17316,7 @@
     "caotoc_dat": true,
     "caotoc_ghi_chu": "",
     "cabin_pull_last_result": {
-      "at": "02/01/2027 05:29:45",
+      "at": "02/01/2027 08:36:42",
       "outcome": "success",
       "message": "3/3 máy con đang hoạt động. Kéo dữ liệu: 1/1 học viên.",
       "elapsed_seconds": 12,
@@ -17429,7 +17432,7 @@
     "ketqua": "Chưa tra DAT",
     "is_my_query": true,
     "created_at": "22/12/2026 15:35:13",
-    "updated_at": "02/01/2027 05:29:58",
+    "updated_at": "02/01/2027 08:36:55",
     "note": "GV: Trần Thái Trung Thắng",
     "target_km": 710.0,
     "target_gio": 12.0,
@@ -17445,9 +17448,9 @@
     "has_phien_pdf": false,
     "xe_phan": "77A24156",
     "xe_phan_source": "lythuyet_pdf",
-    "lythuyet_dat": false,
-    "lythuyet_status": "Không",
-    "lythuyet_reason": "Chưa đạt các môn: Giờ Cao Tốc",
+    "lythuyet_dat": true,
+    "lythuyet_status": "Đạt",
+    "lythuyet_reason": "Tất cả các môn lý thuyết đều tích xanh (đã miễn trừ cabin)",
     "totnghiep_details": {
       "dat_quangduong": {
         "name": "Số Km thực hành DAT",
@@ -17547,13 +17550,13 @@
       },
       "gio_cao_toc": {
         "name": "Giờ Cao Tốc",
-        "status": "FAIL",
+        "status": "PASS",
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "0h56p (3 phiên)",
+        "value": "1h4p (4 phiên)",
         "source": "laixetrungbo.net",
-        "detail": "0h56p (3 phiên) — Chưa đủ 1h cao tốc (laixetrungbo.net)"
+        "detail": "1h4p (4 phiên) — Đạt (laixetrungbo.net)"
       },
       "km_cao_toc": {
         "name": "Km Cao Tốc",
@@ -17561,9 +17564,9 @@
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "69.2 km",
+        "value": "72.7 km",
         "source": "laixetrungbo.net",
-        "detail": "69.2 km — Đạt (laixetrungbo.net)"
+        "detail": "72.7 km — Đạt (laixetrungbo.net)"
       },
       "van_toc_tb": {
         "name": "Vận tốc TB",
@@ -17571,9 +17574,9 @@
         "exempt": false,
         "group": "LY_THUYET",
         "rule": "Bắt buộc đạt",
-        "value": "73.0 km/h",
+        "value": "68.0 km/h",
         "source": "laixetrungbo.net",
-        "detail": "73.0 km/h — Đạt (laixetrungbo.net)"
+        "detail": "68.0 km/h — Đạt (laixetrungbo.net)"
       },
       "hinh_cabin": {
         "name": "Nhận diện Cabin (Hình cabin)",
@@ -17586,14 +17589,13 @@
     "totnghiep_failing": [
       "Số Km DAT (0.0/710 km)",
       "Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h))",
-      "Số ngày đường (0/5 ngày)",
-      "Giờ Cao Tốc"
+      "Số ngày đường (0/5 ngày)"
     ],
     "totnghiep_has_pdf": true,
     "dieukien_totnghiep": "Không",
-    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/710 km), Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h)), Số ngày đường (0/5 ngày), Giờ Cao Tốc",
+    "totnghiep_reason": "Chưa đạt: Số Km DAT (0.0/710 km), Thời gian DAT (thiếu 12.0h, thiếu đêm (0.0/2.5h)), Số ngày đường (0/5 ngày)",
     "cabin_web_synced": true,
-    "cabin_web_sync_at": "02/01/2027 05:29:58",
+    "cabin_web_sync_at": "02/01/2027 08:36:55",
     "cabin_gio_str": "2h2p",
     "cabin_seconds": 7320,
     "cabin_threshold_seconds": 7200,
@@ -17687,16 +17689,16 @@
       }
     ],
     "caotoc_applies": true,
-    "caotoc_gio_str": "0h56p",
-    "caotoc_seconds": 3403,
-    "caotoc_hours": 0.95,
-    "caotoc_km": 69.23,
-    "caotoc_van_toc_tb": 73.0,
-    "caotoc_sessions_count": 3,
-    "caotoc_dat": false,
+    "caotoc_gio_str": "1h4p",
+    "caotoc_seconds": 3873,
+    "caotoc_hours": 1.08,
+    "caotoc_km": 72.71,
+    "caotoc_van_toc_tb": 68.0,
+    "caotoc_sessions_count": 4,
+    "caotoc_dat": true,
     "caotoc_ghi_chu": "",
     "cabin_pull_last_result": {
-      "at": "02/01/2027 05:29:58",
+      "at": "02/01/2027 08:36:55",
       "outcome": "success",
       "message": "3/3 máy con đang hoạt động. Kéo dữ liệu: 1/1 học viên.",
       "elapsed_seconds": 12,
@@ -17736,10 +17738,10 @@
         },
         "highway": {
           "hasData": true,
-          "seconds": 3403,
-          "km": 69.23,
-          "sessions": 3,
-          "eligible": false
+          "seconds": 3873,
+          "km": 72.71,
+          "sessions": 4,
+          "eligible": true
         },
         "highwayApplies": true
       },
@@ -17753,10 +17755,10 @@
         },
         "highway": {
           "hasData": true,
-          "seconds": 3403,
-          "km": 69.23,
-          "sessions": 3,
-          "eligible": false
+          "seconds": 3873,
+          "km": 72.71,
+          "sessions": 4,
+          "eligible": true
         },
         "highwayApplies": true
       },
